@@ -1313,6 +1313,43 @@ data-table {
 .data-table td[data-unit]::after { content: " " attr(data-unit); }
 
 
+/* Sortable column headers (data-table column `sortKey`). */
+.data-table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.data-table__sort:hover,
+.data-table__sort.is-active { color: var(--text-primary); }
+
+.data-table__sort:focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-focus-ring);
+}
+
+.data-table__sort-icon {
+  font-size: 0.9em;
+  opacity: 0.45;
+}
+
+.data-table__sort.is-active .data-table__sort-icon { opacity: 1; }
+
+/* Phones hide the header row, so the sort lives in the toolbar there. */
+@media (min-width: 40em) {
+  .data-table__filter.data-table__sort-select { display: none; }
+}
+
 /* spacing between the toolbar and the table below it */
 .data-table__toolbar + .data-table__scroll {
   margin-top: var(--spacing-4);
@@ -2142,8 +2179,9 @@ modal-dialog[hidden] { display: none; }
 }
 
 /* Row actions stay quiet (outline, small) so the page keeps one main action. */
-table button[data-edit-id],
+table button:is([data-edit-id], [data-reminder-id]),
 .row-actions__secondary {
+  white-space: nowrap;
   min-height: 2rem;
   padding: var(--spacing-1) var(--spacing-3);
   border: 0.0625rem solid var(--border-strong);
@@ -2163,7 +2201,7 @@ table button[data-edit-id],
   font-size: var(--font-size-xs);
 }
 
-table button[data-edit-id]:hover,
+table button:is([data-edit-id], [data-reminder-id]):hover,
 .row-actions__secondary:hover {
   background: var(--bg-subtle);
   border-color: var(--color-neutral-400);
@@ -2306,6 +2344,11 @@ form-field {
   border-radius: var(--radius-md);
 }
 
+.consent-fields[hidden] { display: none; }
+
+/* No background scroll behind an open modal <dialog> (customer dialog and others). */
+:root:has(dialog:modal) { overflow: hidden; }
+
 .consent-fields legend {
   padding: 0 var(--spacing-1);
   font-weight: var(--font-weight-semibold);
@@ -2387,10 +2430,38 @@ form-field {
   font-size: var(--font-size-sm);
 }
 
-/* DOI status of an Endkunde; the text carries the meaning, colour only supports it. */
+/* DOI status of an Endkunde; the text carries the meaning, colour only supports it.
+   Short pill on top, date detail as a muted line below, so the pill never wraps. */
+.doi-status {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-1);
+}
+
+.doi-status__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-1);
+}
+
+.doi-status__detail {
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 39.9375em) {
+  .doi-status { align-items: flex-end; text-align: right; }
+  .doi-status__badges { justify-content: flex-end; }
+}
+
 .doi-badge {
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
+  line-height: 1.5;
   padding: 0.0625rem var(--spacing-2);
   border-radius: var(--radius-full);
   font-size: var(--font-size-xs);
@@ -4307,7 +4378,7 @@ legend {
   .button-danger,
   .entity-form__actions button,
   .row-actions__secondary,
-  table button[data-edit-id],
+  table button:is([data-edit-id], [data-reminder-id]),
   .form-field input,
   .form-field select,
   .data-table__search,

@@ -2,7 +2,7 @@ import { apiFetch } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { formatAddress, formatDate } from "../lib/format.js";
 import { nameWithOriginHtml, originFilter } from "../lib/origin.js";
-import { doiBadgeHtml } from "../lib/doi.js";
+import { doiBadgeHtml, DOI_SORT_RANK } from "../lib/doi.js";
 
 // Decided (Chris, 2026-07-13): 60 days for now, revisit with the client at the
 // next Termin (design.md, decision 5).
@@ -52,10 +52,10 @@ class PartnerCustomerListPage extends HTMLElement {
 
     this.table = this.querySelector("#customer-table");
     this.table.columns = [
-      { key: "nameCell", label: "Name", html: true, mobile: "title" },
-      { key: "doiCell", label: "Bestätigung", html: true },
-      { key: "addressLabel", label: "Adresse" },
-      { key: "lastOrderCell", label: "Letzte Bestellung", html: true, mobile: "meta" },
+      { key: "nameCell", label: "Name", html: true, mobile: "title", sortKey: "name" },
+      { key: "doiCell", label: "Bestätigung", html: true, sortKey: "doiRank" },
+      { key: "addressLabel", label: "Adresse", sortKey: "addressSort" },
+      { key: "lastOrderCell", label: "Letzte Bestellung", html: true, mobile: "meta", sortKey: "lastOrderDate" },
       { key: "actions", label: "", html: true },
     ];
     this.table.filters = [
@@ -188,7 +188,9 @@ class PartnerCustomerListPage extends HTMLElement {
             origin: k.origin,
             doiCell: doiBadgeHtml(k),
             doiStatus: k.doiStatus ?? "",
+            doiRank: DOI_SORT_RANK[k.doiStatus] ?? null,
             addressLabel: k.address ? formatAddress(k.address) : "–",
+            addressSort: k.address ? formatAddress(k.address) : "",
             lastOrderCell: `${dateText}${badge}`,
             lastOrderDate: k.lastOrderDate,
             aktivitaet: dormant ? "inaktiv" : "aktiv",

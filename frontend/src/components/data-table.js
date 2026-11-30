@@ -31,6 +31,12 @@ import { stateHtml } from "../lib/states.js";
 // States: the table shows "Wird geladen…" until rows are set. Set .error = "message" after a
 // failed read and .retry = () => reload() to offer "Erneut laden" (repeats only the read).
 // Optional .emptyHint = "..." and .emptyAction = "<a …>" (trusted markup) for the empty state.
+// Optional column `sortKey`: row field the column sorts by; its header becomes a button cycling
+// ascending -> descending -> original order (phones: a "Sortierung" select in the toolbar).
+// Numbers compare numerically, everything else German-collated; empty values always go last.
+// "Filter zurücksetzen" also clears the sort.
+const collator = new Intl.Collator("de", { numeric: true, sensitivity: "base" });
+
 class DataTable extends HTMLElement {
   constructor() {
     super();
@@ -49,6 +55,7 @@ class DataTable extends HTMLElement {
     this._retry = null;
     this._emptyHint = "";
     this._emptyAction = "";
+    this._sort = null; // { key, dir: 1 | -1 }
   }
 
   set columns(cols) {
@@ -153,6 +160,14 @@ class DataTable extends HTMLElement {
       }
     });
     this.addEventListener("change", (event) => {
+      if (event.target.matches("[data-table-sort-select]")) {
+        const [key, dir] = event.target.value.split(":");
+        this._sort = key ? { key, dir: Number(dir) } : null;
+        this._page = 1;
+        this.render();
+        this.querySelector("[data-table-sort-select]")?.focus();
+        return;
+      }
       const select = event.target.closest("[data-table-filter]");
       if (select) {
         this._filterValues[select.dataset.tableFilter] = select.value;
@@ -173,8 +188,19 @@ class DataTable extends HTMLElement {
         for (const def of this._filterDefs) {
           this._filterValues[def.key] = def.type === "daterange" ? { from: "", to: "" } : "";
         }
+        this._sort = null;
         this._page = 1;
         this.render();
+        return;
+      }
+      const sortButton = event.target.closest("[data-table-sort]");
+      if (sortButton) {
+        const key = sortButton.dataset.tableSort;
+        const dir = this._sort?.key === key ? this._sort.dir : 0;
+        this._sort = dir === 0 ? { key, dir: 1 } : dir === 1 ? { key, dir: -1 } : null;
+        this._page = 1;
+        this.render();
+        this.querySelector(`[data-table-sort="${key}"]`)?.focus();
         return;
       }
       if (event.target.closest("[data-table-prev]")) {
@@ -239,9 +265,51 @@ class DataTable extends HTMLElement {
 
   _filteredRows() {
     const query = this._searchQuery.trim().toLowerCase();
-    return this._rows
+    const rows = this._rows
       .filter((row) => !query || !this._searchKeys || this._searchKeys.some((key) => String(row[key] ?? "").toLowerCase().includes(query)))
       .filter((row) => this._matchesFilters(row));
+    if (!this._sort) return rows;
+    const { key, dir } = this._sort;
+    return rows.sort((a, b) => {
+      const x = a[key];
+      const y = b[key];
+      const xEmpty = x == null || x === "";
+      const yEmpty = y == null || y === "";
+      if (xEmpty || yEmpty) return xEmpty === yEmpty ? 0 : xEmpty ? 1 : -1;
+      const order = typeof x === "number" && typeof y === "number" ? x - y : collator.compare(String(x), String(y));
+      return order * dir;
+    });
+  }
+
+  _renderSortSelect() {
+    const sortable = this._columns.filter((c) => c.sortKey);
+    if (!sortable.length) return "";
+    const current = this._sort ? `${this._sort.key}:${this._sort.dir}` : "";
+    const options = sortable
+      .flatMap((c) => [[1, "aufsteigend"], [-1, "absteigend"]].map(([dir, text]) => {
+        const value = `${c.sortKey}:${dir}`;
+        return `<option value="${escapeHtml(value)}" ${value === current ? "selected" : ""}>${escapeHtml(c.label)} ${text}</option>`;
+      }))
+      .join("");
+    return `
+      <div class="data-table__filter data-table__sort-select">
+        <span class="data-table__filter-label">Sortierung</span>
+        <select data-table-sort-select aria-label="Sortierung">
+          <option value="">Standard</option>
+          ${options}
+        </select>
+      </div>`;
+  }
+
+  _headCell(c) {
+    const label = c.mobile === "amount" ? String(c.label ?? "").replace(/\s*\([^)]*\)$/, "") : c.label;
+    const mobile = c.mobile ? ` data-mobile="${c.mobile}"` : "";
+    if (!c.sortKey) return `<th${mobile}>${label}</th>`;
+    const dir = this._sort?.key === c.sortKey ? this._sort.dir : 0;
+    const ariaSort = dir === 1 ? "ascending" : dir === -1 ? "descending" : "none";
+    const icon = dir === 1 ? "↑" : dir === -1 ? "↓" : "↕";
+    return `<th${mobile} aria-sort="${ariaSort}"><button type="button" class="data-table__sort${dir ? " is-active" : ""}"
+      data-table-sort="${escapeHtml(c.sortKey)}">${label}<span class="data-table__sort-icon" aria-hidden="true">${icon}</span></button></th>`;
   }
 
   _renderFilterControl(def) {
@@ -301,8 +369,9 @@ class DataTable extends HTMLElement {
       ? `<input type="search" class="data-table__search" data-table-search
           placeholder="Suchen…" value="${escapeHtml(this._searchQuery)}" />`
       : "";
-    const filtersHtml = this._filterDefs.length
-      ? `<div class="data-table__filters">${this._filterDefs.map((def) => this._renderFilterControl(def)).join("")}</div>`
+    const sortSelectHtml = this._renderSortSelect();
+    const filtersHtml = this._filterDefs.length || sortSelectHtml
+      ? `<div class="data-table__filters">${this._filterDefs.map((def) => this._renderFilterControl(def)).join("")}${sortSelectHtml}</div>`
       : "";
     const resetHtml =
       searchHtml || filtersHtml
@@ -329,12 +398,7 @@ class DataTable extends HTMLElement {
     }
 
     // Amount headers drop their unit; the cells carry it ("129,00 €"), as on phones.
-    const head = this._columns
-      .map((c) => {
-        const label = c.mobile === "amount" ? String(c.label ?? "").replace(/\s*\([^)]*\)$/, "") : c.label;
-        return `<th${c.mobile ? ` data-mobile="${c.mobile}"` : ""}>${label}</th>`;
-      })
-      .join("");
+    const head = this._columns.map((c) => this._headCell(c)).join("");
     const body = pageRows
       .map((row) => {
         const cells = this._columns

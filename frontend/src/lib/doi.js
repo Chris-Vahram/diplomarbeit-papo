@@ -37,11 +37,32 @@ export function doiStatusLabel(kunde) {
 
 const BADGE_CLASS = { OFFEN: "doi-badge--open", BESTAETIGT: "doi-badge--confirmed", ABGELAUFEN: "doi-badge--expired" };
 
+// Short badge text plus the detail line below it (list column), so the pill never wraps.
+function doiStatusParts(kunde) {
+  switch (kunde.doiStatus) {
+    case "OFFEN":
+      return ["Wartet auf Bestätigung", `bis ${formatInstantDate(kunde.doiDeadline)}`];
+    case "BESTAETIGT":
+      return ["Bestätigt", kunde.doiLegacy ? "Bestand vor DOI" : ""];
+    case "ABGELAUFEN":
+      return ["Abgelaufen", kunde.reminderPossibleUntil
+        ? `Reminder bis ${formatInstantDate(kunde.reminderPossibleUntil)} möglich`
+        : `Reminder gesendet, Link gültig bis ${formatInstantDate(kunde.doiDeadline)}`];
+    default:
+      return ["", ""];
+  }
+}
+
+// Sort rank for the list: open first, then expired, then confirmed.
+export const DOI_SORT_RANK = { OFFEN: 1, ABGELAUFEN: 2, BESTAETIGT: 3 };
+
 export function doiBadgeHtml(kunde) {
-  const label = doiStatusLabel(kunde);
+  const [label, detail] = doiStatusParts(kunde);
   if (!label) return "";
   const incomplete = kunde.dataIncomplete
-    ? ` <span class="doi-badge doi-badge--expired">Daten unvollständig</span>`
+    ? `<span class="doi-badge doi-badge--expired">Daten unvollständig</span>`
     : "";
-  return `<span class="doi-badge ${BADGE_CLASS[kunde.doiStatus]}">${escapeHtml(label)}</span>${incomplete}`;
+  return `<span class="doi-status"><span class="doi-status__badges"><span class="doi-badge ${BADGE_CLASS[kunde.doiStatus]}">${escapeHtml(label)}</span>${incomplete}</span>`
+    + (detail ? `<span class="doi-status__detail">${escapeHtml(detail)}</span>` : "")
+    + `</span>`;
 }
