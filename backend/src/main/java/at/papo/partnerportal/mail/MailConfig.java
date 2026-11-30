@@ -22,8 +22,8 @@ public interface MailConfig {
     @WithDefault("false")
     boolean shippingEnabled();
 
-    default OrderEmail.DeliveryMode deliveryMode() {
-        return redirectTarget() != null ? OrderEmail.DeliveryMode.REDIRECT : OrderEmail.DeliveryMode.LIVE;
+    default OutboxEmail.DeliveryMode deliveryMode() {
+        return redirectTarget() != null ? OutboxEmail.DeliveryMode.REDIRECT : OutboxEmail.DeliveryMode.LIVE;
     }
 
     default String redirectTarget() {

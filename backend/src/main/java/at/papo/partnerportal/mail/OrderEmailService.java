@@ -2,7 +2,7 @@ package at.papo.partnerportal.mail;
 
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.mail.OrderEmail.RecipientRole;
-import at.papo.partnerportal.mail.OrderEmail.Status;
+import at.papo.partnerportal.mail.OutboxEmail.Status;
 import at.papo.partnerportal.mail.OrderEmail.Type;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.security.CurrentCompany;
