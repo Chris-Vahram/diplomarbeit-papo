@@ -42,4 +42,4 @@
 
 - [x] 8.1 `CLAUDE.md` (Key decision Kunde-Pflichtfelder, Inline-Anlage entfällt), FSD, `docs/DATA_MODEL.md`, `Documentation/Abweichungen_Pflichtenheft.md` (Status/Change-Verweise) aktualisieren.
 - [x] 8.2 Mailpit-Prüfung aller vier Kundenmail-Typen mit Umlauten; Link aus Mailpit bis zur Bestätigung durchklicken.
-- [ ] 8.3 Fokussierte Tests, `./mvnw test`, `./mvnw package`, `node --check` für geänderte JS-Dateien, `openspec validate add-customer-double-opt-in --strict`, `git diff --check`, partnerportal-quality und unabhängiger Security-Review (öffentlicher Endpunkt, Token, Löschung).
+- [x] 8.3 Fokussierte Tests, `./mvnw test`, `./mvnw package`, `node --check` für geänderte JS-Dateien, `openspec validate add-customer-double-opt-in --strict`, `git diff --check`, partnerportal-quality und unabhängiger Security-Review (öffentlicher Endpunkt, Token, Löschung).
