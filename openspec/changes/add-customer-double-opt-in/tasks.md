@@ -12,7 +12,7 @@
 ## 3. Kunden-Mails
 
 - [x] 3.1 Tests zuerst: Anlage reiht `DOI_REQUEST` und `PARTNER_CUSTOMER_RECORDED` ein; Inhalt nennt Partner, Firma, Frist, Datenschutzhinweis, Link; Umleitungsmodus greift; `linkToken` nach Versand `null`; neuer Token setzt ältere ungesendete Zeilen auf `SKIPPED`; keine Adressen oder Tokens in Logs.
-- [x] 3.2 Sendeschleife aus `OrderEmailSender` in gemeinsamen Helfer ziehen, `CustomerEmail`-Entität und Sender, Mailtexte (Klartext, Deutsch) für alle vier Typen. Bestehende `OrderEmail`-Tests bleiben grün. 3.1 grün.
+- [x] 3.2 Sendeschleife aus `OrderEmailSender` in gemeinsamen Helfer ziehen, `CustomerEmail`-Entität und Sender, Mailtexte (Deutsch, HTML mit Bestätigungs-Button plus Textfassung, Löschfristen mit Datum) für alle vier Typen. Bestehende `OrderEmail`-Tests bleiben grün. 3.1 grün.
 
 ## 4. Öffentliche Bestätigung
 

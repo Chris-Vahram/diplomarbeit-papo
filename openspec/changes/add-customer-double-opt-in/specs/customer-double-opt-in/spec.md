@@ -27,11 +27,12 @@ Every portal end customer SHALL have a DOI status `DOI_OFFEN`, `DOI_BESTAETIGT` 
 - **THEN** that customer has no DOI status, no DOI mail is sent and no order block applies
 
 ### Requirement: DOI confirmation e-mail
-On creation of a portal end customer the system SHALL queue a DOI e-mail to the customer's address. The e-mail SHALL state that the registration with the company was prepared by the named partner, SHALL contain the privacy information with a directly reachable link to the company's privacy policy, the confirmation link and the deadline date. The e-mail SHALL be sent through the existing mail outbox, including retry and redirect mode.
+On creation of a portal end customer the system SHALL queue a DOI e-mail to the customer's address. The e-mail SHALL state that the registration with the company was prepared by the named partner, SHALL contain the privacy information with a directly reachable link to the company's privacy policy, the confirmation link and the deadline date, and SHALL name the dates on which the data are deleted without confirmation. It SHALL be an HTML e-mail with the confirmation link as a button and a plain-text alternative carrying the same content. The e-mail SHALL be sent through the existing mail outbox, including retry and redirect mode.
 
 #### Scenario: DOI mail content
 - **WHEN** a portal end customer is created
-- **THEN** a DOI mail is queued naming the partner and the company, with privacy information, privacy-policy link, confirmation link and deadline
+- **THEN** a DOI mail is queued naming the partner and the company, with privacy information, privacy-policy link, confirmation button and deadline
+- **AND** it names the deletion dates for address and phone and for name and e-mail
 
 #### Scenario: Redirect mode
 - **WHEN** the deployment runs with mail redirect enabled

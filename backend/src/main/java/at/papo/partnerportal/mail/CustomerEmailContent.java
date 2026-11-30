@@ -2,15 +2,16 @@ package at.papo.partnerportal.mail;
 
 import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.customer.Kunde;
+import at.papo.partnerportal.doi.CustomerDoiService;
 import io.quarkus.mailer.Mail;
 
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 
-// German plain-text DOI mails (customer-double-opt-in spec). The privacy information is a fixed
-// short text; the confirmation page shows the company's full privacy policy (design, open
-// question 2), so the mail links there.
+// German DOI mails (customer-double-opt-in spec), HTML with a confirmation button plus a plain-text
+// alternative (MailLayout). The privacy information is a fixed short text; the confirmation page
+// shows the company's full privacy policy (design, open question 2).
 final class CustomerEmailContent {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy")
@@ -25,53 +26,64 @@ final class CustomerEmailContent {
         String partner = kunde.ownerPartner.name;
         String name = customerName(kunde);
         String subject;
-        StringBuilder body = new StringBuilder();
+        MailLayout mail = new MailLayout();
         if (redirected) {
-            body.append("[Testumleitung – ursprünglich an: ")
-                    .append(email.recipientRole == CustomerEmail.RecipientRole.CUSTOMER ? "Endkunde" : "Partner")
-                    .append("]\n\n");
+            mail.banner("Testumleitung – ursprünglich an: "
+                    + (email.recipientRole == CustomerEmail.RecipientRole.CUSTOMER ? "Endkunde" : "Partner"));
         }
         switch (email.type) {
             case DOI_REQUEST, DOI_REMINDER -> {
                 boolean reminder = email.type == CustomerEmail.Type.DOI_REMINDER;
-                String link = baseUrl + "/bestaetigen#" + email.linkToken;
+                String deadline = date(email.linkExpiresAt);
                 subject = (reminder ? "Erinnerung: " : "") + "Bitte bestätigen Sie Ihre Registrierung bei " + company;
-                body.append("Guten Tag ").append(name).append(",\n\n")
-                        .append(partner).append(" hat Ihre Registrierung bei ").append(company)
-                        .append(" vorbereitet, um in Ihrem Namen Bestellungen vorzubereiten und durchzuführen.\n\n");
+                mail.paragraph("Guten Tag " + name + ",")
+                        .paragraph(partner + " hat Ihre Registrierung bei " + company
+                                + " vorbereitet, um in Ihrem Namen Bestellungen vorzubereiten und durchzuführen.");
                 if (reminder) {
-                    body.append("Sie haben Ihre Registrierung noch nicht bestätigt. Ihre Adressdaten wurden deshalb "
-                            + "bereits gelöscht; nach Ihrer Bestätigung erfasst ").append(partner)
-                            .append(" sie neu.\n\n");
+                    mail.paragraph("Sie haben Ihre Registrierung noch nicht bestätigt. Ihre Adressdaten wurden deshalb "
+                            + "bereits gelöscht; nach Ihrer Bestätigung erfasst " + partner + " sie neu.");
                 }
-                body.append("Bitte bestätigen Sie Ihre Registrierung bis ").append(date(email.linkExpiresAt))
-                        .append(" über diesen Link:\n").append(link).append("\n\n")
-                        .append("Datenschutzhinweis: ").append(company).append(" verarbeitet Ihren Namen, Ihre Adresse, ")
-                        .append("Ihre E-Mail-Adresse und Ihre Telefonnummer, um Bestellungen abzuwickeln, die ")
-                        .append(partner).append(" für Sie aufgibt. Die vollständige Datenschutzerklärung von ")
-                        .append(company).append(" finden Sie hier:\n").append(link).append("\n\n")
-                        .append("Wenn Sie diese Registrierung nicht veranlasst haben, müssen Sie nichts tun. "
-                                + "Ohne Bestätigung werden Ihre Daten nach Ablauf der Frist gelöscht.\n");
+                String link = baseUrl + "/bestaetigen#" + email.linkToken;
+                mail.paragraph("Bitte bestätigen Sie Ihre Registrierung:")
+                        .button("Registrierung bestätigen", link, "Der Link ist bis " + deadline + " gültig.")
+                        .note("Datenschutzhinweis", company + " verarbeitet Ihren Namen, Ihre Adresse, Ihre "
+                                + "E-Mail-Adresse und Ihre Telefonnummer, um Bestellungen abzuwickeln, die " + partner
+                                + " für Sie aufgibt. Die vollständige Datenschutzerklärung von " + company
+                                + " finden Sie auf der Bestätigungsseite.", "Datenschutzerklärung ansehen", link)
+                        .note("Nicht von Ihnen veranlasst?", "Dann müssen Sie nichts tun. " + deletionText(email, deadline));
             }
             case PARTNER_CUSTOMER_RECORDED -> {
                 subject = "Endkunde " + name + " angelegt – Bestätigung ausstehend";
-                body.append("Guten Tag,\n\nder Endkunde ").append(name).append(" wurde für ").append(partner)
-                        .append(" erfasst. An die angegebene E-Mail-Adresse wurde ein Bestätigungslink gesendet.\n\n")
-                        .append("Bestellungen für diesen Endkunden sind erst möglich, nachdem der Endkunde den Link in dieser "
-                                + "E-Mail bestätigt hat. Der Link ist bis ").append(date(email.linkExpiresAt))
-                        .append(" gültig.\n");
+                mail.paragraph("Guten Tag,")
+                        .paragraph("der Endkunde " + name + " wurde für " + partner
+                                + " erfasst. An die angegebene E-Mail-Adresse wurde ein Bestätigungslink gesendet.")
+                        .paragraph("Bestellungen für diesen Endkunden sind erst möglich, nachdem der Endkunde den Link "
+                                + "in dieser E-Mail bestätigt hat. Der Link ist bis " + date(email.linkExpiresAt)
+                                + " gültig.");
             }
             case PARTNER_CUSTOMER_CONFIRMED -> {
                 subject = "Endkunde " + name + " hat bestätigt – bitte Daten neu erfassen";
-                body.append("Guten Tag,\n\nder Endkunde ").append(name)
-                        .append(" hat die Registrierung nach der Erinnerung bestätigt.\n\n")
-                        .append("Adresse und Telefonnummer wurden nach Ablauf der Frist gelöscht. Bitte erfassen Sie "
-                                + "die Daten unter „Meine Endkunden“ neu, bevor Sie eine Bestellung aufgeben.\n");
+                mail.paragraph("Guten Tag,")
+                        .paragraph("der Endkunde " + name + " hat die Registrierung nach der Erinnerung bestätigt.")
+                        .paragraph("Adresse und Telefonnummer wurden nach Ablauf der Frist gelöscht. Bitte erfassen Sie "
+                                + "die Daten unter „Meine Endkunden“ neu, bevor Sie eine Bestellung aufgeben.");
             }
             default -> throw new IllegalStateException("Unbekannter E-Mail-Typ");
         }
-        body.append("\nFreundliche Grüße\n").append(company).append("\n");
-        return Mail.withText(to, subject, body.toString());
+        return mail.build(to, subject, company);
+    }
+
+    // Deletion dates (CustomerDoiService): at the deadline address and phone go; name and e-mail stay
+    // for the reminder window and, if the partner sends the reminder, until its link expires.
+    private static String deletionText(CustomerEmail email, String deadline) {
+        if (email.type == CustomerEmail.Type.DOI_REMINDER) {
+            return "Ohne Bestätigung werden Ihr Name und Ihre E-Mail-Adresse am " + deadline
+                    + " endgültig gelöscht.";
+        }
+        Instant latest = email.linkExpiresAt == null ? null
+                : email.linkExpiresAt.plus(CustomerDoiService.REMINDER_WINDOW).plus(CustomerDoiService.REMINDER_VALIDITY);
+        return "Ohne Bestätigung werden Ihre Adresse und Telefonnummer am " + deadline
+                + " gelöscht, Ihr Name und Ihre E-Mail-Adresse spätestens am " + date(latest) + ".";
     }
 
     private static String date(Instant instant) {

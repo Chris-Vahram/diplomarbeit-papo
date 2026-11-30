@@ -75,6 +75,15 @@ class CustomerEmailTest {
         assertTrue(text.contains("Datenschutzerklärung"), text);
         assertTrue(text.contains("https://papo.test/bestaetigen#" + link), text);
         assertTrue(text.contains(deadline), text);
+        String finalDeletion = DateTimeFormatter.ofPattern("dd.MM.yyyy").withZone(ZoneId.of("Europe/Vienna"))
+                .format(kunde(id).doiDeadline.plus(CustomerDoiService.REMINDER_WINDOW)
+                        .plus(CustomerDoiService.REMINDER_VALIDITY));
+        assertTrue(text.contains("spätestens am " + finalDeletion), "deletion date named: " + text);
+        String html = doi.getHtml();
+        assertNotNull(html, "DOI mail has an HTML part");
+        assertTrue(html.contains("href=\"https://papo.test/bestaetigen#" + link + "\""), "confirmation button");
+        assertTrue(html.contains(">Registrierung bestätigen</a>"), html);
+        assertTrue(html.contains("Jürgen Größbacher"), html);
 
         Mail notice = mailbox.getMailsSentTo("partner-demo@example.at").get(0);
         assertTrue(notice.getText().contains("Jürgen Größbacher"));

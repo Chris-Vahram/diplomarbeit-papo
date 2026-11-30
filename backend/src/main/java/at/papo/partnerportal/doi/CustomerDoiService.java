@@ -24,7 +24,7 @@ import java.util.UUID;
 public class CustomerDoiService {
 
     static final Duration INITIAL_VALIDITY = Duration.ofDays(14);
-    static final Duration REMINDER_VALIDITY = Duration.ofDays(7);
+    public static final Duration REMINDER_VALIDITY = Duration.ofDays(7);
     // Time after the expiry in which the partner may still send the reminder.
     public static final Duration REMINDER_WINDOW = Duration.ofDays(7);
 
