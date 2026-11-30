@@ -20,6 +20,8 @@ erDiagram
     PRODUCT ||--o{ ORDER_ITEM : "wird bestellt"
     ORDER ||--|| COMMISSION_RECORD : "erzeugt"
     ORDER ||--o{ ORDER_EMAIL : "löst aus"
+    KUNDE ||--o{ CUSTOMER_DOI_TOKEN : "erhält Bestätigungslinks"
+    KUNDE ||--o{ CUSTOMER_EMAIL : "löst DOI-Mails aus"
     PARTNER ||--o{ COMMISSION_RECORD : "erhält"
     PARTNER ||--o| PARTNER_TRADE_PROOF : "reicht ein"
     PARTNER ||--o{ PARTNER_LOGIN : "hat Logins"
@@ -115,11 +117,40 @@ erDiagram
     KUNDE {
         Long id PK
         String lastName "Pflichtfeld"
-        String address "Pflichtfeld"
+        String address "Pflichtfeld im Portal, nach DOI-Ablauf null"
         String firstName
-        String email
+        String email "Pflichtfeld im Portal"
         String phone
         Long ownerPartner_id FK "Scoping: nur eigene Kunden sichtbar"
+        DoiStatus doiStatus "OFFEN, BESTAETIGT, ABGELAUFEN; null bei Shop-Kunden"
+        Instant doiDeadline "Ende des aktuellen Links"
+        boolean doiLegacy "Bestand vor DOI"
+    }
+
+    CUSTOMER_DOI_TOKEN {
+        Long id PK
+        Long kunde_id FK
+        String tokenHash "SHA-256, UNIQUE; Klartext nur in der Mail"
+        Kind kind "INITIAL, REMINDER"
+        Instant expiresAt
+        Instant usedAt
+    }
+
+    CUSTOMER_AUTHORIZATION {
+        Long id PK
+        Long kundeId "kein FK, bleibt nach Löschung"
+        Long partnerId
+        String loginSubject
+        UUID processId
+        String authorizationTextVersion
+        String privacyVersion "Hash oder PLATZHALTER"
+    }
+
+    CUSTOMER_DELETION_LOG {
+        Long id PK
+        Long kundeId "kein FK, keine Personendaten"
+        Step step "PARTIAL, FINAL"
+        Instant deletedAt
     }
 
     ORDER {
@@ -276,10 +307,22 @@ Reine Zuordnungstabelle Partner × Product. Die Existenz einer Zeile bedeutet
 
 ### Kunde
 Der Endkunde, für den ein Partner bestellt. Wiederverwendbar über mehrere
-Bestellungen hinweg. Pflicht: Nachname + Adresse; alles andere optional.
-`ownerPartner` scoped den Datensatz auf den anlegenden Partner — ein Partner
+Bestellungen hinweg. Pflicht im Portal: Nachname, Adresse und E-Mail; Vorname und
+Telefon optional. `ownerPartner` scoped den Datensatz auf den anlegenden Partner — ein Partner
 sieht nie die Kunden eines anderen Partners; die Firma sieht Kundendaten nur
 indirekt über die Bestelldetails.
+
+Portal-Kunden durchlaufen ein Double-Opt-In (`add-customer-double-opt-in`): Anlage nur mit
+vier bestätigten Checkboxen (Ermächtigung, Datenschutz, Widerruf, AGB), danach `OFFEN` mit
+14 Tagen Frist. Bestellbar ist nur `BESTAETIGT`. Nach Fristablauf `ABGELAUFEN` (Adresse und
+Telefon gelöscht), ein Reminder mit 7-Tage-Link, danach endgültige Löschung. Eine geänderte
+E-Mail startet das DOI neu. Shop-Kunden haben keinen DOI-Status.
+
+### CustomerDoiToken, CustomerAuthorization, CustomerDeletionLog, CustomerEmail
+Bestätigungslinks (nur Hash gespeichert, einmal verwendbar, neuer Link entwertet alte),
+Ermächtigungsprotokoll je Anlage (Partner, Login, Vorgangs-ID, Textversionen; keine
+Kundendaten), Löschprotokoll (nur IDs und Zeitpunkte) und die Outbox der DOI-Mails
+(gleiche Sendelogik wie `OrderEmail`; der Link-Token wird nach dem Versand geleert).
 
 ### Order (Tabelle `orders`)
 Eine Bestellung, automatisch dem erstellenden Partner zugewiesen (nie ein vom

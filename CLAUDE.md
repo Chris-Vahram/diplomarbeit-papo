@@ -75,14 +75,14 @@ Web-based, extensible **B2B partner-ordering platform** for partner-driven sales
 - Full current implementation state, exact open work and next-step order: `Specification/CONTINUATION_PROMPT.md`.
 
 ## Locked current-stage scope
-Core process: one organizational partner-company login (Keycloak) -> select or create an end customer (Kunde) -> place an order (multiple articles + quantities) on the customer's behalf -> order auto-assigned to the partner -> on-screen confirmation + **simulated** e-mail (no real send) -> company advances status **submitted -> reviewed -> fulfilled** and handles fulfillment. This replaces manual e-mail/telephone ordering and is the first working stage of an extensible product.
+Core process: one organizational partner-company login (Keycloak) -> select a DOI-confirmed end customer (Kunde) -> place an order (multiple articles + quantities) on the customer's behalf -> order auto-assigned to the partner -> on-screen confirmation + **simulated** e-mail (no real send) -> company advances status **submitted -> reviewed -> fulfilled** and handles fulfillment. This replaces manual e-mail/telephone ordering and is the first working stage of an extensible product.
 
 Also in the current stage: central partner + article management by the company, Excel/CSV import of partners and articles (column mapping + duplicate detection + validation report — **mapping is essential, not optional**), per-partner article enablement (partner sees/orders only enabled articles), partner dashboard (landing screen), per-order commission.
 
 ### Key decisions (do not re-litigate; details in FSD §13 + backlog log)
 - Commission = `Partner.commissionPercent` field; company sets via dropdown **5/10/15 + optional custom value**; % of total order value; stored per order as own `CommissionRecord`. **No CommissionLevel entity.** Auto level-up deferred (B-03).
 - Active status = DB-only flag `Partner.active`, enforced server-side after authentication. Keycloak stays simple (no enabled-sync).
-- Kunde = reusable entity (select existing or create new); mandatory **Nachname + address**; optional first name, e-mail, phone.
+- Kunde = reusable entity; mandatory **Nachname + address + e-mail** (30.11.2026, `add-customer-double-opt-in`); optional first name, phone. Portal Endkunden are created only via the creation dialog (four mandatory checkboxes) and need a confirmed double opt-in before any order; inline creation inside the order is gone. Shop Endkunden have no DOI. Deviations A-01..A-03: `Documentation/Abweichungen_Pflichtenheft.md`.
 - Multiple articles per order; `OrderItem` stores a **unit-price snapshot**.
 - Keycloak users are provisioned **manually** (realm export); import creates Partner records only. Partner logins are bound to the immutable OIDC subject via `PartnerLogin` (company dialog „Logins“, since 15.10.2026); the partner number is no longer the login name and there is no separate `keycloakUsername` field.
 - Schema: Hibernate auto-generation, no Flyway. dev/test = drop-and-create + programmatic seed (`DemoDataSeeder`, dev/test only); demo/prod = update.

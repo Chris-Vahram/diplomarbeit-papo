@@ -19,7 +19,7 @@ Prof. Hammer offen) · *von Firma bestätigt*.
 | **Bezug** | Pflichtenheft §8.2 (DOI-Verfahren), §7.2 Schritt 4, Test T-03 |
 | **Datum** | 30.11.2026 |
 | **Status** | entschieden (Team); Reminder mit Firma abzustimmen |
-| **Change** | `add-customer-double-opt-in` (geplant) |
+| **Change** | `add-customer-double-opt-in` (umgesetzt 30.11.2026) |
 
 **Vorgabe im Pflichtenheft**
 
@@ -91,7 +91,7 @@ vorbehalten.
 | **Bezug** | Pflichtenheft §8.3 (Mindestdaten Neukunde) |
 | **Datum** | 30.11.2026 |
 | **Status** | entschieden (Team, Chris zugestimmt); vorläufig |
-| **Change** | `add-customer-double-opt-in` (geplant) |
+| **Change** | `add-customer-double-opt-in` (umgesetzt 30.11.2026) |
 
 **Vorgabe im Pflichtenheft:** Pflichtfelder Anrede, Vorname, Nachname, E-Mail, Telefon, Rechnungsadresse,
 Land, Sprache, zugeordnete Partner-ID, DOI-Status und Frist, Anlagedatum; Lieferadresse bei Abweichung.
@@ -113,7 +113,7 @@ DOI-Change klein und prüfbar bleibt. Die Abweichung ist vorläufig.
 | **Bezug** | Pflichtenheft §8.2, BR-06, BR-07 |
 | **Datum** | 30.11.2026 |
 | **Status** | entschieden (Team, Chris zugestimmt); vor echten Daten erneut prüfen |
-| **Change** | `add-customer-double-opt-in` (geplant) |
+| **Change** | `add-customer-double-opt-in` (umgesetzt 30.11.2026) |
 
 **Vorgabe im Pflichtenheft:** Neukundenanlage erfordert Ermächtigung und DOI; ohne DOI keine verbindliche
 Bestellung. Zu Kunden, die vor Einführung des DOI angelegt wurden, sagt das Pflichtenheft nichts.
