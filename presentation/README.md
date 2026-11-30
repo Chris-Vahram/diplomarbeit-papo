@@ -21,8 +21,14 @@ Besprechung vom 16.11.2026:
 | Tech-Stack schöner | Kacheln statt Tabelle, ergänzt um Caddy, Docker, GitHub Actions |
 | End-Folie fehlt | Zusammenfassung der fünf wichtigsten Punkte als letzte Folie |
 
+Zweite Runde (30.11.2026, Chris): Use Case zeigt zwei Wege (Partner im Portal, Endkunde im
+Webshop als Gast oder mit Kundenkonto), Tech-Stack als Schichten mit Betriebsspalte,
+Architektur als Diagramm inklusive `/shop` und GitHub Actions, Screenshots von
+Artikelverwaltung und Partner-Dashboard neu aufgenommen. Öffentliche Shops sind auf der
+Demo-VM noch per Schalter deaktiviert; in der Live-Demo daher den Baukasten zeigen.
+
 Entfernt: zweite Souveränitätsfolie, doppelte Kategorien-Screenshotfolie und der historische
-GitHub-Stars-Hinweis. Neue Screenshots liegen unter `mvp-deck/assets/` (paportal.at, 30.11.2026,
+GitHub-Stars-Hinweis. Alle Screenshots liegen unter `mvp-deck/assets/` (paportal.at, 30.11.2026,
 Demo-Daten). Offen: Probedurchlauf mit Stoppuhr (Hinweis 16.11.), Formulierungen für die
 Live-Demo stehen im [Demo-Drehbuch](demo-drehbuch.md), Abschnitt 7.
 

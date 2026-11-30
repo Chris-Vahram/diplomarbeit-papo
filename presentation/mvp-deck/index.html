@@ -143,22 +143,37 @@
 
       <section>
         <p class="eyebrow">Use Case</p>
-        <h2>Partner bestellt für Endkunde</h2>
+        <h2>Zwei Wege zur Bestellung</h2>
 
-        <ol class="steps">
-          <li>Partner meldet sich an<small>Login über Keycloak, Rolle „partner“</small></li>
-          <li>Endkunde auswählen oder neu anlegen<small>Pflicht: Nachname + Adresse</small></li>
-          <li>Bestellung mit einem oder mehreren Artikeln + Mengen zusammenstellen<small>nur freigeschaltete, verfügbare Artikel</small></li>
-          <li>Provision wird berechnet und angezeigt<small>Prozentsatz des Partners, sichtbar vor dem Absenden</small></li>
-          <li>Bestellung aufgeben<small>löst automatische Partnerzuordnung + simulierte Bestell-E-Mail aus</small></li>
-        </ol>
+        <div class="paths">
+          <div class="path">
+            <h3>Partner bestellt im Portal</h3>
+            <ol class="steps compact">
+              <li>Partner meldet sich an<small>Login über Keycloak, Rolle „partner“</small></li>
+              <li>Endkunde auswählen oder neu anlegen<small>Pflicht: Nachname + Adresse</small></li>
+              <li>Artikel + Mengen wählen<small>nur freigeschaltete Artikel, Provision vorab sichtbar</small></li>
+            </ol>
+          </div>
+          <div class="path">
+            <h3>Endkunde bestellt im Webshop</h3>
+            <ol class="steps compact">
+              <li>Shop des Partners öffnen<small>paportal.at/shop/&lt;kennung&gt;</small></li>
+              <li>Artikel in den Warenkorb<small>Artikel und Preise kommen aus dem Portal</small></li>
+              <li>Als Gast oder mit Kundenkonto bestellen<small>ohne Online-Zahlung, mit Rechtstexten</small></li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="merge">
+          <span>Beide Wege landen beim Unternehmen: Partnerzuordnung, Provision, Bestell-E-Mail</span>
+        </div>
 
         <div class="status-chain">
-          <span class="pill submitted">submitted</span>
+          <span class="pill submitted">Eingereicht</span>
           <span class="arrow">→</span>
-          <span class="pill reviewed">reviewed</span>
+          <span class="pill reviewed">Geprüft</span>
           <span class="arrow">→</span>
-          <span class="pill fulfilled">fulfilled</span>
+          <span class="pill fulfilled">Abgeschlossen</span>
           <span class="status-note">Statuswechsel nur durch das Unternehmen</span>
         </div>
       </section>
@@ -170,7 +185,7 @@
         <div class="grid-3">
           <div class="card">
             <h3>Partner- &amp; Artikelverwaltung</h3>
-            <p>Zentrale Verwaltung durch das Unternehmen, inkl. Provisionsprozent und Freischaltung der Artikel pro Partner.</p>
+            <p>Zentrale Verwaltung durch das Unternehmen, inkl. Provisionsprozent, Steuersatz und Freischaltung pro Partner.</p>
           </div>
           <div class="card">
             <h3>Excel/CSV-Import</h3>
@@ -178,7 +193,7 @@
           </div>
           <div class="card">
             <h3>Bestellabwicklung &amp; Provision</h3>
-            <p>Mehrartikel-Bestellungen, automatische Partnerzuordnung, Statusworkflow und Provision pro Bestellung.</p>
+            <p>Mehrartikel-Bestellungen, Statusworkflow, Provision pro Bestellung, Bestell-E-Mails und druckbarer Beleg.</p>
           </div>
           <div class="card">
             <h3>Partner-Dashboard</h3>
@@ -186,7 +201,7 @@
           </div>
           <div class="card">
             <h3>Webshop „Mein Webshop“</h3>
-            <p>Jeder Partner gestaltet einen Shop für seine Endkunden. Freigabe durch das Unternehmen.</p>
+            <p>Shop pro Partner mit Vorlagen, Design-Assistent, Gastbestellung, Anfragen und Statistik. Freigabe durch das Unternehmen.</p>
           </div>
           <div class="card">
             <h3>Homepage paportal.at</h3>
@@ -257,123 +272,98 @@
       <section>
         <p class="eyebrow">Technologie</p>
         <h2>Technologie-Stack</h2>
-        <div class="tech">
-          <div class="tile">
-            <div class="layer">Frontend</div>
-            <div class="name">Web Components</div>
-            <div class="why">HTML, CSS, native Custom Elements – kein Framework</div>
+        <div class="stackviz">
+          <div class="bands">
+            <div class="band b1">
+              <span class="band-k">Oberfläche</span>
+              <div class="chip grow"><b>Web Components</b><small>HTML · CSS · JavaScript, kein Framework</small></div>
+            </div>
+            <div class="band b2">
+              <span class="band-k">Logik</span>
+              <div class="chip grow"><b>Quarkus</b><small>Java · REST · Hibernate mit Panache</small></div>
+              <div class="chip"><b>Keycloak</b><small>Anmeldung · OIDC · Rollen</small></div>
+            </div>
+            <div class="band b3">
+              <span class="band-k">Daten</span>
+              <div class="chip grow"><b>PostgreSQL</b><small>Partner, Artikel, Bestellungen, Webshops</small></div>
+              <div class="chip"><b>Apache POI · opencsv</b><small>Excel/CSV-Import aus BMD</small></div>
+            </div>
           </div>
-          <div class="tile">
-            <div class="layer">Backend</div>
-            <div class="name">Quarkus</div>
-            <div class="why">Java, Quarkus REST, Hibernate ORM mit Panache</div>
-          </div>
-          <div class="tile">
-            <div class="layer">Datenbank</div>
-            <div class="name">PostgreSQL</div>
-            <div class="why">Bestellungen, Partner, Artikel, Webshops</div>
-          </div>
-          <div class="tile">
-            <div class="layer">Anmeldung</div>
-            <div class="name">Keycloak</div>
-            <div class="why">OIDC, Rollen für Unternehmen und Partner</div>
-          </div>
-          <div class="tile">
-            <div class="layer">Import</div>
-            <div class="name">Apache POI · opencsv</div>
-            <div class="why">Excel- und CSV-Dateien aus BMD</div>
-          </div>
-          <div class="tile ops">
-            <div class="layer">Webserver</div>
-            <div class="name">Caddy</div>
-            <div class="why">Reverse Proxy mit automatischem HTTPS</div>
-          </div>
-          <div class="tile ops">
-            <div class="layer">Betrieb</div>
-            <div class="name">Docker</div>
-            <div class="why">Alle Dienste als Container auf dem Server</div>
-          </div>
-          <div class="tile ops">
-            <div class="layer">Auslieferung</div>
-            <div class="name">GitHub Actions</div>
-            <div class="why">Tests, Build und Deployment bei jedem Merge</div>
+          <div class="ops">
+            <span class="band-k">Betrieb</span>
+            <div class="chip"><b>Docker</b><small>alle Dienste als Container</small></div>
+            <div class="chip"><b>Caddy</b><small>automatisches HTTPS</small></div>
+            <div class="chip"><b>GitHub Actions</b><small>Tests + Deployment</small></div>
+            <div class="chip"><b>Hetzner</b><small>eigener Server</small></div>
           </div>
         </div>
+        <p class="source-note">Alles Open Source außer GitHub Actions und dem Server-Anbieter.</p>
       </section>
 
       <section>
         <p class="eyebrow">Architektur</p>
         <h2>Wie die Komponenten zusammenarbeiten</h2>
+        <svg class="archviz" viewBox="0 0 1150 500" role="img" aria-label="Architektur: Browser über Caddy zu Frontend, Quarkus und Keycloak, beide mit PostgreSQL, alles in Docker auf dem eigenen Server">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#6b7a93"/>
+            </marker>
+          </defs>
+          <rect x="250" y="10" width="890" height="440" rx="16" fill="none" stroke="#6b7a93" stroke-dasharray="7 6"/>
+          <text x="270" y="40" class="cap">DOCKER · EIGENER SERVER (HETZNER)</text>
 
-        <div class="arch">
-          <div class="arch-box">
-            <div class="name">Partner / Unternehmen</div>
-            <div class="sub">Browser</div>
-          </div>
-          <div class="arch-arrow">↓<span class="label">HTTPS</span></div>
-          <div class="arch-box wide">
-            <div class="name">Caddy</div>
-            <div class="sub">Reverse Proxy + TLS · routet nach Pfad</div>
-          </div>
-          <div class="arch-arrows3">
-            <div class="arch-arrow">↓<span class="label">/*</span></div>
-            <div class="arch-arrow">↓<span class="label">/api/*</span></div>
-            <div class="arch-arrow">↓<span class="label">/auth/*</span></div>
-          </div>
-          <div class="arch-row3">
-            <div class="arch-box">
-              <div class="name">Frontend</div>
-              <div class="sub">statisch · Web Components</div>
-            </div>
-            <div class="arch-box">
-              <div class="name">Backend</div>
-              <div class="sub">Quarkus REST</div>
-            </div>
-            <div class="arch-box">
-              <div class="name">Keycloak</div>
-              <div class="sub">OIDC</div>
-            </div>
-          </div>
-          <div class="arch-arrows3">
-            <div class="arch-arrow empty"></div>
-            <div class="arch-arrow">↓<span class="label">JDBC</span></div>
-            <div class="arch-arrow">↓<span class="label">JDBC</span></div>
-          </div>
-          <div class="arch-box wide">
-            <div class="name">PostgreSQL</div>
-            <div class="sub">eine PostgreSQL-Instanz · getrennte Datenbanken für PAPO und Keycloak</div>
-          </div>
-        </div>
+          <g class="box actor"><rect x="0" y="80" width="200" height="80" rx="10"/><text x="100" y="115" class="n">Partner &amp;</text><text x="100" y="141" class="n">Unternehmen</text></g>
+          <g class="box actor"><rect x="0" y="250" width="200" height="80" rx="10"/><text x="100" y="285" class="n">Endkunde</text><text x="100" y="311" class="s">Webshop</text></g>
+
+          <g class="box hot"><rect x="300" y="150" width="160" height="170" rx="10"/><text x="380" y="225" class="n">Caddy</text><text x="380" y="252" class="s">HTTPS · Routing</text></g>
+
+          <g class="box"><rect x="580" y="60" width="230" height="86" rx="10"/><text x="695" y="96" class="n">Frontend</text><text x="695" y="124" class="s">/ · /portal · /shop</text></g>
+          <g class="box"><rect x="580" y="192" width="230" height="86" rx="10"/><text x="695" y="228" class="n">Quarkus</text><text x="695" y="256" class="s">/api</text></g>
+          <g class="box"><rect x="580" y="324" width="230" height="86" rx="10"/><text x="695" y="360" class="n">Keycloak</text><text x="695" y="388" class="s">/auth</text></g>
+
+          <g class="box data"><rect x="900" y="230" width="210" height="110" rx="10"/><text x="1005" y="276" class="n">PostgreSQL</text><text x="1005" y="304" class="s">PAPO + Keycloak</text></g>
+
+          <g class="ln">
+            <path d="M200,120 L300,200"/>
+            <path d="M200,290 L300,270"/>
+            <path d="M460,190 L580,103"/>
+            <path d="M460,235 L580,235"/>
+            <path d="M460,280 L580,367"/>
+            <path d="M810,235 L900,270"/>
+            <path d="M810,367 L900,310"/>
+          </g>
+          <text x="232" y="200" class="lbl">HTTPS</text>
+          <text x="855" y="240" class="lbl">JDBC</text>
+
+          <g class="box ci"><rect x="0" y="410" width="200" height="70" rx="10"/><text x="100" y="440" class="n">GitHub Actions</text><text x="100" y="464" class="s">Test + Deploy</text></g>
+          <path class="ln2" d="M200,445 L250,445"/>
+        </svg>
       </section>
 
       <section>
-        <p class="eyebrow">Beispiel aus der Oberfläche</p>
-        <h2>Artikelverwaltung mit Artikelkategorien</h2>
-        <div class="shots">
-          <div class="shot">
-            <div class="shot-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="url">paportal.at/#/company/products</span></div>
-            <div class="shot-body"><img src="../../output/playwright/integrate-category-management-desktop.png" alt="Artikelverwaltung auf Desktop"></div>
-            <div class="shot-caption">Desktop · Company: Artikelverwaltung und Kategorien-Link</div>
-          </div>
-          <div class="shot">
-            <div class="shot-bar"><span class="dot r"></span><span class="dot y"></span><span class="dot g"></span><span class="url">paportal.at/#/company/products</span></div>
-            <div class="shot-body"><img src="../../output/playwright/integrate-category-management-mobile.png" alt="Artikelverwaltung auf Mobilgerät"></div>
-            <div class="shot-caption">Mobil · responsive Anordnung der Artikelverwaltung</div>
-          </div>
-        </div>
-      </section>
-
-      <section>
-        <p class="eyebrow">Browsernachweis</p>
-        <h2>Dashboard der Partnerfirma</h2>
+        <p class="eyebrow">Unternehmen</p>
+        <h2>Artikelverwaltung</h2>
         <div class="focus-evidence">
           <figure class="focus-shot">
-            <img src="../../output/playwright/show-partner-company-name-desktop.png" alt="Dashboard der Partnerfirma mit sichtbarem Firmennamen und Artikelbereich">
+            <img src="assets/company-products-desktop.png" alt="Artikelverwaltung des Unternehmens mit Bild, Preis inkl. USt, Steuersatz, Kategorie und Verfügbarkeit">
           </figure>
           <div class="evidence-copy">
-            <h3>Firmenbezug sichtbar</h3>
-            <p>Das Dashboard zeigt die Partnerfirma im Seitentitel und im Portalbereich. Artikel und Bestellungen bleiben im Kontext der eigenen Firma.</p>
-            <p class="source-note">Echte Browseraufnahme aus `output/playwright/show-partner-company-name-desktop.png`.</p>
+            <h3>Zentral gepflegt</h3>
+            <p>Bild, Preis netto und brutto, Steuersatz, Kategorie und Verfügbarkeit. Filter nach Kategorie und Status.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p class="eyebrow">Partner</p>
+        <h2>Partner-Dashboard</h2>
+        <div class="focus-evidence">
+          <figure class="focus-shot">
+            <img src="assets/partner-dashboard-desktop.png" alt="Partner-Dashboard mit letzten Bestellungen, Provision, Umsatz und Monatsverlauf">
+          </figure>
+          <div class="evidence-copy">
+            <h3>Alles auf einen Blick</h3>
+            <p>Letzte Bestellungen oben, darunter Provision, Umsatz und Vergleich zur Vorperiode. Zeitraum wählbar.</p>
           </div>
         </div>
       </section>
