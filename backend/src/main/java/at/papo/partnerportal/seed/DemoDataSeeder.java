@@ -13,6 +13,7 @@ import at.papo.partnerportal.business.TradeRegisterIdentifier;
 import at.papo.partnerportal.business.TradeRegisterIdentifierType;
 import at.papo.partnerportal.common.Address;
 import at.papo.partnerportal.customer.Kunde;
+import at.papo.partnerportal.doi.CustomerDoiMigrationService;
 import at.papo.partnerportal.enablement.ProductEnablement;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.order.OrderItem;
@@ -76,6 +77,9 @@ public class DemoDataSeeder {
     OriginMigrationService originMigrationService;
 
     @Inject
+    CustomerDoiMigrationService customerDoiMigrationService;
+
+    @Inject
     ShopPageService shopPageService;
 
     // Company 1 of the current seed run (set by seedCompanyProfile).
@@ -124,6 +128,7 @@ public class DemoDataSeeder {
         companyTenancyMigrationService.contract();
         articleTaxMigrationService.migrate();
         originMigrationService.migrate();
+        customerDoiMigrationService.migrate();
     }
 
     static boolean shouldSeed(LaunchMode launchMode, long partnerCount) {

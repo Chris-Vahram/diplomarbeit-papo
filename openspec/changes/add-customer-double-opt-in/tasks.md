@@ -1,8 +1,8 @@
 ## 1. Datenmodell und Migration
 
-- [ ] 1.1 `Kunde` um DOI-Spalten erweitern (`doiStatus`, `doiDeadline`, `doiConfirmedAt`, `doiExpiredAt`, `doiReminderSentAt`, `doiLegacy`) und Adressspalten per `@AttributeOverrides` nullable machen (D1, D8).
-- [ ] 1.2 Entitäten `CustomerDoiToken`, `CustomerAuthorization`, `CustomerDeletionLog` anlegen (D2, D5, D6).
-- [ ] 1.3 `CustomerDoiMigrationService`: `DROP NOT NULL` für Adressspalten von `kunde`, Bestandskunden mit `origin = PORTAL` auf `BESTAETIGT` + `doiLegacy`; idempotent, beim Start ausgeführt. Test auf einer Datenbank mit Altbestand.
+- [x] 1.1 `Kunde` um DOI-Spalten erweitern (`doiStatus`, `doiDeadline`, `doiConfirmedAt`, `doiExpiredAt`, `doiReminderSentAt`, `doiLegacy`) und Adressspalten per `@AttributeOverrides` nullable machen (D1, D8).
+- [x] 1.2 Entitäten `CustomerDoiToken`, `CustomerAuthorization`, `CustomerDeletionLog` anlegen (D2, D5, D6).
+- [x] 1.3 `CustomerDoiMigrationService`: `DROP NOT NULL` für Adressspalten von `kunde`, Bestandskunden mit `origin = PORTAL` auf `BESTAETIGT` + `doiLegacy`; idempotent, beim Start ausgeführt. Test auf einer Datenbank mit Altbestand.
 
 ## 2. Kundenanlage mit Ermächtigung
 
