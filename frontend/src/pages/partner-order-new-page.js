@@ -2,7 +2,7 @@ import { apiFetch } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { resolveImageUrls } from "../lib/product-images.js";
 import { renderOrderConfirmationHtml, kundeDetailsHtml } from "../lib/order-form.js";
-import { addressFieldsHtml, readAddress, fillAddress } from "../lib/address-fields.js";
+import { isOrderable, doiStatusLabel } from "../lib/doi.js";
 import {
   catalogStepHtml,
   wireCatalogStep,
@@ -13,17 +13,15 @@ import {
 } from "../lib/order-cart.js";
 import { escapeHtml } from "../lib/html.js";
 
-const STEPS = ["kunde", "neuerKunde", "produkte", "uebersicht", "erfolg"];
+const STEPS = ["kunde", "produkte", "uebersicht", "erfolg"];
 const STEP_LABELS = {
   kunde: "Endkunde wählen",
-  neuerKunde: "Neuer Endkunde",
   produkte: "Artikel wählen",
   uebersicht: "Übersicht",
   erfolg: "Erfolg",
 };
 const STEP_DESCRIPTIONS = {
   kunde: "Wählen Sie den Endkunden dieser Bestellung aus oder legen Sie einen neuen an.",
-  neuerKunde: "Erfassen Sie die Daten des neuen Endkunden.",
   produkte: "Wählen Sie die Artikel für diese Bestellung aus und legen Sie sie in den Warenkorb.",
   uebersicht:
     "Prüfen Sie Ihre Bestellung und geben Sie sie auf. Über die Schritte oben können Sie jederzeit zurückgehen, um etwas zu ändern.",
@@ -37,8 +35,16 @@ class PartnerOrderNewPage extends HTMLElement {
       <a href="#/partner/orders" class="back-link">&laquo; Zurück zu Meine Bestellungen</a>
       <h1 id="order-heading">Neue Bestellung</h1>
       <div id="order-content"></div>
+      <customer-dialog id="customer-dialog"></customer-dialog>
     `;
     this.content = this.querySelector("#order-content");
+    this.customerDialog = this.querySelector("#customer-dialog");
+    // New Endkunden wait for their DOI: listed, not selectable; the cart stays as it is.
+    this.addEventListener("customer-saved", ({ detail }) => {
+      this.customers.push(detail.customer);
+      this.createdNotice = true;
+      if (this.state.step === "kunde") this.renderStep();
+    });
     this.load();
   }
 
@@ -46,15 +52,13 @@ class PartnerOrderNewPage extends HTMLElement {
     this.state = {
       step: "kunde",
       maxStepReached: 0,
-      kundeMode: null,
       kundeId: null,
-      newKunde: null,
-      newKundeDirty: false,
       cart: [],
       order: null,
     };
     this.justCompletedStep = null;
     this.submitting = false;
+    this.createdNotice = false;
   }
 
   async load() {
@@ -90,9 +94,7 @@ class PartnerOrderNewPage extends HTMLElement {
   }
 
   hasConfirmedKunde() {
-    return this.state.kundeMode === "existing"
-      ? this.customers.some((kunde) => kunde.id === this.state.kundeId)
-      : this.state.kundeMode === "new" && this.state.newKunde != null && !this.state.newKundeDirty;
+    return this.customers.some((kunde) => kunde.id === this.state.kundeId && isOrderable(kunde));
   }
 
   // Advancing past the current step raises maxStepReached (unlocking that
@@ -107,28 +109,14 @@ class PartnerOrderNewPage extends HTMLElement {
     this.renderStep();
   }
 
-  newKundeDisplayName() {
-    const k = this.state.newKunde;
-    if (!k) return "";
-    return `${k.firstName ? k.firstName + " " : ""}${k.lastName}`;
-  }
-
   kundeDisplayName() {
     const kunde = this.selectedKunde();
     return kunde ? `${kunde.firstName ? `${kunde.firstName} ` : ""}${kunde.lastName}` : "";
   }
 
-  // The Endkunde this order is for, resolved from wizard state - an existing
-  // Kunde looked up by id, or the new-Kunde draft itself. Used to show full
-  // Endkunde details on "Übersicht" (kundeDetailsHtml expects this shape).
+  // The Endkunde this order is for; shown in full on "Übersicht" (kundeDetailsHtml).
   selectedKunde() {
-    if (this.state.kundeMode === "existing") {
-      return this.customers.find((c) => c.id === this.state.kundeId) ?? null;
-    }
-    if (this.state.kundeMode === "new") {
-      return this.state.newKunde;
-    }
-    return null;
+    return this.customers.find((c) => c.id === this.state.kundeId) ?? null;
   }
 
   // Whether `step`'s own data is still valid right now — not just "was this step
@@ -139,11 +127,6 @@ class PartnerOrderNewPage extends HTMLElement {
     switch (step) {
       case "kunde":
         return this.hasConfirmedKunde();
-      case "neuerKunde":
-        // "existing" here means the partner deliberately bypassed this step —
-        // that counts as resolved (see the "skipped" checkpoint label handling
-        // in checkpointBarHtml), not incomplete.
-        return this.state.kundeMode === "new" ? this.state.newKunde != null && !this.state.newKundeDirty : this.state.kundeMode === "existing";
       case "produkte":
       case "uebersicht":
         return this.state.cart.length > 0;
@@ -157,14 +140,8 @@ class PartnerOrderNewPage extends HTMLElement {
   checkpointBarHtml() {
     const currentIndex = STEPS.indexOf(this.state.step);
     const items = STEPS.map((step, i) => {
-      // "Neuer Endkunde" is only truly unreachable (greyed) before the partner has
-      // decided how to pick an Endkunde at all; once "bestehenden Kunden wählen" is
-      // chosen it counts as a (skipped) completed step — filled in like any other
-      // done checkpoint, just labelled in parentheses to show it was bypassed.
-      const isSkippedNeuerKunde = step === "neuerKunde" && this.state.kundeMode === "existing";
       let state;
-      if (step === "neuerKunde" && currentIndex === 0 && this.state.kundeMode !== "new") state = "unused";
-      else if (i === currentIndex) state = "current";
+      if (i === currentIndex) state = "current";
       else if (i <= this.state.maxStepReached && this.isStepDataValid(step)) state = "done";
       else state = "upcoming";
 
@@ -172,12 +149,7 @@ class PartnerOrderNewPage extends HTMLElement {
         state === "done" &&
         this.state.step !== "erfolg" &&
         (i < STEPS.indexOf("produkte") || this.hasConfirmedKunde());
-      const label =
-        i === 0 && this.state.kundeMode === "new" && this.state.newKunde
-          ? `Endkunde: ${escapeHtml(this.newKundeDisplayName())}`
-          : isSkippedNeuerKunde
-            ? `(${STEP_LABELS[step]})`
-            : STEP_LABELS[step];
+      const label = STEP_LABELS[step];
       const marker = state === "done" ? "✓" : String(i + 1);
       const justDone = this.justCompletedStep === step ? " wizard-checkpoint--just-done" : "";
 
@@ -216,13 +188,8 @@ class PartnerOrderNewPage extends HTMLElement {
     this.wireCheckpointBar();
   }
 
-  // The step before `step` in the actual (per-partner) flow — skips "neuerKunde"
-  // when it was never used, so "Zurück" from "Artikel wählen" never lands
-  // on a step the partner didn't go through.
   prevStepFor(step) {
-    let prevIndex = STEPS.indexOf(step) - 1;
-    if (STEPS[prevIndex] === "neuerKunde" && this.state.kundeMode !== "new") prevIndex -= 1;
-    return STEPS[prevIndex] ?? null;
+    return STEPS[STEPS.indexOf(step) - 1] ?? null;
   }
 
   wirePrevButton() {
@@ -256,8 +223,6 @@ class PartnerOrderNewPage extends HTMLElement {
     switch (this.state.step) {
       case "kunde":
         return this.kundeStepHtml();
-      case "neuerKunde":
-        return this.neuerKundeStepHtml();
       case "produkte":
         return this.produkteStepHtml();
       case "uebersicht":
@@ -273,8 +238,6 @@ class PartnerOrderNewPage extends HTMLElement {
     switch (this.state.step) {
       case "kunde":
         return this.wireKundeStep();
-      case "neuerKunde":
-        return this.wireNeuerKundeStep();
       case "produkte":
         return this.wireProdukteStep();
       case "uebersicht":
@@ -299,9 +262,10 @@ class PartnerOrderNewPage extends HTMLElement {
           <ul class="kunde-list" role="listbox" aria-labelledby="kunde-list-label" id="kunde-list"></ul>
         </div>
         <p id="kunde-search-empty" hidden>Keine Endkunden gefunden.</p>
+        ${this.createdNotice ? `<p class="wizard-notice" role="status">Kunde angelegt. Bestellung erst nach Bestätigung der E-Mail möglich.</p>` : ""}
+        <p class="form-error" id="kunde-select-error" role="alert" hidden>Bitte einen bestätigten Endkunden auswählen.</p>
         <div class="wizard-step__actions">
           <button type="button" class="button-secondary" id="new-kunde-btn">Neuen Kunden anlegen</button>
-          ${this.state.newKunde ? '<button type="button" class="button-secondary" id="resume-kunde-btn">Kundenentwurf fortsetzen</button>' : ""}
           <button type="submit" class="button-primary">Weiter</button>
         </div>
       </form>`;
@@ -323,18 +287,23 @@ class PartnerOrderNewPage extends HTMLElement {
       list.innerHTML = matches.map((kunde) => {
         const name = `${kunde.firstName ? `${kunde.firstName} ` : ""}${kunde.lastName}`;
         const address = Object.values(kunde.address ?? {}).filter(Boolean).join(" ");
-        const selected = this.state.kundeMode === "existing" && this.state.kundeId === kunde.id;
+        const selected = this.state.kundeId === kunde.id;
+        const orderable = isOrderable(kunde);
+        // Unconfirmed Endkunden are listed with their status but cannot be chosen.
+        const status = orderable ? "" : kunde.dataIncomplete ? "Daten unvollständig" : doiStatusLabel(kunde);
+        const text = [name, address].filter(Boolean).join(" – ");
         return `
           <li>
             <button type="button" role="option" class="kunde-list__row${selected ? " is-selected" : ""}"
-              data-id="${kunde.id}" aria-selected="${selected}">${escapeHtml(`${name} – ${address}`)}</button>
+              data-id="${kunde.id}" aria-selected="${selected}" ${orderable ? "" : 'aria-disabled="true" disabled'}>
+              ${escapeHtml(text)}${status ? ` <span class="kunde-list__status">${escapeHtml(status)}</span>` : ""}
+            </button>
           </li>`;
       }).join("");
 
       empty.hidden = matches.length > 0;
 
-      if (this.state.kundeMode === "existing" && this.state.kundeId != null
-          && !matches.some((kunde) => kunde.id === this.state.kundeId)) {
+      if (this.state.kundeId != null && !matches.some((kunde) => kunde.id === this.state.kundeId)) {
         this.state.kundeId = null;
         this.refreshCheckpointBar();
         this.refreshOrderHeading();
@@ -343,9 +312,9 @@ class PartnerOrderNewPage extends HTMLElement {
 
     list.addEventListener("click", (event) => {
       const row = event.target.closest(".kunde-list__row");
-      if (!row) return;
-      this.state.kundeMode = "existing";
+      if (!row || row.disabled) return;
       this.state.kundeId = Number(row.dataset.id);
+      form.querySelector("#kunde-select-error").hidden = true;
       renderOptions();
       this.refreshCheckpointBar();
       this.refreshOrderHeading();
@@ -354,75 +323,15 @@ class PartnerOrderNewPage extends HTMLElement {
     renderOptions();
     search.addEventListener("input", renderOptions);
 
-    this.content.querySelector("#new-kunde-btn").addEventListener("click", () => {
-      this.state.kundeMode = "new";
-      this.state.kundeId = null;
-      this.advanceTo("neuerKunde");
-    });
-    this.content.querySelector("#resume-kunde-btn")?.addEventListener("click", () => {
-      this.state.kundeMode = "new";
-      this.advanceTo("neuerKunde");
-    });
+    const newButton = this.content.querySelector("#new-kunde-btn");
+    newButton.addEventListener("click", () => this.customerDialog.openCreate(newButton));
 
     form.addEventListener("submit", (event) => {
       event.preventDefault();
-      if (this.state.kundeMode !== "existing" || this.state.kundeId == null) return;
-      if (!this.customers.some((kunde) => kunde.id === this.state.kundeId)) return;
-      this.advanceTo("produkte");
-    });
-  }
-
-  // ---- Step: Neuer Endkunde ----
-
-  neuerKundeStepHtml() {
-    return `
-      <form id="neuer-kunde-form" class="entity-form">
-        <div class="entity-form--grid">
-          <form-field label="Nachname" name="lastName" required></form-field>
-          <form-field label="Vorname" name="firstName"></form-field>
-          ${addressFieldsHtml("address")}
-          <form-field label="E-Mail" name="email" type="email"></form-field>
-          <form-field label="Telefon" name="phone"></form-field>
-        </div>
-        <div class="wizard-step__actions">
-          <button type="button" class="button-secondary" id="wizard-prev-btn">Zurück</button>
-          <button type="submit" class="button-primary">Weiter</button>
-        </div>
-      </form>`;
-  }
-
-  wireNeuerKundeStep() {
-    const form = this.content.querySelector("#neuer-kunde-form");
-    if (this.state.newKunde) {
-      form.elements.lastName.value = this.state.newKunde.lastName ?? "";
-      form.elements.firstName.value = this.state.newKunde.firstName ?? "";
-      fillAddress(form, "address", this.state.newKunde.address);
-      form.elements.email.value = this.state.newKunde.email ?? "";
-      form.elements.phone.value = this.state.newKunde.phone ?? "";
-    }
-
-    const saveDraft = () => {
-      this.state.newKunde = {
-        lastName: form.elements.lastName.value,
-        firstName: form.elements.firstName.value || null,
-        address: readAddress(form, "address"),
-        email: form.elements.email.value || null,
-        phone: form.elements.phone.value || null,
-      };
-    };
-    form.addEventListener("input", () => {
-      saveDraft();
-      this.state.newKundeDirty = true;
-      this.refreshCheckpointBar();
-      this.refreshOrderHeading();
-    });
-
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      saveDraft();
-      this.state.kundeMode = "new";
-      this.state.kundeId = null;
-      this.state.newKundeDirty = false;
+      if (!this.hasConfirmedKunde()) {
+        form.querySelector("#kunde-select-error").hidden = false;
+        return;
+      }
       this.advanceTo("produkte");
     });
   }
@@ -517,8 +426,7 @@ class PartnerOrderNewPage extends HTMLElement {
     }
 
     const payload = {
-      kundeId: this.state.kundeMode === "existing" ? this.state.kundeId : null,
-      newKunde: this.state.kundeMode === "new" ? this.state.newKunde : null,
+      kundeId: this.state.kundeId,
       items: this.state.cart.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
     };
 

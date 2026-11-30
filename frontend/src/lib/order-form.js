@@ -3,7 +3,7 @@
 // flow (design.md risk note) reuses this instead of duplicating the whole page.
 import { escapeHtml } from "./html.js";
 import { formatEuro, formatNumber, formatAddress, formatDate } from "./format.js";
-import { addressFieldsHtml, readAddress, setAddressRequired } from "./address-fields.js";
+import { isOrderable, doiStatusLabel } from "./doi.js";
 import { toCents, commissionCentsHalfUp } from "./money.js";
 import { cartTotals, orderTotalsHtml, priceStackHtml } from "./price.js";
 
@@ -26,45 +26,31 @@ export function kundeDetailsHtml(kunde) {
     </div>`;
 }
 
+// Endkunden without DOI confirmation are listed with their status but cannot be chosen
+// (customer-double-opt-in spec); new Endkunden are created by the partner only.
 function customerOptionsHtml(customers) {
   return customers
-    .map(
-      (c) =>
-        `<option value="${c.id}">${escapeHtml(c.lastName)}${c.firstName ? ", " + escapeHtml(c.firstName) : ""} – ${escapeHtml(formatAddress(c.address))}</option>`,
-    )
+    .map((c) => {
+      const orderable = isOrderable(c);
+      const status = orderable ? "" : ` (${c.dataIncomplete ? "Daten unvollständig" : doiStatusLabel(c)})`;
+      const address = c.address ? ` – ${formatAddress(c.address)}` : "";
+      return `<option value="${c.id}" ${orderable ? "" : "disabled"}>${escapeHtml(c.lastName)}${c.firstName ? ", " + escapeHtml(c.firstName) : ""}${escapeHtml(address)}${escapeHtml(status)}</option>`;
+    })
     .join("");
 }
 
 export function kundePickerHtml(customers) {
-  const hasCustomers = customers.length > 0;
+  const hasOrderable = customers.some(isOrderable);
   return `
     <fieldset class="form-field--wide">
       <legend>Endkunde</legend>
-      <label class="radio-field">
-        <input type="radio" name="kundeMode" value="existing" ${hasCustomers ? "checked" : "disabled"} />
-        Bestehenden Endkunden wählen
-      </label>
-      <label class="radio-field">
-        <input type="radio" name="kundeMode" value="new" ${hasCustomers ? "" : "checked"} />
-        Neuen Endkunden anlegen
-      </label>
-      <div id="existing-kunde-block" ${hasCustomers ? "" : "hidden"}>
-        <form-field label="Endkunde" name="kundeId">
-          <select name="kundeId" required>
-            <option value="" disabled selected>Bitte Endkunden wählen…</option>
-            ${customerOptionsHtml(customers)}
-          </select>
-        </form-field>
-      </div>
-      <div id="new-kunde-block" ${hasCustomers ? "hidden" : ""}>
-        <div class="entity-form--grid" style="margin-top:0">
-          <form-field label="Nachname" name="newLastName" required></form-field>
-          <form-field label="Vorname" name="newFirstName"></form-field>
-          ${addressFieldsHtml("newAddress")}
-          <form-field label="E-Mail" name="newEmail" type="email"></form-field>
-          <form-field label="Telefon" name="newPhone"></form-field>
-        </div>
-      </div>
+      <form-field label="Endkunde" name="kundeId">
+        <select name="kundeId" required>
+          <option value="" disabled selected>Bitte Endkunden wählen…</option>
+          ${customerOptionsHtml(customers)}
+        </select>
+      </form-field>
+      ${hasOrderable ? "" : "<p>Für diesen Partner gibt es noch keine bestätigten Endkunden. Neue Endkunden legt der Partner an.</p>"}
     </fieldset>`;
 }
 
@@ -81,32 +67,10 @@ export function articleLinesHtml() {
 }
 
 export function wireKundePicker(form) {
-  const existingBlock = form.querySelector("#existing-kunde-block");
-  const newBlock = form.querySelector("#new-kunde-block");
-  const existingSelect = form.elements.kundeId;
-  const validateExistingCustomer = () => {
-    const requiresExistingCustomer = form.elements.kundeMode.value === "existing";
-    existingSelect.setCustomValidity(
-      requiresExistingCustomer && !existingSelect.value ? "Bitte Endkunden wählen." : "",
-    );
-  };
-  const toggle = () => {
-    const mode = form.elements.kundeMode.value;
-    existingBlock.hidden = mode !== "existing";
-    newBlock.hidden = mode !== "new";
-    // Required only while visible, so the browser doesn't block submit on hidden
-    // "neuer Kunde" fields when "bestehenden Kunden wählen" is selected.
-    const isNew = mode === "new";
-    existingSelect.required = !isNew;
-    form.elements.newLastName.required = isNew;
-    setAddressRequired(form, "newAddress", isNew);
-    validateExistingCustomer();
-  };
-  for (const radio of form.elements.kundeMode) {
-    radio.addEventListener("change", toggle);
-  }
-  existingSelect.addEventListener("change", validateExistingCustomer);
-  toggle();
+  const select = form.elements.kundeId;
+  const validate = () => select.setCustomValidity(select.value ? "" : "Bitte Endkunden wählen.");
+  select.addEventListener("change", validate);
+  validate();
 }
 
 function filterProducts(products, term) {
@@ -369,21 +333,7 @@ export function wireArticleLines(form, products, onLinesChange) {
 }
 
 export function readKundePayload(form) {
-  const data = new FormData(form);
-  const mode = data.get("kundeMode");
-  return {
-    kundeId: mode === "existing" ? Number(data.get("kundeId")) : null,
-    newKunde:
-      mode === "new"
-        ? {
-            lastName: data.get("newLastName"),
-            address: readAddress(form, "newAddress"),
-            firstName: data.get("newFirstName") || null,
-            email: data.get("newEmail") || null,
-            phone: data.get("newPhone") || null,
-          }
-        : null,
-  };
+  return { kundeId: Number(new FormData(form).get("kundeId")) };
 }
 
 export function readItemsPayload(form) {

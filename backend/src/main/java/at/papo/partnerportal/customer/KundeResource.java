@@ -39,6 +39,12 @@ public class KundeResource {
         return kundeService.listForPartner(currentPartner.resolve());
     }
 
+    @GET
+    @Path("/consent-texts")
+    public CustomerConsentTextsDto consentTexts() {
+        return CustomerConsentTextsDto.from(currentPartner.resolve().company);
+    }
+
     @POST
     public KundeDto create(@Valid KundeRequest request) {
         return kundeService.create(currentPartner.resolve(), request, jwt.getSubject());

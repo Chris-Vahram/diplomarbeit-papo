@@ -18,7 +18,7 @@
 
 - [x] 4.1 Tests zuerst: `preview` liefert Firma, Partner und Datenschutztext, ändert nichts; `confirm` setzt `BESTAETIGT` und `doiConfirmedAt`, Token danach benutzt; unbekannt/benutzt/abgelaufen → gleiche 404-Antwort ohne Kundendaten; Zugriff ohne Login bei abgeschaltetem Shop möglich; Bestätigung nach Reminder reiht `PARTNER_CUSTOMER_CONFIRMED` ein.
 - [x] 4.2 `PublicDoiResource` unter `/api/public/doi/*` mit `permit`-Policy und Rate-Limit-Filter; 4.1 grün.
-- [ ] 4.3 `frontend/bestaetigen.html`: Token aus dem Fragment, Vorschau, Button „Registrierung bestätigen“, Erfolgs- und Fehlermeldung, Firmen-Datenschutztext als sicherer Text; Route `/bestaetigen` in `deploy/caddy/Caddyfile` und `tools/dev_frontend_server.py`.
+- [x] 4.3 `frontend/bestaetigen.html`: Token aus dem Fragment, Vorschau, Button „Registrierung bestätigen“, Erfolgs- und Fehlermeldung, Firmen-Datenschutztext als sicherer Text; Route `/bestaetigen` in `deploy/caddy/Caddyfile` und `tools/dev_frontend_server.py`.
 
 ## 5. Bestellsperre und Wegfall der Inline-Anlage
 
@@ -33,13 +33,13 @@
 
 ## 7. Frontend Partner
 
-- [ ] 7.1 Anlage-Dialog: E-Mail Pflicht, vier Pflicht-Checkboxen mit Ermächtigungstext und Links zu den Firmentexten, deutsche Validierungsmeldungen; Bearbeiten-Dialog: E-Mail Pflicht, Hinweis bei geänderter E-Mail.
-- [ ] 7.2 „Meine Endkunden“: DOI-Status-Badge mit Datum, „Bestand vor DOI“, „Daten unvollständig“, Aktion „Reminder senden“ nur bei `ABGELAUFEN` ohne Reminder, kein „Bearbeiten“ bei `ABGELAUFEN`.
-- [ ] 7.3 Bestell-Wizard: Schritt „Neuer Endkunde“ und Entwurfslogik aus `partner-order-new-page.js`/`lib/order-form.js` entfernen; „Neuen Kunden anlegen“ öffnet den Anlage-Dialog; unbestätigte Kunden mit Status sichtbar, nicht wählbar; Hinweis nach Anlage; Warenkorb bleibt erhalten. Firmen-Manuellbestellung ohne Neukunden-Modus.
-- [ ] 7.4 Playwright-Prüfung Desktop 1280 px und Mobil 390 px: Anlage mit/ohne Checkboxen, Status in Liste und Wizard, Bestätigungsseite (Erfolg, ungültiger Link), Reminder.
+- [x] 7.1 Anlage-Dialog: E-Mail Pflicht, vier Pflicht-Checkboxen mit Ermächtigungstext und Links zu den Firmentexten, deutsche Validierungsmeldungen; Bearbeiten-Dialog: E-Mail Pflicht, Hinweis bei geänderter E-Mail.
+- [x] 7.2 „Meine Endkunden“: DOI-Status-Badge mit Datum, „Bestand vor DOI“, „Daten unvollständig“, Aktion „Reminder senden“ nur bei `ABGELAUFEN` ohne Reminder, kein „Bearbeiten“ bei `ABGELAUFEN`.
+- [x] 7.3 Bestell-Wizard: Schritt „Neuer Endkunde“ und Entwurfslogik aus `partner-order-new-page.js`/`lib/order-form.js` entfernen; „Neuen Kunden anlegen“ öffnet den Anlage-Dialog; unbestätigte Kunden mit Status sichtbar, nicht wählbar; Hinweis nach Anlage; Warenkorb bleibt erhalten. Firmen-Manuellbestellung ohne Neukunden-Modus.
+- [x] 7.4 Playwright-Prüfung Desktop 1280 px und Mobil 390 px: Anlage mit/ohne Checkboxen, Status in Liste und Wizard, Bestätigungsseite (Erfolg, ungültiger Link), Reminder.
 
 ## 8. Dokumentation und Abschluss
 
 - [ ] 8.1 `CLAUDE.md` (Key decision Kunde-Pflichtfelder, Inline-Anlage entfällt), FSD, `docs/DATA_MODEL.md`, `Documentation/Abweichungen_Pflichtenheft.md` (Status/Change-Verweise) aktualisieren.
-- [ ] 8.2 Mailpit-Prüfung aller vier Kundenmail-Typen mit Umlauten; Link aus Mailpit bis zur Bestätigung durchklicken.
+- [x] 8.2 Mailpit-Prüfung aller vier Kundenmail-Typen mit Umlauten; Link aus Mailpit bis zur Bestätigung durchklicken.
 - [ ] 8.3 Fokussierte Tests, `./mvnw test`, `./mvnw package`, `node --check` für geänderte JS-Dateien, `openspec validate add-customer-double-opt-in --strict`, `git diff --check`, partnerportal-quality und unabhängiger Security-Review (öffentlicher Endpunkt, Token, Löschung).

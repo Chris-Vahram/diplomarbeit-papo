@@ -166,4 +166,15 @@ class CustomerDoiCreationTest {
             assertEquals(0, CustomerEmail.count("kunde.id", id));
         });
     }
+
+    @Test
+    void partnerReadsConsentTextsOfOwnCompany() {
+        String name = QuarkusTransaction.requiringNew().call(() -> TestCompanies.one().businessName);
+        given().auth().oauth2(token).when().get("/api/partner/customers/consent-texts")
+                .then().statusCode(200)
+                .body("companyName", is(name))
+                .body("authorizationText", is(LegalVersions.authorizationText(name)));
+        given().auth().oauth2(tokens.tokenFor("company-demo", "company-demo"))
+                .when().get("/api/partner/customers/consent-texts").then().statusCode(403);
+    }
 }

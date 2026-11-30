@@ -2205,11 +2205,11 @@ table button[data-edit-id]:hover,
   border-radius: var(--radius-lg);
   padding: var(--spacing-6);
   color: var(--text-primary);
-  background: var(--surface-primary);
+  background: var(--bg-surface);
 }
 
 .customer-create-dialog::backdrop {
-  background: rgb(0 0 0 / 45%);
+  background: var(--bg-overlay);
 }
 
 .customer-create-dialog__header {
@@ -2254,13 +2254,6 @@ form-field {
   max-width: none;
 }
 
-/* Same reasoning as #manual-order-form above: the wizard's "Neuer Endkunde"
-   step has the full wizard-step width to work with, not the narrow single-column
-   default .entity-form assumes elsewhere (e.g. the partner's own profile-edit form). */
-#neuer-kunde-form {
-  max-width: none;
-}
-
 .entity-form--grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2301,6 +2294,114 @@ form-field {
   gap: var(--spacing-2);
   font-size: var(--font-size-sm);
 }
+
+/* Customer creation (add-customer-double-opt-in): four mandatory checkboxes with longer text. */
+.consent-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding: var(--spacing-4);
+  border: 0.0625rem solid var(--border-strong);
+  border-radius: var(--radius-md);
+}
+
+.consent-fields legend {
+  padding: 0 var(--spacing-1);
+  font-weight: var(--font-weight-semibold);
+}
+
+.consent-fields .checkbox-field {
+  align-items: flex-start;
+  line-height: 1.45;
+}
+
+.consent-fields .checkbox-field input {
+  flex: none;
+  margin-top: 0.2rem;
+}
+
+.consent-placeholder {
+  color: var(--text-secondary);
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-brand);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.link-button:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus-ring);
+}
+
+.consent-text {
+  padding: var(--spacing-3);
+  border-radius: var(--radius-md);
+  background: var(--color-neutral-100);
+}
+
+.consent-text__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-3);
+}
+
+.consent-text__header h3 {
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.consent-text__body {
+  max-height: 12rem;
+  overflow-y: auto;
+  margin-top: var(--spacing-2);
+  font-size: var(--font-size-sm);
+  white-space: pre-wrap;
+}
+
+.customer-dialog__hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+}
+
+.form-error {
+  margin: var(--spacing-2) 0 0;
+  color: var(--color-error);
+  font-size: var(--font-size-sm);
+}
+
+.wizard-notice {
+  margin: var(--spacing-3) 0 0;
+  padding: var(--spacing-2) var(--spacing-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-50);
+  color: var(--color-warning-800);
+  font-size: var(--font-size-sm);
+}
+
+/* DOI status of an Endkunde; the text carries the meaning, colour only supports it. */
+.doi-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.0625rem var(--spacing-2);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  background: var(--color-neutral-100);
+  color: var(--color-neutral-600);
+}
+
+.doi-badge--open      { background: var(--color-warning-100); color: var(--color-warning-800); }
+.doi-badge--confirmed { background: var(--status-active-bg);  color: var(--status-active-text); }
+.doi-badge--expired   { background: var(--color-error-50);    color: var(--color-error-800); }
 
 .profile-readonly {
   display: grid;
@@ -3793,6 +3894,20 @@ legend {
 }
 
 .kunde-list__row:hover { background: var(--color-neutral-100); }
+
+/* Endkunde without DOI confirmation: listed, not selectable. */
+.kunde-list__row:disabled {
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.kunde-list__row:disabled:hover { background: transparent; }
+
+.kunde-list__status {
+  margin-left: var(--spacing-2);
+  font-size: var(--font-size-xs);
+  font-style: italic;
+}
 
 .kunde-list__row:focus-visible {
   outline: none;
