@@ -70,6 +70,17 @@ dem Vortrag einmal selbst durchgehen; diese Anleitung ersetzt keine Abnahme.
 Satz dazu: „Diese Stammdaten und Nachweise sind umgesetzt. Persönliche Konten,
 Zahlungserfassung und Teamprovision sind dagegen erst als Ausbau geplant.“
 
+## 7. „Mein Webshop“ zeigen (Feedback 16.11.)
+
+1. Als Partner **Mein Webshop** öffnen.
+2. Einstieg mit dem Satz: „Hier gestalten Sie Ihren Shop für Ihre Endkunden.“
+3. **Shop bearbeiten** öffnen, einen Abschnitt zeigen und den Design-Assistenten erklären.
+4. Status und Freigabe erklären: „Die Freigabe und Freischaltung des Shops erfolgt durch den
+   Distributor.“
+
+Begriff: Das Unternehmen heißt in der Demo **Distributor** (es will Vertriebspartner haben),
+nicht „Lizenzgeber“.
+
 ## Abschluss
 
 Kurz zusammenfassen: „Der bisher manuelle Ablauf per E-Mail oder Telefon wird zu einer nachvollziehbaren Struktur: Das Unternehmen verwaltet die Stammdaten, der Partner bestellt für seinen Endkunden.“
