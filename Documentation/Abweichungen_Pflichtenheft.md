@@ -39,7 +39,7 @@ Prof. Hammer offen) · *von Firma bestätigt*.
                ▼
           DOI_ABGELAUFEN   nur Name + E-Mail bleiben, alle übrigen Daten gelöscht
                │  Partner sendet einmalig einen Reminder ──▶ Bestätigung ──▶ DOI_BESTAETIGT
-               │                                             (Restdaten neu erfassen)
+               │                                             (Partner erfasst Restdaten neu)
                │ weitere 7 Tage ohne Bestätigung
                ▼
            GELOESCHT       alle personenbezogenen Daten gelöscht
@@ -77,8 +77,10 @@ vollständige Löschung folgt nach 21 Tagen.
 **Rückfrage an die Firma:** Ist ein einmaliger Reminder nach Fristablauf erwünscht, auch aus Datenschutzsicht?
 Falls nein, entfallen Reminder und Teil-Löschung: Nach 14 Tagen werden alle Daten gelöscht (`GELOESCHT`).
 
-**Noch offen (Team):** Ob der Kunde seine Restdaten nach der Reminder-Bestätigung selbst über die
-Bestätigungsseite eingibt oder der Partner sie wieder erfasst.
+**Restdaten nach Reminder-Bestätigung:** Der Partner erfasst die gelöschten Daten (Adresse, Telefon usw.)
+über den bestehenden Bearbeiten-Dialog erneut. Erst danach ist der Kunde wieder bestellbar. Eine öffentliche
+Eingabemaske für Endkunden ist damit nicht nötig; ein eigenes Endkundenkonto bleibt einer späteren Stufe
+vorbehalten.
 
 ---
 
