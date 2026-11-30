@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PAPO – Projektüberblick</title>
+  <title>PAPO – Koordinationssoftware für Partner-Vertriebsmodelle</title>
   <link rel="stylesheet" href="reveal/reveal.css" />
   <link rel="stylesheet" href="theme.css" />
 </head>
@@ -13,13 +13,39 @@
 
       <section class="dark">
         <p class="eyebrow">HTL Diplomarbeit · Informatik / IT Medientechnik</p>
-        <h1>Partnerportal</h1>
-        <p class="lead">PaPo ist ein B2B-Bestellportal für partnerbasierte Vertriebsmodelle<br>Struktur: Unternehmen → Partner → Endkunde.</p>
+        <h1 style="font-size: 78px;">Koordinationssoftware für Partner&#8209;Vertriebsmodelle</h1>
+        <p class="lead">PAPO – B2B- und B2C-Bestellportal für partnerbasierte Vertriebsmodelle<br>Struktur: Unternehmen → Partner → Endkunde.</p>
         <p class="meta">
           <strong>Chris Vahram</strong> &amp; <strong>Tobias Huemer</strong>
           <span class="sep">·</span> 2026
-          <span class="sep">·</span> Projektüberblick
+          <span class="sep">·</span> paportal.at
         </p>
+      </section>
+
+      <section>
+        <p class="eyebrow">Team</p>
+        <h2>Wer hinter PAPO steht</h2>
+        <div class="team">
+          <div class="member">
+            <div class="avatar">CV</div>
+            <h3>Chris Vahram</h3>
+            <p class="role">Implementierung</p>
+            <p>Backend, Portalfunktionen für Unternehmen und Partner, Betrieb auf dem eigenen Server.</p>
+          </div>
+          <div class="member">
+            <div class="avatar">TH</div>
+            <h3>Tobias Huemer</h3>
+            <p class="role">Design &amp; Webshop</p>
+            <p>Visuelles Design des Portals und Webshop-Baukasten „Mein Webshop“ für die Partner.</p>
+          </div>
+          <div class="member quiet">
+            <div class="avatar">PH</div>
+            <h3>Prof. Hammer</h3>
+            <p class="role">Betreuung</p>
+            <p>Betreuung der Diplomarbeit und Kontakt zum Referenzunternehmen.</p>
+          </div>
+        </div>
+        <p class="goal">Unser Ziel: <strong>die bestmögliche Diplomarbeit</strong> – mit einem Produkt, das ein echtes Unternehmen einsetzen kann.</p>
       </section>
 
       <section>
@@ -61,7 +87,7 @@
             <h3>Endkunde</h3>
             <ul>
               <li>Wird vom Partner angelegt und verwaltet</li>
-              <li>Die Bestellung führt der Partner für ihn durch</li>
+              <li>Bestellt über den Partner oder selbst im Webshop des Partners</li>
               <li>Bezahlt dem Unternehmen</li>
               <li>Erhält Ware und Bestätigung</li>
             </ul>
@@ -70,30 +96,49 @@
       </section>
 
       <section>
-        <p class="eyebrow">Ausgangslage &amp; Nutzen</p>
-        <h2>Vom manuellen Auftrag zum Portal</h2>
-        <p class="lead">Kernprozess der Anwendung: <strong>der Partner führt die Bestellung für seinen Endkunden durch.</strong></p>
+        <p class="eyebrow">Kernprozess</p>
+        <h2>Vom Anruf zur elektronischen Bestellung</h2>
+
+        <div class="process">
+          <div class="step">
+            <b>1 · Werben</b>
+            <span>Der Partner wirbt einen Endkunden und legt ihn im Portal an.</span>
+          </div>
+          <div class="arrow">→</div>
+          <div class="step">
+            <b>2 · Registriert</b>
+            <span>Der Endkunde ist beim Partner registriert und kann bestellen.</span>
+          </div>
+          <div class="arrow">→</div>
+          <div class="step">
+            <b>3 · Bestellen</b>
+            <span>Endkunde sagt dem Partner per Telefon oder E-Mail, was er möchte – der Partner trägt es ein.</span>
+            <span class="or">ODER</span>
+            <span>Der Endkunde bestellt selbst im Webshop des Partners.</span>
+          </div>
+          <div class="arrow">→</div>
+          <div class="step hot">
+            <b>4 · Abwickeln</b>
+            <span>Das Unternehmen (Distributor) erhält jede Bestellung elektronisch – mit Status und Provision.</span>
+          </div>
+        </div>
 
         <div class="usp-compare">
           <div class="usp-col before">
             <h4>Bisher</h4>
             <ul>
-              <li>Bestellungen per E-Mail oder Telefon</li>
-              <li>Informationen liegen verteilt vor</li>
+              <li>Partner bestellt per E-Mail oder Telefon beim Distributor</li>
               <li>Zuordnung &amp; Provision manuell</li>
             </ul>
           </div>
           <div class="usp-col after">
             <h4>Mit PAPO</h4>
             <ul>
-              <li>Bestellung direkt im Portal</li>
-              <li>Zentrale Partner- &amp; Artikelverwaltung</li>
+              <li>Alle Bestellungen kommen elektronisch und vollständig an</li>
               <li>Automatische Partnerzuordnung &amp; Provisionsberechnung</li>
             </ul>
           </div>
         </div>
-
-        <p class="kernsatz">„Dieses Partnerportal (PAPO) wird zukünftig die Drehscheibe für das ganze Unternehmen bilden.“</p>
       </section>
 
       <section>
@@ -120,105 +165,140 @@
 
       <section>
         <p class="eyebrow">Funktionsumfang</p>
-        <h2>Was das MVP leistet</h2>
+        <h2>Was PAPO leistet</h2>
 
         <div class="grid-3">
           <div class="card">
             <h3>Partner- &amp; Artikelverwaltung</h3>
-            <p>Zentrale CRUD-Verwaltung durch das Unternehmen, inkl. Provisionsprozent und Aktiv/Inaktiv-Status.</p>
+            <p>Zentrale Verwaltung durch das Unternehmen, inkl. Provisionsprozent und Freischaltung der Artikel pro Partner.</p>
           </div>
           <div class="card">
             <h3>Excel/CSV-Import</h3>
             <p>BMD bleibt führendes System; PAPO übernimmt Excel/CSV-Exporte mit Spalten-Mapping, Duplikaterkennung und Validierungsbericht.</p>
           </div>
           <div class="card">
-            <h3>Artikelfreischaltung</h3>
-            <p>Artikel werden pro Partner einzeln freigeschaltet – nur freigeschaltete Artikel sind bestellbar.</p>
+            <h3>Bestellabwicklung &amp; Provision</h3>
+            <p>Mehrartikel-Bestellungen, automatische Partnerzuordnung, Statusworkflow und Provision pro Bestellung.</p>
           </div>
           <div class="card">
             <h3>Partner-Dashboard</h3>
-            <p>Landing Screen mit Provision, Umsatz, Bestellanzahl und letzten Bestellungen.</p>
+            <p>Startseite mit Provision, Umsatz, Bestellanzahl und letzten Bestellungen.</p>
           </div>
           <div class="card">
-            <h3>Bestellabwicklung</h3>
-            <p>Mehrartikel-Bestellungen mit Mengen, automatische Partnerzuordnung, Statusworkflow.</p>
+            <h3>Webshop „Mein Webshop“</h3>
+            <p>Jeder Partner gestaltet einen Shop für seine Endkunden. Freigabe durch das Unternehmen.</p>
           </div>
           <div class="card">
-            <h3>Provision pro Bestellung</h3>
-            <p>Prozentsatz je Partner (5/10/15 % oder individuell), als eigener CommissionRecord gespeichert.</p>
+            <h3>Homepage paportal.at</h3>
+            <p>Öffentliche Landingpage erklärt PAPO und führt zur Anmeldung ins Portal.</p>
           </div>
         </div>
+      </section>
+
+      <section>
+        <p class="eyebrow">Homepage</p>
+        <h2>Landingpage auf paportal.at</h2>
+        <div class="focus-evidence">
+          <figure class="focus-shot">
+            <img src="assets/landing-page-desktop.png" alt="Öffentliche Landingpage von PAPO mit Überschrift „Die Bestellungen Ihrer Partner. An einer Stelle.“">
+          </figure>
+          <div class="evidence-copy">
+            <h3>Der erste Eindruck</h3>
+            <p>Erklärt in wenigen Sätzen, was PAPO für Unternehmen, Partner und Webshop leistet.</p>
+            <p>Von hier geht es mit „Anmelden“ direkt ins Portal.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p class="eyebrow">Webshop-Baukasten</p>
+        <h2>„Mein Webshop“ für die Partner</h2>
+        <div class="focus-evidence">
+          <figure class="focus-shot">
+            <img src="assets/webshop-editor-desktop.png" alt="Webshop-Baukasten mit Abschnitts-Palette, Vorschau und Design-Assistent">
+          </figure>
+          <div class="evidence-copy">
+            <h3>Gestalten ohne Vorkenntnisse</h3>
+            <p>Abschnitte hinzufügen, direkt in der Vorschau bearbeiten, auf Computer und Handy prüfen.</p>
+            <p>Der Design-Assistent erklärt Probleme und verhindert eine fehlerhafte Veröffentlichung.</p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <p class="eyebrow">Webshop-Baukasten · Vergleich</p>
+        <h2>Warum nicht einfach Jimdo oder Wix?</h2>
+        <table class="compare">
+          <tr><th></th><th class="us">PAPO „Mein Webshop“</th><th>Jimdo / Wix</th></tr>
+          <tr><td>Artikel &amp; Preise</td><td class="us">kommen automatisch aus dem Portal</td><td>pflegt jeder Partner selbst</td></tr>
+          <tr><td>Bestellungen</td><td class="us">landen direkt beim Unternehmen</td><td>eigenes System, Weiterleitung händisch</td></tr>
+          <tr><td>Freigabe</td><td class="us">Unternehmen gibt jeden Shop frei</td><td>keine zentrale Kontrolle</td></tr>
+          <tr><td>Rechtstexte</td><td class="us">zentral vom Unternehmen</td><td>pro Shop selbst erstellen</td></tr>
+          <tr><td>Konto &amp; Kosten</td><td class="us">im Partnerzugang enthalten</td><td>eigenes Konto und Abo je Partner</td></tr>
+          <tr><td>Gestaltungsfreiheit</td><td class="us">bewusst begrenzt, mit Vorlagen</td><td>sehr groß</td></tr>
+        </table>
+        <p class="source-note">Jimdo und Wix sind allgemeine Website-Baukästen. Die Gegenüberstellung bezieht sich auf den Einsatz in einem Partnervertrieb.</p>
       </section>
 
       <section>
         <p class="eyebrow">Digitale Souveränität</p>
-        <h2>Kontrolle über Code, Daten und Betrieb</h2>
-        <p class="lead">Wir behalten die Kontrolle über Quellcode, Daten und den Betrieb der Anwendung.</p>
-
-        <div class="sovereignty-layout">
-          <div>
-            <h3>Für dieses Projekt heißt das</h3>
-            <ul class="plain sovereignty-list">
-              <li><strong>Verstehen:</strong> Der Stack bleibt nachvollziehbar und dokumentiert.</li>
-              <li><strong>Betreiben:</strong> Die Anwendung läuft in einer eigenen Betriebsumgebung.</li>
-              <li><strong>Wechseln:</strong> Offene Komponenten und Standard-Schnittstellen halten Alternativen möglich.</li>
-            </ul>
-          </div>
-          <div class="quote-box">
-            <strong>Konkreter Anspruch</strong>
-            <p>Eine Plattform, deren zentrale Funktionen wir selbst erklären, prüfen und betreiben können.</p>
-          </div>
-        </div>
-        <p class="source-note">Einordnung aus dem dokumentierten PAPO-Stack und der Deployment-Architektur.</p>
-      </section>
-
-      <section>
-        <p class="eyebrow">Digitale Souveränität · Umsetzung und Grenzen</p>
-        <h2>Eigener Betrieb, offener Stack</h2>
-        <div class="grid-3">
-          <div class="card">
-            <h3>Eigene Datenhaltung</h3>
-            <p>PostgreSQL und Keycloak laufen auf der VM. Frontend, API und Anmeldung sind klar getrennt.</p>
-          </div>
-          <div class="card">
-            <h3>Offene Schnittstellen</h3>
-            <p>REST, OIDC und JDBC statt einer proprietären Gesamtlösung. BMD-Daten kommen derzeit per Excel/CSV.</p>
-          </div>
-          <div class="card">
-            <h3>Bewusste Abhängigkeiten</h3>
-            <p>GitHub Actions und GHCR bleiben externe Dienste. Updates, Backups und Zugriffsrechte bleiben Betreiberaufgaben.</p>
-          </div>
-        </div>
-        <p class="source-note">Digitale Souveränität bedeutet Kontrolle und Wechselmöglichkeiten, nicht vollständige Unabhängigkeit von externen Diensten.</p>
+        <h2>Unabhängig von großen Plattformen</h2>
+        <p class="lead" style="max-width: none;">Wir reduzieren Abhängigkeiten von Drittanbietern – besonders aus dem amerikanischen und chinesischen Raum.</p>
+        <ul class="plain sovereignty-list compact">
+          <li class="fragment"><strong>Open Source statt Lizenzbindung</strong><small>Quarkus, PostgreSQL, Keycloak und Caddy sind frei verfügbar und quelloffen.</small></li>
+          <li class="fragment"><strong>Eigene Anmeldung</strong><small>Keycloak statt Login-Diensten von Google, Microsoft oder Auth0.</small></li>
+          <li class="fragment"><strong>Eigene Daten</strong><small>Datenbank auf dem eigenen Server beim deutschen Anbieter Hetzner.</small></li>
+          <li class="fragment"><strong>Betrieb mit Git und Docker</strong><small>Jede Version ist nachvollziehbar und lässt sich auf einen anderen Server umziehen.</small></li>
+          <li class="fragment"><strong>Keine fremden Frameworks oder CDNs</strong><small>Frontend mit Web-Standards, Schriften liegen lokal.</small></li>
+        </ul>
+        <p class="source-note fragment">Bewusste Ausnahme: Quellcode und Build laufen über GitHub – dank Git und Docker austauschbar.</p>
       </section>
 
       <section>
         <p class="eyebrow">Technologie</p>
         <h2>Technologie-Stack</h2>
-
-        <table class="stack">
-          <tr>
-            <td class="k">Frontend</td>
-            <td class="v">HTML, CSS, native Web Components / Custom Elements<small>kein externes Frontend-Framework</small></td>
-          </tr>
-          <tr>
-            <td class="k">Backend</td>
-            <td class="v">Quarkus (Java)<small>Quarkus REST, Hibernate ORM mit Panache</small></td>
-          </tr>
-          <tr>
-            <td class="k">Datenbank</td>
-            <td class="v">PostgreSQL</td>
-          </tr>
-          <tr>
-            <td class="k">Auth</td>
-            <td class="v">Keycloak (OIDC)<small>Rollen: company, partner</small></td>
-          </tr>
-          <tr>
-            <td class="k">Import</td>
-            <td class="v">Apache POI (xlsx) + opencsv (csv)</td>
-          </tr>
-        </table>
-        <p class="source-note">GitHub-Stars, historischer Stand 14.09.2026: Quarkus 15.884 · Keycloak 36.764 · PostgreSQL 22.104. Kein neu erhobener Wert.</p>
+        <div class="tech">
+          <div class="tile">
+            <div class="layer">Frontend</div>
+            <div class="name">Web Components</div>
+            <div class="why">HTML, CSS, native Custom Elements – kein Framework</div>
+          </div>
+          <div class="tile">
+            <div class="layer">Backend</div>
+            <div class="name">Quarkus</div>
+            <div class="why">Java, Quarkus REST, Hibernate ORM mit Panache</div>
+          </div>
+          <div class="tile">
+            <div class="layer">Datenbank</div>
+            <div class="name">PostgreSQL</div>
+            <div class="why">Bestellungen, Partner, Artikel, Webshops</div>
+          </div>
+          <div class="tile">
+            <div class="layer">Anmeldung</div>
+            <div class="name">Keycloak</div>
+            <div class="why">OIDC, Rollen für Unternehmen und Partner</div>
+          </div>
+          <div class="tile">
+            <div class="layer">Import</div>
+            <div class="name">Apache POI · opencsv</div>
+            <div class="why">Excel- und CSV-Dateien aus BMD</div>
+          </div>
+          <div class="tile ops">
+            <div class="layer">Webserver</div>
+            <div class="name">Caddy</div>
+            <div class="why">Reverse Proxy mit automatischem HTTPS</div>
+          </div>
+          <div class="tile ops">
+            <div class="layer">Betrieb</div>
+            <div class="name">Docker</div>
+            <div class="why">Alle Dienste als Container auf dem Server</div>
+          </div>
+          <div class="tile ops">
+            <div class="layer">Auslieferung</div>
+            <div class="name">GitHub Actions</div>
+            <div class="why">Tests, Build und Deployment bei jedem Merge</div>
+          </div>
+        </div>
       </section>
 
       <section>
@@ -298,25 +378,23 @@
         </div>
       </section>
 
-      <section>
-        <p class="eyebrow">Browsernachweis</p>
-        <h2>Artikelkategorien verwalten</h2>
-        <div class="focus-evidence">
-          <figure class="focus-shot">
-            <img src="../../output/playwright/article-categories-desktop.png" alt="Company-Seite zur Verwaltung von Artikelkategorien mit Suche und Statusfilter">
-          </figure>
-          <div class="evidence-copy">
-            <h3>Verwaltung im Company-Bereich</h3>
-            <p>Die Company kann Artikelkategorien suchen, nach Status filtern und bestehende Einträge bearbeiten.</p>
-            <p class="source-note">Echte Browseraufnahme in 1440 × 900 aus `output/playwright/article-categories-desktop.png`.</p>
-          </div>
-        </div>
-      </section>
-
       <section class="dark">
         <p class="eyebrow">Ab hier live</p>
         <h1>Live-Demo</h1>
-        <p class="lead">Partner-Login → Bestellung aufgeben → Status durch das Unternehmen ändern.</p>
+        <p class="lead">Partner-Login → Bestellung aufgeben → Status durch das Unternehmen ändern → „Mein Webshop“.</p>
+      </section>
+
+      <section>
+        <p class="eyebrow">Zusammenfassung</p>
+        <h2>Die fünf wichtigsten Punkte</h2>
+        <ol class="summary">
+          <li>Ein Portal für B2B und B2C<small>Partner bestellen für Endkunden, Endkunden bestellen im Partner-Webshop.</small></li>
+          <li>Jede Bestellung kommt elektronisch beim Unternehmen an<small>mit Status, Partnerzuordnung und Provision – statt E-Mail und Telefon.</small></li>
+          <li>Klare Rollen und getrennte Daten<small>Unternehmen, Partner und mehrere Firmen sehen nur, was ihnen gehört.</small></li>
+          <li>Webshop-Baukasten und Homepage<small>„Mein Webshop“ mit Freigabe durch das Unternehmen, Landingpage auf paportal.at.</small></li>
+          <li>Digital souverän<small>Open Source, eigener Server, Betrieb mit Git und Docker.</small></li>
+        </ol>
+        <p class="goal">Vielen Dank – Fragen?</p>
       </section>
 
     </div>

@@ -948,3 +948,169 @@ ul.backlog li .note.blocked { color: var(--accent); }
     animation: none !important;
   }
 }
+
+/* --- Team (Feedback 16.11.2026) ---------------------------------------- */
+
+.team {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 22px;
+  margin-top: 30px;
+}
+
+.member {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 26px 26px 22px;
+  box-shadow: 0 6px 18px rgba(22, 35, 58, 0.06);
+}
+
+.member .avatar {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--blue-deep);
+  color: #ffffff;
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.member.quiet .avatar { background: var(--ink-faint); }
+.member h3 { margin-bottom: 4px; }
+.member .role {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin: 0 0 12px 0;
+}
+.member p { font-size: 19px; line-height: 1.45; color: var(--ink-soft); margin: 0; }
+
+.goal {
+  margin-top: 28px;
+  font-size: 24px;
+  color: var(--ink);
+}
+.goal strong { color: var(--accent); }
+
+/* --- Kernprozess-Ablauf ------------------------------------------------ */
+
+.process {
+  display: grid;
+  grid-template-columns: 1fr 34px 1fr 34px 1.25fr 34px 1fr;
+  align-items: stretch;
+  margin-top: 26px;
+}
+
+.process .step {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-top: 4px solid var(--blue);
+  border-radius: 10px;
+  padding: 16px 18px;
+}
+.process .step.hot { border-top-color: var(--accent); }
+.process .step b { display: block; font-size: 20px; margin-bottom: 6px; color: var(--ink); }
+.process .step span { display: block; font-size: 17px; line-height: 1.35; color: var(--ink-soft); }
+.process .step .or {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  margin: 6px 0;
+}
+.process .arrow { display: grid; place-items: center; color: var(--ink-soft); font-size: 24px; }
+
+/* --- Technologie-Kacheln ---------------------------------------------- */
+
+.tech {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-top: 26px;
+}
+
+.tile {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 6px 18px rgba(22, 35, 58, 0.06);
+}
+.tile .layer {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--blue-mid);
+}
+.tile .name { font-size: 27px; font-weight: 700; color: var(--ink); margin: 8px 0 4px; }
+.tile .why { font-size: 16px; line-height: 1.35; color: var(--ink-soft); }
+.tile.ops .layer { color: var(--accent); }
+
+/* --- Vergleich Webshop-Baukasten --------------------------------------- */
+
+table.compare {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 22px;
+  font-size: 20px;
+}
+table.compare th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  padding: 8px 12px;
+  border-bottom: 2px solid var(--line);
+}
+table.compare th.us { color: var(--accent); }
+table.compare td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-soft);
+  vertical-align: top;
+}
+table.compare td:first-child { color: var(--ink); font-weight: 600; width: 30%; }
+table.compare td.us { color: var(--ink); background: rgba(194, 65, 12, 0.05); }
+
+/* --- Zusammenfassung --------------------------------------------------- */
+
+ol.summary {
+  list-style: none;
+  counter-reset: s;
+  margin: 26px 0 0 0;
+  padding: 0;
+}
+ol.summary li {
+  counter-increment: s;
+  position: relative;
+  padding: 12px 0 12px 64px;
+  border-bottom: 1px solid var(--line);
+  font-size: 25px;
+  color: var(--ink);
+}
+ol.summary li::before {
+  content: counter(s);
+  position: absolute;
+  left: 0;
+  top: 9px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--blue-deep);
+  color: #ffffff;
+  font-size: 20px;
+  font-weight: 700;
+}
+ol.summary li small { display: block; font-size: 17px; color: var(--ink-soft); margin-top: 2px; }
+.sovereignty-list.compact li { margin-bottom: 8px; }

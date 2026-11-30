@@ -3,20 +3,28 @@
 Zwei getrennte, gekürzte Präsentationen mit gemeinsamem Theme und lokalem reveal.js.
 Die vorherigen 35 Folien sind auf insgesamt 21 reduziert; keine Zeiterfassung.
 
-## 1. Allgemeiner Projektüberblick — 13 Folien
+## 1. Allgemeiner Projektüberblick — 16 Folien
 
 Öffnen: [Projektüberblick](mvp-deck/index.html).
 
-Für die Vorstellung des Projekts, unabhängig vom aktuellen Sprint:
+Für die Vorstellung des Projekts, unabhängig vom aktuellen Sprint. Überarbeitet nach der
+Besprechung vom 16.11.2026:
 
-- Beschreibung, Unternehmen–Partner–Endkunde, Ausgangslage und Nutzen.
-- Bestellablauf und Kernfunktionen.
-- Digitale Souveränität auf zwei Folien: Kontrolle, Umsetzung und Grenzen.
-- Technologie-Stack und Architektur.
-- Drei Folien mit bestehenden Browser-/Screenshotbeispielen; anschließend Live-Demo.
+| Kritik 16.11. | Umsetzung |
+|---|---|
+| Offizieller Titel, B2B und B2C | Titelfolie „Koordinationssoftware für Partner-Vertriebsmodelle“, B2B- und B2C-Bestellportal |
+| Team am Anfang vorstellen, Ziel bestmögliche Diplomarbeit | Neue Folie 2 „Team“ mit Rollen und Ziel |
+| Kernprozess (Folie 3) anschauen | Ablauf Werben → Registriert → Bestellen (Telefon/E-Mail oder Webshop) → Distributor erhält alles elektronisch |
+| Homepage fehlt (Folie 5), Landingpage gehört dazu | Funktionsumfang um Webshop und Homepage ergänzt, eigene Landingpage-Folie |
+| Folie zu Vorteilen des Webshop-Baukastens, Vergleich mit Jimdo/Wix | Baukasten-Folie mit Screenshot und Vergleichstabelle |
+| Digitale Souveränität „Topfen“, nur eine Folie, Punkte einzeln einblenden | Eine Folie: Abhängigkeiten von US-/chinesischen Drittanbietern reduzieren, Open Source, Git und Docker; fünf Punkte als Fragments |
+| Tech-Stack schöner | Kacheln statt Tabelle, ergänzt um Caddy, Docker, GitHub Actions |
+| End-Folie fehlt | Zusammenfassung der fünf wichtigsten Punkte als letzte Folie |
 
-Keine Sprintfragen, Roadmap oder Clockify-Folie. GitHub-Stars sind nur ein kompakter,
-ausdrücklich historischer Hinweis vom 14.09.2026 auf der Stack-Folie.
+Entfernt: zweite Souveränitätsfolie, doppelte Kategorien-Screenshotfolie und der historische
+GitHub-Stars-Hinweis. Neue Screenshots liegen unter `mvp-deck/assets/` (paportal.at, 30.11.2026,
+Demo-Daten). Offen: Probedurchlauf mit Stoppuhr (Hinweis 16.11.), Formulierungen für die
+Live-Demo stehen im [Demo-Drehbuch](demo-drehbuch.md), Abschnitt 7.
 
 ## 2. Sprint-Update — 8 Folien
 
