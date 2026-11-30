@@ -8,6 +8,7 @@ import at.papo.partnerportal.product.Product;
 import at.papo.partnerportal.product.ProductImage;
 import at.papo.partnerportal.seed.DemoDataSeeder;
 import at.papo.partnerportal.support.KeycloakTestTokens;
+import at.papo.partnerportal.support.TestCustomers;
 import at.papo.partnerportal.support.TestCompanies;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
@@ -71,9 +72,10 @@ class CompanyTenancyResourceTest {
     private long order(String partnerToken, String productName) {
         long productId = QuarkusTransaction.requiringNew().call(() ->
                 Product.<Product>find("name", productName).firstResult().id);
+        long kundeId = TestCustomers.confirmed(partnerToken.equals(partnerZwei) ? "Z-0001" : "PARTNER-DEMO",
+                "Isolationstest");
         return given().auth().oauth2(partnerToken).contentType(ContentType.JSON)
-                .body(Map.of("newKunde", Map.of("lastName", "Isolationstest", "address", Map.of("street", "Weg",
-                                "houseNumber", "1", "postalCode", "1010", "city", "Wien", "country", "Österreich")),
+                .body(Map.of("kundeId", kundeId,
                         "items", java.util.List.of(Map.of("productId", productId, "quantity", 1))))
                 .when().post("/api/partner/orders").then().statusCode(200).extract().jsonPath().getLong("id");
     }
@@ -177,8 +179,7 @@ class CompanyTenancyResourceTest {
                 .then().statusCode(404);
         given().auth().oauth2(zwei).contentType(ContentType.JSON)
                 .body(Map.of("partnerId", foreignPartnerId,
-                        "newKunde", Map.of("lastName", "Test", "address", Map.of("street", "Weg", "houseNumber", "1",
-                                "postalCode", "1010", "city", "Wien", "country", "Österreich")),
+                        "kundeId", TestCustomers.confirmedFor(foreignPartnerId, "Test"),
                         "items", java.util.List.of(Map.of("productId", foreignProductId, "quantity", 1))))
                 .when().post("/api/company/orders").then().statusCode(404);
     }

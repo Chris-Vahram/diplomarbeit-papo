@@ -12,6 +12,7 @@ import at.papo.partnerportal.business.CompanyTenancyMigrationService;
 import at.papo.partnerportal.business.TradeRegisterIdentifier;
 import at.papo.partnerportal.business.TradeRegisterIdentifierType;
 import at.papo.partnerportal.common.Address;
+import at.papo.partnerportal.customer.DoiStatus;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.doi.CustomerDoiMigrationService;
 import at.papo.partnerportal.enablement.ProductEnablement;
@@ -40,6 +41,7 @@ import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -347,6 +349,17 @@ public class DemoDataSeeder {
         Kunde steiner = persistKunde(p2, "Steiner", "Julia", address("Murgasse", "5", "8020", "Graz"));
         Kunde leitner = persistKunde(p3, "Leitner Vertrieb GmbH", null, address("Dorfplatz", "2", "6020", "Innsbruck"));
 
+        // DOI demo (add-customer-double-opt-in D12): one customer waiting for confirmation and one
+        // expired; both stay without orders. A confirmation link only exists for new creations.
+        Kunde wartet = persistKunde(p1, "Wartet", "Wilma", address("Neue Gasse", "4", "4020", "Linz"));
+        wartet.email = "wilma.wartet@example.at";
+        wartet.doiStatus = DoiStatus.OFFEN;
+        wartet.doiDeadline = Instant.now().plus(Duration.ofDays(10));
+        Kunde abgelaufen = persistKunde(p1, "Abgelaufen", "Albert", null);
+        abgelaufen.email = "albert.abgelaufen@example.at";
+        abgelaufen.doiStatus = DoiStatus.ABGELAUFEN;
+        abgelaufen.doiExpiredAt = Instant.now().minus(Duration.ofDays(2));
+
         Product bohr = product("Bohrmaschine Profi 750W");
         Product akku = product("Akkuschrauber 18V Set");
         Product pinsel = product("Malerpinsel-Set 5-teilig");
@@ -389,6 +402,9 @@ public class DemoDataSeeder {
         kunde.lastName = lastName;
         kunde.firstName = firstName;
         kunde.address = address;
+        // Seeded portal customers count as confirmed; not legacy, they are demo data of the DOI stage.
+        kunde.doiStatus = DoiStatus.BESTAETIGT;
+        kunde.doiConfirmedAt = Instant.now();
         kunde.persist();
         return kunde;
     }

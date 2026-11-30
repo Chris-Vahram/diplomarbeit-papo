@@ -52,4 +52,17 @@ class PublicShopSwitchOffTest {
                 .body("status", is("ONLINE"))
                 .body("publicEnabled", is(false));
     }
+
+    // customer-double-opt-in spec "Public confirmation page": independent of the shop kill switch.
+    @Test
+    void doiConfirmationWorksWithoutLoginWhileShopsAreOff() {
+        long id = at.papo.partnerportal.doi.DoiTestSupport.createId(tokens.tokenFor("partner-demo", "partner-demo"),
+                "Ohne Shop", "ohne-shop@example.at");
+        String link = at.papo.partnerportal.doi.DoiTestSupport.pendingLink(id);
+        given().contentType("application/json").body(Map.of("token", link))
+                .when().post("/api/public/doi/confirm")
+                .then().statusCode(200);
+        org.junit.jupiter.api.Assertions.assertEquals(at.papo.partnerportal.customer.DoiStatus.BESTAETIGT,
+                at.papo.partnerportal.doi.DoiTestSupport.kunde(id).doiStatus);
+    }
 }

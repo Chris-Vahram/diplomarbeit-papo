@@ -64,4 +64,23 @@ class OrderEmailRedirectTest {
                 .then().statusCode(200).body("customerEmailNotice", is("DISABLED"));
         assertTrue(rows(id).stream().noneMatch(r -> r.type == Type.SHIPPING_CONFIRMATION));
     }
+
+    @Inject
+    CustomerEmailSender customerSender;
+
+    // customer-double-opt-in spec "Redirect mode": DOI mails go to the test inbox as well.
+    @Test
+    void doiMailGoesToTheTestInbox() {
+        customerSender.sendDue();
+        mailbox.clear();
+        at.papo.partnerportal.doi.DoiTestSupport.createId(tokens.tokenFor("partner-demo", "partner-demo"),
+                "Umgeleitet DOI", "doi-echt@example.at");
+
+        customerSender.sendDue();
+        List<Mail> mails = mailbox.getMailsSentTo("testpostfach@example.test");
+        assertEquals(2, mails.size());
+        assertTrue(mails.stream().allMatch(m -> m.getText().startsWith("[Testumleitung")));
+        assertTrue(mails.stream().anyMatch(m -> m.getText().contains("ursprünglich an: Endkunde")));
+        assertTrue(mailbox.getMailsSentTo("doi-echt@example.at").isEmpty());
+    }
 }

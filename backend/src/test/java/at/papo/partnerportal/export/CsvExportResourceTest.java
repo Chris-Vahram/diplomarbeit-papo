@@ -4,6 +4,7 @@ import at.papo.partnerportal.commission.CommissionRecord;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.product.Product;
 import at.papo.partnerportal.support.KeycloakTestTokens;
+import at.papo.partnerportal.support.TestCustomers;
 import at.papo.partnerportal.support.TestCompanies;
 import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
@@ -31,7 +32,7 @@ class CsvExportResourceTest {
         long productId = Product.<Product>find("name", "Bohrmaschine Profi 750W").firstResult().id;
 
         given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"newKunde\":{\"lastName\":\"Müller\",\"address\":{\"street\":\"Teststr.\",\"houseNumber\":\"13\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}},"
+                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Müller") + ","
                         + "\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
                 .when().post("/api/partner/orders")
                 .then().statusCode(200);
@@ -52,7 +53,7 @@ class CsvExportResourceTest {
         String mullerLine = lines.stream().filter(line -> line.contains("Müller")).findFirst()
                 .orElseThrow(() -> new AssertionError("erwartete Umlaut-Zeile (Müller) nicht in Export gefunden"));
         // German-locale Excel: decimal comma, dd.MM.yyyy - not the raw dot-decimal/ISO form.
-        assertEquals("\"" + today + "\";\"Huemer GmbH\";\"Müller\";\"89,90\";\"74,92\";\"14,98\";\"10,00\";\"7,49\";\"Eingereicht\"",
+        assertEquals("\"" + today + "\";\"Huemer GmbH\";\"Jürgen Müller\";\"89,90\";\"74,92\";\"14,98\";\"10,00\";\"7,49\";\"Eingereicht\"",
                 mullerLine);
     }
 

@@ -118,6 +118,8 @@ services:
       PAPO_MAIL_REDIRECT_TO: ${PAPO_MAIL_REDIRECT_TO:-}
       PAPO_MAIL_ALLOW_REAL_RECIPIENTS: ${PAPO_MAIL_ALLOW_REAL_RECIPIENTS:-false}
       PAPO_MAIL_SHIPPING_ENABLED: ${PAPO_MAIL_SHIPPING_ENABLED:-false}
+      # Base of the DOI confirmation link in customer mails (add-customer-double-opt-in).
+      PAPO_PUBLIC_BASE_URL: https://${DOMAIN}
       # Never empty: an empty value would clear Quarkus' default and block startup even with mail off.
       QUARKUS_MAILER_HOST: ${SMTP_HOST:-localhost}
       QUARKUS_MAILER_PORT: ${SMTP_PORT:-587}
