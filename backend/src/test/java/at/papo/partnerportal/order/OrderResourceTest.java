@@ -3,6 +3,7 @@ package at.papo.partnerportal.order;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.product.Product;
 import at.papo.partnerportal.support.KeycloakTestTokens;
+import at.papo.partnerportal.support.TestCustomers;
 import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
 
@@ -45,7 +46,7 @@ class OrderResourceTest {
         long productId = enabledProductId();
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"newKunde\":{\"lastName\":\"Mustermann\",\"address\":{\"street\":\"Teststr.\",\"houseNumber\":\"1\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}},"
+                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Mustermann") + ","
                         + "\"items\":[{\"productId\":" + productId + ",\"quantity\":2}]}")
                 .when().post("/api/partner/orders")
                 .then().statusCode(200)
@@ -76,7 +77,7 @@ class OrderResourceTest {
 
     private int orderOne(int productId) {
         return given().auth().oauth2(tokens.tokenFor("partner-demo", "partner-demo")).contentType("application/json")
-                .body("{\"newKunde\":{\"lastName\":\"Steuer\",\"address\":" + ADDRESS_JSON + "},"
+                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Steuer") + ","
                         + "\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
                 .when().post("/api/partner/orders")
                 .then().statusCode(200).extract().path("id");
@@ -123,7 +124,7 @@ class OrderResourceTest {
         long notEnabledProductId = Product.<Product>find("name", "Kabeltrommel 25m").firstResult().id;
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"newKunde\":{\"lastName\":\"Mustermann\",\"address\":{\"street\":\"Teststr.\",\"houseNumber\":\"1\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}},"
+                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Mustermann") + ","
                         + "\"items\":[{\"productId\":" + notEnabledProductId + ",\"quantity\":1}]}")
                 .when().post("/api/partner/orders")
                 .then().statusCode(400);
@@ -141,7 +142,7 @@ class OrderResourceTest {
 
         String partnerToken = tokens.tokenFor("partner-demo", "partner-demo");
         given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"newKunde\":{\"lastName\":\"Mustermann\",\"address\":{\"street\":\"Teststr.\",\"houseNumber\":\"1\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}},"
+                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Mustermann") + ","
                         + "\"items\":[{\"productId\":" + unavailableProductId + ",\"quantity\":1}]}")
                 .when().post("/api/partner/orders")
                 .then().statusCode(400);
@@ -159,7 +160,7 @@ class OrderResourceTest {
         long productId = enabledProductId();
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"newKunde\":{\"lastName\":\"Mustermann\",\"address\":{\"street\":\"Teststr.\",\"houseNumber\":\"1\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}},"
+                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Mustermann") + ","
                         + "\"items\":[{\"productId\":" + productId + ",\"quantity\":10001}]}")
                 .when().post("/api/partner/orders")
                 .then().statusCode(400);
@@ -170,7 +171,7 @@ class OrderResourceTest {
         String token = tokens.tokenFor("partner-demo", "partner-demo");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"newKunde\":{\"lastName\":\"Mustermann\",\"address\":{\"street\":\"Teststr.\",\"houseNumber\":\"1\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}},\"items\":[]}")
+                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Mustermann") + ",\"items\":[]}")
                 .when().post("/api/partner/orders")
                 .then().statusCode(400);
     }
@@ -181,7 +182,7 @@ class OrderResourceTest {
         long productId = enabledProductId();
 
         int orderId = given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"newKunde\":{\"lastName\":\"Firmenkunde\",\"address\":{\"street\":\"Teststr.\",\"houseNumber\":\"2\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}},"
+                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Firmenkunde") + ","
                         + "\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
                 .when().post("/api/partner/orders")
                 .then().statusCode(200)
@@ -219,7 +220,7 @@ class OrderResourceTest {
         long productId = enabledProductId();
 
         int orderId = given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"newKunde\":{\"lastName\":\"Statustest\",\"address\":{\"street\":\"Teststr.\",\"houseNumber\":\"3\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}},"
+                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Statustest") + ","
                         + "\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
                 .when().post("/api/partner/orders")
                 .then().statusCode(200)
@@ -278,7 +279,7 @@ class OrderResourceTest {
                 .extract().as(Long.class);
 
         int orderId = given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"newKunde\":{\"lastName\":\"Unseen-Count\",\"address\":" + ADDRESS_JSON + "},"
+                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Unseen-Count") + ","
                         + "\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
                 .when().post("/api/partner/orders")
                 .then().statusCode(200)
@@ -317,7 +318,7 @@ class OrderResourceTest {
 
         for (String lastName : List.of("Sortierung-A", "Sortierung-B")) {
             given().auth().oauth2(token).contentType("application/json")
-                    .body("{\"newKunde\":{\"lastName\":\"" + lastName + "\",\"address\":" + ADDRESS_JSON + "},"
+                    .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", lastName) + ","
                             + "\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
                     .when().post("/api/partner/orders")
                     .then().statusCode(200);
@@ -340,7 +341,7 @@ class OrderResourceTest {
         long productId = enabledProductId();
 
         int orderId = given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"newKunde\":{\"lastName\":\"Ungesehen\",\"address\":" + ADDRESS_JSON + "},"
+                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Ungesehen") + ","
                         + "\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
                 .when().post("/api/partner/orders")
                 .then().statusCode(200)
@@ -367,8 +368,7 @@ class OrderResourceTest {
         long productId = enabledProductId();
 
         given().auth().oauth2(companyToken).contentType("application/json")
-                .body("{\"partnerId\":" + partnerId + ",\"newKunde\":{\"lastName\":\"Firmenanlage\",\"address\":"
-                        + ADDRESS_JSON + "},\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
+                .body("{\"partnerId\":" + partnerId + ",\"kundeId\":" + TestCustomers.confirmedFor(partnerId, "Firmenanlage") + ",\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
                 .when().post("/api/company/orders")
                 .then().statusCode(200)
                 .body("status", is("SUBMITTED"))
@@ -381,8 +381,7 @@ class OrderResourceTest {
         String companyToken = tokens.tokenFor("company-demo", "company-demo");
 
         given().auth().oauth2(companyToken).contentType("application/json")
-                .body("{\"partnerId\":999999,\"newKunde\":{\"lastName\":\"Unbekannt\",\"address\":" + ADDRESS_JSON
-                        + "},\"items\":[{\"productId\":" + enabledProductId() + ",\"quantity\":1}]}")
+                .body("{\"partnerId\":999999,\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Unbekannt") + ",\"items\":[{\"productId\":" + enabledProductId() + ",\"quantity\":1}]}")
                 .when().post("/api/company/orders")
                 .then().statusCode(404);
     }
@@ -393,8 +392,7 @@ class OrderResourceTest {
         long partnerId = partner1001Id();
 
         given().auth().oauth2(companyToken).contentType("application/json")
-                .body("{\"partnerId\":" + partnerId + ",\"newKunde\":{\"lastName\":\"Leer\",\"address\":"
-                        + ADDRESS_JSON + "},\"items\":[]}")
+                .body("{\"partnerId\":" + partnerId + ",\"kundeId\":" + TestCustomers.confirmedFor(partnerId, "Leer") + ",\"items\":[]}")
                 .when().post("/api/company/orders")
                 .then().statusCode(400);
     }
@@ -402,11 +400,7 @@ class OrderResourceTest {
     @Test
     void companyCannotSelectAnotherPartnersKundeForManualOrder() {
         String partnerToken = tokens.tokenFor("partner-demo", "partner-demo");
-        int kundeId = given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"lastName\":\"Scope-Test\",\"address\":" + ADDRESS_JSON + "}")
-                .when().post("/api/partner/customers")
-                .then().statusCode(200)
-                .extract().path("id");
+        long kundeId = TestCustomers.confirmed("PARTNER-DEMO", "Scope-Test");
 
         String companyToken = tokens.tokenFor("company-demo", "company-demo");
 
@@ -447,8 +441,7 @@ class OrderResourceTest {
 
         try {
             given().auth().oauth2(companyToken).contentType("application/json")
-                    .body("{\"partnerId\":" + partnerId + ",\"newKunde\":{\"lastName\":\"Inaktiv-Test\",\"address\":"
-                            + ADDRESS_JSON + "},\"items\":[{\"productId\":" + enabledProductId() + ",\"quantity\":1}]}")
+                    .body("{\"partnerId\":" + partnerId + ",\"kundeId\":" + TestCustomers.confirmedFor(partnerId, "Inaktiv-Test") + ",\"items\":[{\"productId\":" + enabledProductId() + ",\"quantity\":1}]}")
                     .when().post("/api/company/orders")
                     .then().statusCode(409);
         } finally {
@@ -465,11 +458,7 @@ class OrderResourceTest {
 
     @Test
     void companyFetchesPartnersCustomersScopedToThatPartner() {
-        String partnerToken = tokens.tokenFor("partner-demo", "partner-demo");
-        given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"lastName\":\"Listen-Test\",\"address\":" + ADDRESS_JSON + "}")
-                .when().post("/api/partner/customers")
-                .then().statusCode(200);
+        TestCustomers.confirmed("PARTNER-DEMO", "Listen-Test");
 
         String companyToken = tokens.tokenFor("company-demo", "company-demo");
         given().auth().oauth2(companyToken)

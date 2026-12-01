@@ -1,0 +1,68 @@
+// DOI status of portal Endkunden (customer-double-opt-in spec): German labels, badge markup and
+// the order rule. Shop Endkunden have no DOI status and stay orderable.
+import { escapeHtml } from "./html.js";
+
+const dateFormat = new Intl.DateTimeFormat("de-AT", {
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+  timeZone: "Europe/Vienna",
+});
+
+// Instant (ISO with time) -> "dd.MM.yyyy" in Austrian time.
+export function formatInstantDate(iso) {
+  return iso ? dateFormat.format(new Date(iso)) : "";
+}
+
+export function isOrderable(kunde) {
+  if (kunde.dataIncomplete) return false;
+  return kunde.origin === "SHOP" || kunde.doiStatus === "BESTAETIGT";
+}
+
+// Text of the status badge, or "" for shop Endkunden.
+export function doiStatusLabel(kunde) {
+  switch (kunde.doiStatus) {
+    case "OFFEN":
+      return `Wartet auf Bestätigung bis ${formatInstantDate(kunde.doiDeadline)}`;
+    case "BESTAETIGT":
+      return kunde.doiLegacy ? "Bestand vor DOI" : "Bestätigt";
+    case "ABGELAUFEN":
+      return kunde.reminderPossibleUntil
+        ? `Abgelaufen – Reminder bis ${formatInstantDate(kunde.reminderPossibleUntil)} möglich`
+        : `Abgelaufen – Reminder gesendet, Link gültig bis ${formatInstantDate(kunde.doiDeadline)}`;
+    default:
+      return "";
+  }
+}
+
+const BADGE_CLASS = { OFFEN: "doi-badge--open", BESTAETIGT: "doi-badge--confirmed", ABGELAUFEN: "doi-badge--expired" };
+
+// Short badge text plus the detail line below it (list column), so the pill never wraps.
+function doiStatusParts(kunde) {
+  switch (kunde.doiStatus) {
+    case "OFFEN":
+      return ["Wartet auf Bestätigung", `bis ${formatInstantDate(kunde.doiDeadline)}`];
+    case "BESTAETIGT":
+      return ["Bestätigt", kunde.doiLegacy ? "Bestand vor DOI" : ""];
+    case "ABGELAUFEN":
+      return ["Abgelaufen", kunde.reminderPossibleUntil
+        ? `Reminder bis ${formatInstantDate(kunde.reminderPossibleUntil)} möglich`
+        : `Reminder gesendet, Link gültig bis ${formatInstantDate(kunde.doiDeadline)}`];
+    default:
+      return ["", ""];
+  }
+}
+
+// Sort rank for the list: open first, then expired, then confirmed.
+export const DOI_SORT_RANK = { OFFEN: 1, ABGELAUFEN: 2, BESTAETIGT: 3 };
+
+export function doiBadgeHtml(kunde) {
+  const [label, detail] = doiStatusParts(kunde);
+  if (!label) return "";
+  const incomplete = kunde.dataIncomplete
+    ? `<span class="doi-badge doi-badge--expired">Daten unvollständig</span>`
+    : "";
+  return `<span class="doi-status"><span class="doi-status__badges"><span class="doi-badge ${BADGE_CLASS[kunde.doiStatus]}">${escapeHtml(label)}</span>${incomplete}</span>`
+    + (detail ? `<span class="doi-status__detail">${escapeHtml(detail)}</span>` : "")
+    + `</span>`;
+}

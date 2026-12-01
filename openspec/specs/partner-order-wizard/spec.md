@@ -2,35 +2,29 @@
 
 ## Purpose
 Guided order creation in steps (end customer, articles, overview) with checkpoint progress, back-navigation without data loss, per-step validation and completion feedback.
-
 ## Requirements
-
 ### Requirement: Stepped order-creation flow
 The partner order-creation page SHALL present the order-creation process as a sequence of full-content-area steps, showing exactly one step at a time, instead of a single scrolling page. The application sidebar and topbar SHALL remain visible; only the page content area becomes the wizard.
 
-The step sequence SHALL be: Endkunde wählen → Neuer Endkunde (conditional) → Produkte wählen → Übersicht → Erfolg.
+The step sequence SHALL be: Endkunde wählen → Produkte wählen → Übersicht → Erfolg.
 
 #### Scenario: Partner opens the new-order page
 - **WHEN** a partner navigates to the new-order page
 - **THEN** the system shows only the "Endkunde wählen" step, with the sidebar and topbar still visible
 
-#### Scenario: Existing Endkunde selected skips the new-Endkunde step
-- **WHEN** a partner selects an existing Endkunde on the "Endkunde wählen" step and advances
-- **THEN** the system shows the "Produkte wählen" step next, without showing "Neuer Endkunde"
+#### Scenario: Selected Endkunde leads to article selection
+- **WHEN** a partner selects a confirmed existing Endkunde on the "Endkunde wählen" step and advances
+- **THEN** the system shows the "Produkte wählen" step next
 
 ### Requirement: Progress bar with checkpoints
-The wizard SHALL show a horizontal progress bar above the step content, with one checkpoint per step in the sequence. The "Neuer Endkunde" checkpoint SHALL be visually greyed/inactive whenever the partner has chosen an existing Endkunde instead of creating a new one.
+The wizard SHALL show a horizontal progress bar above the step content, with one checkpoint per step in the sequence.
 
 #### Scenario: Checkpoint reflects current step
 - **WHEN** the partner is on the "Produkte wählen" step
-- **THEN** the progress bar highlights the "Produkte wählen" checkpoint as current and marks "Endkunde wählen" (and "Neuer Endkunde", if it was used) as completed
-
-#### Scenario: Unused new-Endkunde checkpoint is greyed
-- **WHEN** the partner selects an existing Endkunde (does not create a new one)
-- **THEN** the "Neuer Endkunde" checkpoint is shown in a greyed/inactive state for the remainder of the flow
+- **THEN** the progress bar highlights the "Produkte wählen" checkpoint as current and marks "Endkunde wählen" as completed
 
 ### Requirement: Checkpoint-based back-navigation without data loss
-The partner SHALL be able to return to any already-visited step by clicking its checkpoint on the progress bar. Navigating backward or forward between steps SHALL NOT discard previously entered data (Endkunde selection or draft, cart contents).
+The partner SHALL be able to return to any already-visited step by clicking its checkpoint on the progress bar. Navigating backward or forward between steps SHALL NOT discard previously entered data (Endkunde selection, cart contents).
 
 #### Scenario: Jump back to an earlier step
 - **WHEN** the partner is on the "Übersicht" step and clicks the "Produkte wählen" checkpoint
@@ -40,26 +34,15 @@ The partner SHALL be able to return to any already-visited step by clicking its 
 - **WHEN** the partner has not yet completed the current step's required data
 - **THEN** the system does not allow navigating to a later, not-yet-visited step, whether via a "Weiter" action or a checkpoint click
 
-### Requirement: New-Endkunde creation selects that Endkunde for the order
-When the partner completes the "Neuer Endkunde" step, the system SHALL treat the just-entered Endkunde data as the selected Endkunde for the order and advance directly to "Produkte wählen" — not back to "Endkunde wählen".
-
-#### Scenario: Completing the new-Endkunde form advances past selection
-- **WHEN** the partner fills in a valid new Endkunde and confirms the "Neuer Endkunde" step
-- **THEN** the system shows the "Produkte wählen" step next, and the new Endkunde's data is retained as the order's selected Endkunde
-
-#### Scenario: Returning to Endkunde-selection shows the new Endkunde as selected
-- **WHEN** the partner has completed "Neuer Endkunde" and later navigates back to the "Endkunde wählen" step
-- **THEN** the "neu anlegen" choice and the previously entered Endkunde fields are shown exactly as the partner left them, not blank
-
 ### Requirement: Per-step validation gates progression
-Each step SHALL validate its own required data before allowing the partner to advance to the next step. "Endkunde wählen" requires either a selected existing Endkunde or (if "neu anlegen" is chosen) completing "Neuer Endkunde" with its required fields. "Produkte wählen" requires at least one product in the cart.
+Each step SHALL validate its own required data before allowing the partner to advance to the next step. "Endkunde wählen" requires a selected, DOI-confirmed existing Endkunde. "Produkte wählen" requires at least one product in the cart.
 
 #### Scenario: Cannot advance from Produkte wählen with an empty cart
 - **WHEN** the partner is on "Produkte wählen" with no products added
 - **THEN** the system does not allow advancing to "Übersicht"
 
 #### Scenario: Cannot advance from Endkunde wählen without a valid selection
-- **WHEN** the partner is on "Endkunde wählen" with neither an existing Endkunde selected nor a completed new-Endkunde entry
+- **WHEN** the partner is on "Endkunde wählen" without a selected confirmed Endkunde
 - **THEN** the system does not allow advancing to "Produkte wählen"
 
 ### Requirement: Order submission on the Übersicht step
@@ -104,11 +87,11 @@ From the "Erfolg" step, the partner SHALL be able to start a new order, which re
 - **THEN** the progress bar does not offer a way to navigate back to a previous step
 
 ### Requirement: Searchable own customer selection
-The first partner order step SHALL provide a labelled customer search, explicit selection and a “Neuen Kunden anlegen” button. Search SHALL match own customers by first name, last name or address without case sensitivity. Matching entries SHALL show name and address. No result SHALL be selected automatically.
+The first partner order step SHALL provide a labelled customer search, explicit selection and a “Neuen Kunden anlegen” button. Search SHALL match own customers by first name, last name or address without case sensitivity. Matching entries SHALL show name, address and, for unconfirmed customers, their DOI status. Customers without DOI confirmation SHALL NOT be selectable. No result SHALL be selected automatically. The “Neuen Kunden anlegen” button SHALL open the end-customer creation dialog of `customer-management`; a customer created there SHALL appear in the list as not yet selectable together with the German notice „Kunde angelegt. Bestellung erst nach Bestätigung der E-Mail möglich.“, and the cart SHALL stay unchanged.
 
 #### Scenario: Search identifies a customer
 - **WHEN** the partner searches for part of a name or address
-- **THEN** only matching own customers are selectable, including matches beyond the first twenty entries
+- **THEN** only matching own customers are listed, including matches beyond the first twenty entries
 
 #### Scenario: Empty search and no match
 - **WHEN** the search is empty
@@ -123,31 +106,19 @@ The first partner order step SHALL provide a labelled customer search, explicit 
 - **WHEN** the partner operates search, selection and actions by keyboard
 - **THEN** every control has a visible label and the partner can complete the step without a pointer
 
-### Requirement: Explicit new customer draft flow
-The new-customer button SHALL open the existing new-customer step. New customer data SHALL remain a draft until the final order submission. Changing selection mode SHALL preserve the cart and a previously entered draft for explicit resumption, while preventing advancement with an invalid or unconfirmed customer.
+#### Scenario: Unconfirmed customer listed but not selectable
+- **WHEN** the list contains a customer in `DOI_OFFEN` or `DOI_ABGELAUFEN`
+- **THEN** the entry shows its status and cannot be selected
 
-#### Scenario: New customer starts without persistence
-- **WHEN** the partner chooses “Neuen Kunden anlegen”
-- **THEN** the new-customer step opens and neither a customer nor an order is saved yet
-
-#### Scenario: Draft resumption and customer change
-- **WHEN** the partner returns to selection after entering a new customer
-- **THEN** an explicit draft-resumption action retains that draft and the cart remains unchanged
-- **AND** choosing another existing customer replaces only the active customer selection
-
-#### Scenario: Submission and restart
-- **WHEN** the final order succeeds and the partner starts another order
-- **THEN** search, customer selection, draft and cart start empty
-
-#### Scenario: Unconfirmed customer cannot be skipped
-- **WHEN** the first step contains an unconfirmed change or no valid customer
-- **THEN** neither a next-step action nor a visited checkpoint permits submission for that unresolved customer
+#### Scenario: New customer created from the wizard
+- **WHEN** the partner creates a customer via “Neuen Kunden anlegen”
+- **THEN** the customer is saved with `DOI_OFFEN`, appears as not selectable with the German notice, and the cart is unchanged
 
 ### Requirement: Customer context remains visible in ordering
 After a valid customer selection the wizard SHALL show “Neue Bestellung für <name>” and label the article-step order panel “Bestellung für <name>”. The name SHALL contain the optional first name followed by the last name, rendered as safe text. Without a confirmed valid customer the main heading SHALL remain “Neue Bestellung”.
 
-#### Scenario: Existing or draft customer selected
-- **WHEN** the partner confirms an existing customer or completes a valid new-customer draft
+#### Scenario: Existing customer selected
+- **WHEN** the partner confirms an existing confirmed customer
 - **THEN** both applicable headings identify that customer
 
 #### Scenario: Customer changes or wizard restarts
@@ -172,3 +143,4 @@ The review step SHALL display “Bitte Bestellung überprüfen und kostenpflicht
 #### Scenario: Review before submission
 - **WHEN** the partner reaches the review step
 - **THEN** the exact review instruction is displayed before the existing final submission action
+

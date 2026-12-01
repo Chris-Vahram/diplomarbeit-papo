@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <meta name="referrer" content="no-referrer" />
+  <title>PAPO – Registrierung bestätigen</title>
+  <meta name="theme-color" content="#f6f9f7" />
+  <link rel="stylesheet" href="/src/styles/base.css" />
+  <link rel="stylesheet" href="/src/styles/public.css" />
+  <script type="module" src="/src/doi-confirm.js"></script>
+</head>
+<body class="public area--public">
+  <a class="public-skip" href="#inhalt">Zum Inhalt springen</a>
+
+  <header class="public-header">
+    <div class="public-wrap public-header__inner">
+      <a class="public-wordmark" href="/" aria-label="PAPO, Startseite">PAPO</a>
+    </div>
+  </header>
+
+  <main id="inhalt" class="public-wrap public-doc doi-confirm">
+    <h1>Registrierung bestätigen</h1>
+    <p data-doi-loading>Link wird geprüft …</p>
+
+    <section data-doi-preview hidden>
+      <p class="public-doc__lead">
+        <strong data-doi-partner></strong> hat Ihre Registrierung bei <strong data-doi-company></strong>
+        vorbereitet, um in Ihrem Namen Bestellungen vorzubereiten und durchzuführen.
+      </p>
+      <p>Bitte lesen Sie die Datenschutzerklärung und bestätigen Sie anschließend Ihre Registrierung.
+        Ohne Bestätigung werden Ihre Daten nach Ablauf der Frist gelöscht.</p>
+      <h2>Datenschutzerklärung von <span data-doi-company></span></h2>
+      <div class="doi-confirm__privacy" data-doi-privacy></div>
+      <p>
+        <button type="button" class="public-button public-button--large" data-doi-confirm>Registrierung bestätigen</button>
+      </p>
+    </section>
+
+    <p class="doi-confirm__message" data-doi-message role="status" hidden></p>
+  </main>
+
+  <footer class="public-footer">
+    <div class="public-wrap public-footer__inner">
+      <div class="public-footer__about">
+        <a class="public-wordmark" href="/">PAPO</a>
+      </div>
+      <ul class="public-footer__links">
+        <li><a href="/impressum">Impressum</a></li>
+        <li><a href="/datenschutz">Datenschutz</a></li>
+      </ul>
+    </div>
+  </footer>
+</body>
+</html>

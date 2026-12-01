@@ -110,6 +110,25 @@
 
 | AUSSTEHEND-e260c3f6 | 2026-10-20 | Tobias | Claude Code | add-shop-builder-editor: UI-Überarbeitung, Review-Fixes, Archivierung | lokale Sitzung `e260c3f6-addf-40e0-b5cc-b693686d9994` | `EXAKT` | Vollbild-Editor, Vorschau-Bearbeitung, 10 Review-Befunde behoben, Change archiviert, PR #55; Prüfungen: mvnw package 237/237; openspec validate --strict; Playwright-Editorchecks |
 
+| AUSSTEHEND-793ab65f | 2026-10-21 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `793ab65f-7665-4064-95e0-4f8a8b23af68` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-af9b22d4 | 2026-10-21 | Tobias | Claude Code | Ersteinrichtung des Partner-Shops mit Stilauswahl (add-shop-templates 2.4) | lokale Sitzung `af9b22d4-b5e6-4f28-9552-b868fc95e002` | `EXAKT` | Dialog „Shop einrichten“, POST /api/partner/shop/setup, Setup-Status am Shop; Prüfungen: 246/246 Backend-Tests, Playwright-Ablauf Erstöffnen/Schließen/Einrichten, impeccable detect ohne Befund |
+
+| AUSSTEHEND-460a5ddb | 2026-11-22 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `460a5ddb-c3ae-4924-9a19-d423278d1aee` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-696f2a8e | 2026-11-30 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `696f2a8e-d04e-4f97-87ee-366a8e55f2d3` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-8e62a3ed | 2026-11-02 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `8e62a3ed-1a4d-43e1-9a1e-700634412ba3` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-ab9c6b16 | 2026-11-02 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `ab9c6b16-803b-4e14-981f-5e6562f3c557` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-b3cd8a46 | 2026-11-30 | Tobias | Claude Code | add-customer-double-opt-in umsetzen | lokale Sitzung `b3cd8a46-d7ed-4e05-9bb1-67971ccc51a0` | `EXAKT` | DOI-Backend, Kundenmails, Bestätigungsseite, Partner-Frontend, Doku; 22/22 Tasks; Prüfungen: ./mvnw package (349 Tests grün), Playwright 1280/390 px (27 Prüfungen), Mailpit 4 Mailtypen, openspec validate --strict, partnerportal-quality, Security-Review |
+| AUSSTEHEND-2cc4034a | 2026-11-02 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `2cc4034a-8eb4-4400-9939-aacc019b26f6` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-85b80a8d | 2026-10-26 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `85b80a8d-1ef4-4576-a3df-863655ecf36e` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-2358546c | 2026-11-16 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `2358546c-b461-42df-924f-dd902b7fa9c7` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-ea04ca83 | 2026-11-30 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `ea04ca83-4e8a-4b13-9144-262bdb269aed` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-755d8009 | 2026-11-03 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `755d8009-b00b-40c9-9e0c-b7e4df831e82` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-d42d13d4 | 2026-11-02 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `d42d13d4-1309-4ba4-a9ef-f1c8600966d9` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-d7eaee7d | 2026-11-03 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `d7eaee7d-3ac3-40cd-8d9d-6a164f5e45c0` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-f8797d37 | 2026-11-16 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `f8797d37-011b-4daf-99d1-b049e238920f` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-95aee6a8 | 2026-11-02 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `95aee6a8-405c-41fd-83e5-9445a3396905` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+| AUSSTEHEND-29fdb585 | 2026-11-02 | Tobias | Claude Code | Fachliche Einordnung offen | lokale Sitzung `29fdb585-94f2-46cf-8a74-fe8aefd4d6f0` | `AUSSTEHEND` | Automatisch privat gesichert; Zusammenfassung und Prüfung nachtragen |
+
 ## Noch rückwirkend aufzunehmen
 
 - 23 primäre Claude-Code-Sitzungen vom 01.07. bis 17.07.2026;

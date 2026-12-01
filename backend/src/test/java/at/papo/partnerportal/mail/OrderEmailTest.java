@@ -1,10 +1,11 @@
 package at.papo.partnerportal.mail;
 
 import at.papo.partnerportal.customer.Kunde;
-import at.papo.partnerportal.mail.OrderEmail.Status;
+import at.papo.partnerportal.mail.OutboxEmail.Status;
 import at.papo.partnerportal.mail.OrderEmail.Type;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.support.KeycloakTestTokens;
+import at.papo.partnerportal.support.TestCustomers;
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.MockMailbox;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -94,8 +95,8 @@ class OrderEmailTest {
     @Test
     void companyManualOrderQueuesMails() {
         long id = given().auth().oauth2(companyToken).contentType("application/json")
-                .body("{\"partnerId\":" + OrderEmailTestSupport.partnerDemoId() + ",\"newKunde\":{\"lastName\":\"Manuell\","
-                        + "\"email\":\"manuell@example.at\",\"address\":" + OrderEmailTestSupport.ADDRESS + "},"
+                .body("{\"partnerId\":" + OrderEmailTestSupport.partnerDemoId() + ",\"kundeId\":"
+                        + TestCustomers.confirmed("PARTNER-DEMO", "Manuell", "manuell@example.at") + ","
                         + "\"items\":[{\"productId\":" + OrderEmailTestSupport.productId() + ",\"quantity\":1}]}")
                 .when().post("/api/company/orders")
                 .then().statusCode(200).body("customerEmailNotice", is("QUEUED")).extract().jsonPath().getLong("id");
@@ -106,8 +107,8 @@ class OrderEmailTest {
     void rejectedOrderQueuesNothing() {
         long before = QuarkusTransaction.requiringNew().call(() -> OrderEmail.count());
         given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"newKunde\":{\"lastName\":\"X\",\"email\":\"x@example.at\",\"address\":" + OrderEmailTestSupport.ADDRESS
-                        + "},\"items\":[{\"productId\":999999,\"quantity\":1}]}")
+                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "X", "x@example.at")
+                        + ",\"items\":[{\"productId\":999999,\"quantity\":1}]}")
                 .when().post("/api/partner/orders").then().statusCode(404);
         long after = QuarkusTransaction.requiringNew().call(() -> OrderEmail.count());
         assertEquals(before, after);
@@ -115,14 +116,12 @@ class OrderEmailTest {
 
     @Test
     void rolledBackOrderTransactionLeavesNoMailRows() {
+        long rollbackKunde = TestCustomers.confirmed("PARTNER-DEMO", "Rollback", "rollback@example.at");
         long before = QuarkusTransaction.requiringNew().call(() -> OrderEmail.count());
         // setRollbackOnly makes the commit fail with a RollbackException - that is the point.
         org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () -> QuarkusTransaction.requiringNew().run(() -> {
             orderService.createForPartner(at.papo.partnerportal.partner.Partner.findById(OrderEmailTestSupport.partnerDemoId()),
-                    new at.papo.partnerportal.order.OrderRequest(null,
-                            new at.papo.partnerportal.customer.KundeRequest("Rollback",
-                                    new at.papo.partnerportal.common.AddressRequest("Weg", "1", "4020", "Linz", "Österreich"),
-                                    null, "rollback@example.at", null),
+                    new at.papo.partnerportal.order.OrderRequest(rollbackKunde,
                             List.of(new at.papo.partnerportal.order.OrderItemRequest(OrderEmailTestSupport.productId(), 1))));
             assertTrue(OrderEmail.count() > before, "rows are written inside the order transaction");
             QuarkusTransaction.setRollbackOnly();
@@ -133,7 +132,10 @@ class OrderEmailTest {
 
     @Test
     void malformedNewCustomerEmailIsRejected() {
-        order(partnerToken, "Kaputt", "keine-adresse").then().statusCode(400);
+        given().auth().oauth2(partnerToken).contentType("application/json")
+                .body("{\"lastName\":\"Kaputt\",\"email\":\"keine-adresse\",\"address\":" + OrderEmailTestSupport.ADDRESS
+                        + ",\"authorization\":{\"authorization\":true,\"privacy\":true,\"withdrawal\":true,\"terms\":true}}")
+                .when().post("/api/partner/customers").then().statusCode(400);
     }
 
     @Test

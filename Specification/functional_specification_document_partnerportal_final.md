@@ -179,6 +179,8 @@ The system shall provide each partner a dashboard showing at least commission to
 ### FR-10 End-Customer (Kunde) Management
 The system shall allow a partner to select an existing end customer or create a new one. End-customer records are reusable across orders. Mandatory fields: last name (Nachname) and address; other contact fields optional.
 
+> **Update 30.11.2026 (`add-customer-double-opt-in`, Pflichtenheft der Firma §8.1–8.3):** E-mail is mandatory for portal end customers. Creation requires four confirmed checkboxes (authorization, privacy, withdrawal, terms) and starts a double opt-in; only confirmed customers can be ordered for (also FR-11). New customers are created only in the creation dialog, no longer inside the order. Deviations A-01 to A-03 are documented in `Documentation/Abweichungen_Pflichtenheft.md`.
+
 ### FR-11 Partner-Driven Order Creation
 The system shall allow a partner to create an order for a selected end customer, containing one or more enabled articles each with a quantity.
 

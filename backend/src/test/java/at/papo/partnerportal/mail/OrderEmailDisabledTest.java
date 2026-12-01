@@ -1,6 +1,6 @@
 package at.papo.partnerportal.mail;
 
-import at.papo.partnerportal.mail.OrderEmail.Status;
+import at.papo.partnerportal.mail.OutboxEmail.Status;
 import at.papo.partnerportal.support.KeycloakTestTokens;
 import io.quarkus.mailer.MockMailbox;
 import io.quarkus.test.junit.QuarkusTest;

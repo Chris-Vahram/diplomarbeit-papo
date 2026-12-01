@@ -3,7 +3,9 @@ package at.papo.partnerportal.order;
 import at.papo.partnerportal.commission.CommissionRecord;
 import at.papo.partnerportal.commission.CommissionService;
 import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.customer.DoiStatus;
 import at.papo.partnerportal.customer.Kunde;
+import at.papo.partnerportal.customer.KundeOrigin;
 import at.papo.partnerportal.customer.KundeService;
 import at.papo.partnerportal.enablement.EnablementService;
 import at.papo.partnerportal.mail.OrderEmailService;
@@ -91,7 +93,9 @@ public class OrderService {
 
     @Transactional
     public OrderDto createForPartner(Partner partner, OrderRequest request) {
-        CreatedOrder created = createOrder(partner, resolveKunde(partner, request), request.items(), OrderOrigin.INTERNAL);
+        Kunde kunde = resolveKunde(partner, request);
+        requireOrderable(kunde);
+        CreatedOrder created = createOrder(partner, kunde, request.items(), OrderOrigin.INTERNAL);
         return OrderDto.from(created.order(), created.commission()).withNotice(created.customerEmailNotice());
     }
 
@@ -182,13 +186,22 @@ public class OrderService {
         return order;
     }
 
+    // New customers are created only through the creation dialog (add-customer-double-opt-in D10).
     private Kunde resolveKunde(Partner partner, OrderRequest request) {
-        if (request.kundeId() != null) {
-            return kundeService.findOwnedOrThrow(partner, request.kundeId());
+        if (request.kundeId() == null) {
+            throw new ApiException(400, "Bitte einen bestehenden Endkunden auswählen.");
         }
-        if (request.newKunde() != null) {
-            return kundeService.createEntity(partner, request.newKunde());
+        return kundeService.findOwnedOrThrow(partner, request.kundeId());
+    }
+
+    // Order block until DOI confirmation (design D9), for partner and company manual orders.
+    // Shop customers have no DOI. A customer confirmed after the reminder lost its address.
+    private static void requireOrderable(Kunde kunde) {
+        if (kunde.origin != KundeOrigin.SHOP && kunde.doiStatus != DoiStatus.BESTAETIGT) {
+            throw new ApiException(409, "Bestellung erst nach Bestätigung durch den Endkunden möglich.");
         }
-        throw new ApiException(400, "Bestehenden Kunden auswählen oder neue Kundendaten angeben.");
+        if (kunde.address == null) {
+            throw new ApiException(409, "Bitte zuerst die Adresse des Endkunden ergänzen.");
+        }
     }
 }

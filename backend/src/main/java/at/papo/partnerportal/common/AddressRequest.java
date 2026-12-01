@@ -14,6 +14,9 @@ public record AddressRequest(
     }
 
     public static AddressRequest from(Address address) {
+        if (address == null) {
+            return null;
+        }
         return new AddressRequest(address.street, address.houseNumber, address.postalCode,
                 address.city, address.country);
     }

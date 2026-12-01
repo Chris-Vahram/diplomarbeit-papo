@@ -1,8 +1,8 @@
 import { apiFetch } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { formatAddress, formatDate } from "../lib/format.js";
-import { addressFieldsHtml, readAddress, fillAddress } from "../lib/address-fields.js";
 import { nameWithOriginHtml, originFilter } from "../lib/origin.js";
+import { doiBadgeHtml, DOI_SORT_RANK } from "../lib/doi.js";
 
 // Decided (Chris, 2026-07-13): 60 days for now, revisit with the client at the
 // next Termin (design.md, decision 5).
@@ -23,6 +23,18 @@ function isDormant(lastOrderDate) {
   return daysSinceLastOrder(lastOrderDate) > DORMANT_THRESHOLD_DAYS;
 }
 
+// No edit for expired Endkunden; the one reminder only while it is still possible. Deleting
+// only without orders (the server checks it again).
+function actionsHtml(kunde) {
+  const main = kunde.doiStatus === "ABGELAUFEN"
+    ? kunde.reminderPossibleUntil ? `<button type="button" data-reminder-id="${kunde.id}">Reminder senden</button>` : ""
+    : `<button type="button" data-edit-id="${kunde.id}">Bearbeiten</button>`;
+  const remove = kunde.lastOrderDate
+    ? ""
+    : `<button type="button" class="button-ghost row-actions__delete" data-delete-id="${kunde.id}">Löschen</button>`;
+  return `<div class="row-actions">${main}${remove}</div>`;
+}
+
 class PartnerCustomerListPage extends HTMLElement {
   connectedCallback() {
     this.classList.add("area--partner");
@@ -32,27 +44,14 @@ class PartnerCustomerListPage extends HTMLElement {
         <button type="button" class="button-primary" id="new-customer-btn">Neuer Endkunde</button>
       </div>
       <data-table id="customer-table"></data-table>
-      <dialog class="customer-create-dialog" id="customer-create-dialog" aria-labelledby="customer-create-title">
-        <form id="customer-create-form" class="entity-form entity-form--grid">
-          <div class="customer-create-dialog__header">
-            <h2 id="customer-create-title">Neuer Endkunde</h2>
-            <button type="button" aria-label="Schließen" data-customer-dialog-close>&times;</button>
-          </div>
-          <form-field label="Nachname" name="lastName" required></form-field>
-          <form-field label="Vorname" name="firstName"></form-field>
-          ${addressFieldsHtml("customerAddress")}
-          <form-field label="E-Mail" name="email" type="email"></form-field>
-          <form-field label="Telefon" name="phone"></form-field>
-          <div class="customer-create-dialog__unconfirmed" id="customer-unconfirmed-actions" hidden>
-            <p>Speicherstatus unklar. Bitte zuerst die Endkundenliste prüfen.</p>
-            <button type="button" data-customer-check-list>Liste prüfen</button>
-          </div>
-          <div class="entity-form__actions">
-            <button type="button" data-customer-dialog-close>Abbrechen</button>
-            <button type="submit" class="button-primary">Speichern</button>
-          </div>
-        </form>
-      </dialog>
+      <customer-dialog id="customer-dialog"></customer-dialog>
+      <modal-dialog id="delete-modal" title="Endkunde löschen">
+        <p>Soll <strong data-delete-name></strong> endgültig gelöscht werden? Die Daten können nicht wiederhergestellt werden.</p>
+        <div class="entity-form__actions">
+          <button type="button" class="button-secondary" data-delete-cancel>Abbrechen</button>
+          <button type="button" class="button-danger" data-delete-confirm>Endgültig löschen</button>
+        </div>
+      </modal-dialog>
       <div class="customer-create-status" id="customer-create-status" role="status" hidden>
         <p id="customer-create-status-message"></p>
         <button type="button" data-customer-retry-list hidden>Liste erneut laden</button>
@@ -62,9 +61,10 @@ class PartnerCustomerListPage extends HTMLElement {
 
     this.table = this.querySelector("#customer-table");
     this.table.columns = [
-      { key: "nameCell", label: "Name", html: true, mobile: "title" },
-      { key: "addressLabel", label: "Adresse" },
-      { key: "lastOrderCell", label: "Letzte Bestellung", html: true, mobile: "meta" },
+      { key: "nameCell", label: "Name", html: true, mobile: "title", sortKey: "name" },
+      { key: "doiCell", label: "Bestätigung", html: true, sortKey: "doiRank" },
+      { key: "addressLabel", label: "Adresse", sortKey: "addressSort" },
+      { key: "lastOrderCell", label: "Letzte Bestellung", html: true, mobile: "meta", sortKey: "lastOrderDate" },
       { key: "actions", label: "", html: true },
     ];
     this.table.filters = [
@@ -78,6 +78,16 @@ class PartnerCustomerListPage extends HTMLElement {
         ],
       },
       originFilter("PORTAL"),
+      {
+        key: "doiStatus",
+        type: "select",
+        label: "Bestätigung",
+        options: [
+          { value: "OFFEN", label: "Wartet auf Bestätigung" },
+          { value: "BESTAETIGT", label: "Bestätigt" },
+          { value: "ABGELAUFEN", label: "Abgelaufen" },
+        ],
+      },
     ];
     this.table.emptyMessage = "Noch keine Endkunden angelegt.";
     this.table.retry = () => this.load();
@@ -85,94 +95,110 @@ class PartnerCustomerListPage extends HTMLElement {
     this.table.pageSize = 20;
 
     this.createButton = this.querySelector("#new-customer-btn");
-    this.createDialog = this.querySelector("#customer-create-dialog");
-    this.createForm = this.querySelector("#customer-create-form");
-    this.unconfirmedActions = this.querySelector("#customer-unconfirmed-actions");
+    this.dialog = this.querySelector("#customer-dialog");
     this.createStatus = this.querySelector("#customer-create-status");
     this.createStatusMessage = this.querySelector("#customer-create-status-message");
     this.retryListButton = this.querySelector("[data-customer-retry-list]");
     this.resumeButton = this.querySelector("[data-customer-resume]");
-    this.createPending = false;
     this.createdCustomerId = null;
     this.refreshPending = false;
+    this.reminderPending = false;
     this.loadGeneration = 0;
-    this.editingId = null;
-    this.dialogOpener = this.createButton;
-    this.createButton.addEventListener("click", () => this.openCreateDialog());
+    this.createButton.addEventListener("click", () => {
+      if (this.refreshPending) return;
+      this.hideStatus();
+      this.dialog.openCreate(this.createButton);
+    });
     this.table.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-edit-id]");
-      if (button) this.openEditDialog(button);
+      const edit = event.target.closest("[data-edit-id]");
+      if (edit) this.openEditDialog(edit);
+      const reminder = event.target.closest("[data-reminder-id]");
+      if (reminder) this.sendReminder(reminder);
+      const remove = event.target.closest("[data-delete-id]");
+      if (remove) this.askDelete(remove);
     });
-    this.createDialog.querySelectorAll("[data-customer-dialog-close]").forEach((button) => {
-      button.addEventListener("click", () => this.closeCreateDialog());
-    });
-    this.createDialog.addEventListener("cancel", (event) => {
-      event.preventDefault();
-      this.closeCreateDialog();
-    });
-    this.createDialog.addEventListener("close", () =>
-      (this.dialogOpener.isConnected ? this.dialogOpener : this.createButton).focus());
-    this.createForm.addEventListener("submit", (event) => this.createCustomer(event));
-    this.querySelector("[data-customer-check-list]").addEventListener("click", () => {
-      this.closeCreateDialog();
+    this.deleteModal = this.querySelector("#delete-modal");
+    this.deleteConfirm = this.querySelector("[data-delete-confirm]");
+    this.querySelector("[data-delete-cancel]").addEventListener("click", () => this.deleteModal.close());
+    this.deleteConfirm.addEventListener("click", () => this.deleteCustomer());
+    this.deleteModal.addEventListener("modal-close", () => this.deleteOpener?.isConnected && this.deleteOpener.focus());
+    this.addEventListener("customer-saved", (event) => this.onSaved(event.detail));
+    this.addEventListener("customer-create-unclear", () =>
+      this.showStatus("Speicherstatus unklar. Bitte zuerst die Endkundenliste prüfen.", { resume: true }));
+    this.addEventListener("customer-check-list", () => {
       this.showStatus("Speicherstatus unklar. Bitte zuerst die Endkundenliste prüfen.", { resume: true });
       this.load();
     });
     this.retryListButton.addEventListener("click", () => this.load(this.createdCustomerId));
-    this.resumeButton.addEventListener("click", () => this.resumeCreateDialog());
+    this.resumeButton.addEventListener("click", () => this.dialog.resume());
 
     this.load();
   }
 
-  openCreateDialog() {
-    if (this.refreshPending) return;
-    this.editingId = null;
-    this.dialogOpener = this.createButton;
-    this.querySelector("#customer-create-title").textContent = "Neuer Endkunde";
-    this.createForm.reset();
-    this.unconfirmedActions.hidden = true;
-    this.hideStatus();
-    this.createDialog.showModal();
-    this.createForm.elements.lastName.focus();
-  }
-
-  // Edit reuses the create dialog; PUT is idempotent, so a failed save simply
-  // keeps the dialog open for another attempt (no "unclear status" flow).
   openEditDialog(button) {
-    if (this.refreshPending || this.createPending) return;
+    if (this.refreshPending) return;
     const kunde = this.kunden?.find((k) => String(k.id) === button.dataset.editId);
     if (!kunde) return;
-    this.editingId = kunde.id;
-    this.dialogOpener = button;
-    this.querySelector("#customer-create-title").textContent = "Endkunde bearbeiten";
-    this.createForm.reset();
-    this.unconfirmedActions.hidden = true;
     this.hideStatus();
-    const { elements } = this.createForm;
-    elements.lastName.value = kunde.lastName;
-    elements.firstName.value = kunde.firstName ?? "";
-    fillAddress(this.createForm, "customerAddress", kunde.address);
-    elements.email.value = kunde.email ?? "";
-    elements.phone.value = kunde.phone ?? "";
-    this.createDialog.showModal();
-    elements.lastName.focus();
+    this.dialog.openEdit(kunde, button);
   }
 
-  resumeCreateDialog() {
-    this.createDialog.showModal();
-    this.createForm.elements.lastName.focus();
+  onSaved({ customer, created, emailChanged }) {
+    if (!created) {
+      showToast(emailChanged
+        ? "Endkunde aktualisiert. Eine neue Bestätigungs-E-Mail wurde gesendet."
+        : "Endkunde aktualisiert.", "success");
+      this.load();
+      return;
+    }
+    showToast("Endkunde angelegt. Bestellung erst nach Bestätigung der E-Mail möglich.", "success");
+    this.createdCustomerId = customer.id;
+    this.refreshPending = true;
+    this.createButton.disabled = true;
+    this.load(customer.id);
   }
 
-  closeCreateDialog() {
-    if (this.createPending) return;
-    this.createDialog.close();
+  askDelete(button) {
+    const kunde = this.kunden?.find((k) => String(k.id) === button.dataset.deleteId);
+    if (!kunde) return;
+    this.deleteId = kunde.id;
+    this.deleteOpener = button;
+    this.querySelector("[data-delete-name]").textContent = `${kunde.firstName ? kunde.firstName + " " : ""}${kunde.lastName}`;
+    this.deleteModal.open();
+    this.querySelector("[data-delete-cancel]").focus();
   }
 
-  setCreatePending(pending) {
-    this.createPending = pending;
-    this.createForm.querySelectorAll("input, button").forEach((control) => {
-      control.disabled = pending;
-    });
+  async deleteCustomer() {
+    if (this.deleteConfirm.disabled) return;
+    this.deleteConfirm.disabled = true;
+    try {
+      await apiFetch(`/partner/customers/${this.deleteId}`, { method: "DELETE" });
+      this.deleteOpener = null;
+      this.deleteModal.close();
+      showToast("Endkunde gelöscht.", "success");
+      this.load();
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      this.deleteConfirm.disabled = false;
+    }
+  }
+
+  // One reminder per expired Endkunde (customer-double-opt-in spec).
+  async sendReminder(button) {
+    if (this.reminderPending) return;
+    this.reminderPending = true;
+    button.disabled = true;
+    try {
+      await apiFetch(`/partner/customers/${button.dataset.reminderId}/reminder`, { method: "POST" });
+      showToast("Reminder gesendet. Der neue Link ist 7 Tage gültig.", "success");
+      this.load();
+    } catch (error) {
+      button.disabled = false;
+      showToast(error.message, "error");
+    } finally {
+      this.reminderPending = false;
+    }
   }
 
   showStatus(message, { retry = false, resume = false } = {}) {
@@ -184,54 +210,6 @@ class PartnerCustomerListPage extends HTMLElement {
 
   hideStatus() {
     this.createStatus.hidden = true;
-  }
-
-  async createCustomer(event) {
-    event.preventDefault();
-    if (this.createPending || !this.createForm.reportValidity()) return;
-
-    const payload = {
-      lastName: this.createForm.elements.lastName.value,
-      firstName: this.createForm.elements.firstName.value || null,
-      address: readAddress(this.createForm, "customerAddress"),
-      email: this.createForm.elements.email.value || null,
-      phone: this.createForm.elements.phone.value || null,
-    };
-    this.setCreatePending(true);
-
-    if (this.editingId) {
-      try {
-        await apiFetch(`/partner/customers/${this.editingId}`, { method: "PUT", body: JSON.stringify(payload) });
-        this.setCreatePending(false);
-        this.closeCreateDialog();
-        showToast("Endkunde aktualisiert.", "success");
-        this.load();
-      } catch (error) {
-        this.setCreatePending(false);
-        showToast(error.message, "error");
-      }
-      return;
-    }
-
-    try {
-      const customer = await apiFetch("/partner/customers", {
-        method: "POST",
-        body: JSON.stringify(payload),
-      });
-      this.setCreatePending(false);
-      this.closeCreateDialog();
-      showToast("Endkunde angelegt.", "success");
-      this.createdCustomerId = customer.id;
-      this.refreshPending = true;
-      this.createButton.disabled = true;
-      this.load(customer.id);
-    } catch (error) {
-      this.setCreatePending(false);
-      this.unconfirmedActions.hidden = false;
-      this.showStatus("Speicherstatus unklar. Bitte zuerst die Endkundenliste prüfen.", { resume: true });
-      showToast(error.message, "error");
-      showToast("Speicherstatus unklar. Bitte zuerst die Endkundenliste prüfen.", "error");
-    }
   }
 
   async load(createdCustomerId = null) {
@@ -250,12 +228,15 @@ class PartnerCustomerListPage extends HTMLElement {
             name: `${k.firstName ? k.firstName + " " : ""}${k.lastName}`,
             nameCell: nameWithOriginHtml(`${k.firstName ? k.firstName + " " : ""}${k.lastName}`, k.origin),
             origin: k.origin,
-            addressLabel: formatAddress(k.address),
+            doiCell: doiBadgeHtml(k),
+            doiStatus: k.doiStatus ?? "",
+            doiRank: DOI_SORT_RANK[k.doiStatus] ?? null,
+            addressLabel: k.address ? formatAddress(k.address) : "–",
+            addressSort: k.address ? formatAddress(k.address) : "",
             lastOrderCell: `${dateText}${badge}`,
             lastOrderDate: k.lastOrderDate,
             aktivitaet: dormant ? "inaktiv" : "aktiv",
-            rowClass: dormant ? "data-table__row--dormant" : "",
-            actions: `<button type="button" data-edit-id="${k.id}">Bearbeiten</button>`,
+            actions: actionsHtml(k),
           };
         })
         // Oldest-first default: never-ordered (null) Endkunden first, then oldest

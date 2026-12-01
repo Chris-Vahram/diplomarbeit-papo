@@ -2,6 +2,7 @@ package at.papo.partnerportal.mail;
 
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.product.Product;
+import at.papo.partnerportal.support.TestCustomers;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 
 import java.util.List;
@@ -25,12 +26,11 @@ final class OrderEmailTestSupport {
                 () -> Partner.<Partner>find("partnerNumber", "PARTNER-DEMO").firstResult().id);
     }
 
-    // Creates an order for a new customer; email may be null. Returns the response's order id.
+    // Creates an order of partner-demo for a new confirmed customer; email may be null.
     static io.restassured.response.Response order(String token, String lastName, String email) {
-        String kunde = "{\"lastName\":\"" + lastName + "\",\"firstName\":\"Jürgen\","
-                + (email != null ? "\"email\":\"" + email + "\"," : "") + "\"address\":" + ADDRESS + "}";
+        long kundeId = TestCustomers.confirmed("PARTNER-DEMO", lastName, email);
         return given().auth().oauth2(token).contentType("application/json")
-                .body("{\"newKunde\":" + kunde + ",\"items\":[{\"productId\":" + productId() + ",\"quantity\":2}]}")
+                .body("{\"kundeId\":" + kundeId + ",\"items\":[{\"productId\":" + productId() + ",\"quantity\":2}]}")
                 .when().post("/api/partner/orders");
     }
 

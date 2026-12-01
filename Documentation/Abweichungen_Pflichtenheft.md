@@ -1,0 +1,126 @@
+# Abweichungen vom Pflichtenheft
+
+Dieses Dokument sammelt bewusste Abweichungen der Umsetzung vom Gesamtpflichtenheft der Firma
+(Version V1.2 vom 07.08.2026) und von der Test- und Änderungsliste vom 03.11.2026. Jede Abweichung hält fest,
+worauf sie sich bezieht, was genau abweicht und warum wir uns dafür entschieden haben.
+
+Die Originaldokumente liegen nicht im Repository (das Repository ist öffentlich). Firmenname, Personen und
+Provisionssätze werden hier deshalb nicht genannt.
+
+**Status-Werte:** *entschieden* (Team hat beschlossen) · *mit Firma abzustimmen* (Rückfrage über
+Prof. Hammer offen) · *von Firma bestätigt*.
+
+---
+
+## A-01 — DOI: Teil-Löschung nach Fristablauf, Reminder und endgültige Löschung
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §8.2 (DOI-Verfahren), §7.2 Schritt 4, Test T-03 |
+| **Datum** | 30.11.2026 |
+| **Status** | entschieden (Team); Reminder mit Firma abzustimmen |
+| **Change** | `add-customer-double-opt-in` (umgesetzt 30.11.2026) |
+
+**Vorgabe im Pflichtenheft**
+
+- DOI-Status: `DOI_OFFEN`, `DOI_BESTAETIGT`, `DOI_ABGELAUFEN`, `GELOESCHT`.
+- DOI-Frist: 14 Kalendertage ab Versand bzw. Erzeugung des Bestätigungslinks.
+- Bei Fristablauf sind die vom Partner eingegebenen, *nicht mehr erforderlichen* Kundendaten zu löschen;
+  die Löschung ist technisch zu protokollieren.
+- T-03: „DOI nicht innerhalb 14 Tagen → keine verbindliche Bestellung; Daten werden gelöscht.“
+- Ein Reminder nach Fristablauf ist nicht vorgesehen.
+
+**Umsetzung**
+
+```
+ Anlage ──▶ DOI_OFFEN ──(Link ≤ 14 Tage)──▶ DOI_BESTAETIGT
+               │
+               │ 14 Tage ohne Bestätigung
+               ▼
+          DOI_ABGELAUFEN   nur Name + E-Mail bleiben, alle übrigen Daten gelöscht
+               │  Partner sendet einmalig einen Reminder ──▶ Bestätigung ──▶ DOI_BESTAETIGT
+               │                                             (Partner erfasst Restdaten neu)
+               │ weitere 7 Tage ohne Bestätigung
+               ▼
+           GELOESCHT       alle personenbezogenen Daten gelöscht
+```
+
+**Was abweicht**
+
+1. **Reminder (Erweiterung):** Nach Fristablauf kann der Partner dem Kunden einen Reminder mit neuem
+   Bestätigungslink senden. Das Pflichtenheft kennt diesen Schritt nicht.
+2. **Teil-Löschung statt Voll-Löschung nach 14 Tagen:** Beim Übergang auf `DOI_ABGELAUFEN` bleiben Name und
+   E-Mail erhalten; alle übrigen Kundendaten werden gelöscht. Die vollständige Löschung (`GELOESCHT`) erfolgt
+   7 Tage später, also spätestens 21 Tage nach der Anlage.
+3. **Kürzere Frist für den Reminder-Link:** Der Reminder-Link gilt 7 Tage. Nach dem Wortlaut von §8.2 hätte
+   ein neu erzeugter Link wieder 14 Tage Frist.
+
+**Begründung**
+
+- Kunden übersehen die DOI-Mail oft (Spam-Ordner, Urlaub). Ohne Reminder müsste der Partner den Kunden komplett
+  neu anlegen und alle Daten erneut erfassen. Der Reminder vermeidet das und senkt die Zahl verlorener Neukunden.
+- Die Teil-Löschung erfüllt §8.2: Gelöscht werden die *nicht mehr erforderlichen* Daten. Für den Reminder sind
+  nur noch die E-Mail (Zustellung) und der Name (Ansprache in der Mail, Wiedererkennen in der Kundenliste des
+  Partners) erforderlich. Adresse, Telefon und weitere Angaben werden sofort gelöscht.
+- Diese Begründung gilt nur, weil es den Reminder gibt. Ohne Reminder wäre nach Fristablauf nichts mehr
+  erforderlich und alles sofort zu löschen.
+- Die Reminder-Frist von 7 Tagen ist strenger als 14 Tage und begrenzt, wie lange Name und E-Mail ohne
+  Bestätigung gespeichert bleiben.
+- Die Bestellsperre bleibt unverändert: Weder in `DOI_OFFEN` noch in `DOI_ABGELAUFEN` ist eine verbindliche
+  Bestellung möglich (§8.2, BR-07).
+- Beide Löschschritte werden technisch protokolliert. Das Ermächtigungsprotokoll (Partner-ID, Zeitpunkt,
+  Vorgangs-ID, Version des Checkbox-Textes) enthält keine Kundendaten und bleibt erhalten.
+
+**Auslegung von T-03:** „Daten werden gelöscht“ ist mit der Teil-Löschung nach 14 Tagen erfüllt; die
+vollständige Löschung folgt nach 21 Tagen.
+
+**Rückfrage an die Firma:** Ist ein einmaliger Reminder nach Fristablauf erwünscht, auch aus Datenschutzsicht?
+Falls nein, entfallen Reminder und Teil-Löschung: Nach 14 Tagen werden alle Daten gelöscht (`GELOESCHT`).
+
+**Restdaten nach Reminder-Bestätigung:** Der Partner erfasst die gelöschten Daten (Adresse, Telefon usw.)
+über den bestehenden Bearbeiten-Dialog erneut. Erst danach ist der Kunde wieder bestellbar. Eine öffentliche
+Eingabemaske für Endkunden ist damit nicht nötig; ein eigenes Endkundenkonto bleibt einer späteren Stufe
+vorbehalten.
+
+---
+
+## A-02 — Kunden-Mindestdaten nur teilweise umgesetzt
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §8.3 (Mindestdaten Neukunde) |
+| **Datum** | 30.11.2026 |
+| **Status** | entschieden (Team, Chris zugestimmt); vorläufig |
+| **Change** | `add-customer-double-opt-in` (umgesetzt 30.11.2026) |
+
+**Vorgabe im Pflichtenheft:** Pflichtfelder Anrede, Vorname, Nachname, E-Mail, Telefon, Rechnungsadresse,
+Land, Sprache, zugeordnete Partner-ID, DOI-Status und Frist, Anlagedatum; Lieferadresse bei Abweichung.
+
+**Was abweicht:** Mit dem DOI-Change wird nur die **E-Mail** zusätzlich zum Pflichtfeld (bei Neuanlage und
+beim Bearbeiten von Portal-Kunden). Anrede, Vorname und Telefon als Pflicht, Land, Sprache und eine
+abweichende Lieferadresse fehlen vorerst.
+
+**Begründung:** Für das DOI-Verfahren ist nur die E-Mail zwingend. Die übrigen Felder werden gesammelt mit dem
+Kundentyp Privat/Firma (Test- und Änderungsliste Punkt 16) in einem eigenen Change umgesetzt, damit der
+DOI-Change klein und prüfbar bleibt. Die Abweichung ist vorläufig.
+
+---
+
+## A-03 — Bestandskunden gelten als bestätigt
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §8.2, BR-06, BR-07 |
+| **Datum** | 30.11.2026 |
+| **Status** | entschieden (Team, Chris zugestimmt); vor echten Daten erneut prüfen |
+| **Change** | `add-customer-double-opt-in` (umgesetzt 30.11.2026) |
+
+**Vorgabe im Pflichtenheft:** Neukundenanlage erfordert Ermächtigung und DOI; ohne DOI keine verbindliche
+Bestellung. Zu Kunden, die vor Einführung des DOI angelegt wurden, sagt das Pflichtenheft nichts.
+
+**Was abweicht:** Kunden, die vor dem DOI-Change angelegt wurden, erhalten den Status `DOI_BESTAETIGT` mit der
+Kennzeichnung „Bestand vor DOI“, ohne dass sie ein DOI durchlaufen haben.
+
+**Begründung:** Im System liegen derzeit nur Demo-Daten. Ein nachträgliches DOI für Demo-Kunden würde die
+Demo sperren, ohne fachlichen Nutzen. Vor der Übernahme echter Kundendaten ist zu entscheiden, wie Bestandskunden
+behandelt werden (Punkt der Checkliste „Vor echten Daten“).

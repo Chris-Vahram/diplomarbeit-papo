@@ -51,6 +51,11 @@
 		rewrite / /landing.html
 		rewrite /impressum /impressum.html
 		rewrite /datenschutz /datenschutz.html
+		# DOI confirmation (add-customer-double-opt-in): token only in the URL fragment.
+		@bestaetigen path /bestaetigen /bestaetigen.html
+		header @bestaetigen X-Robots-Tag noindex
+		header @bestaetigen Referrer-Policy no-referrer
+		rewrite /bestaetigen /bestaetigen.html
 		try_files {path}
 		file_server
 	}

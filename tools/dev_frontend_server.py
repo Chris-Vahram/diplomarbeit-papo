@@ -3,7 +3,7 @@
 
 Same table as deploy/caddy/Caddyfile: `/` is the public landing page, the portal
 lives under `/portal/` (hash routing, `/portal` redirects), `/impressum` and
-`/datenschutz` are static pages, every /shop/<kennung> path gets shop.html, existing
+`/datenschutz` and `/bestaetigen` are static pages, every /shop/<kennung> path gets shop.html, existing
 files are served as-is and everything else answers 404 with 404.html.
 """
 
@@ -19,6 +19,7 @@ EXACT_PAGES = {
     "/": "/landing.html",
     "/impressum": "/impressum.html",
     "/datenschutz": "/datenschutz.html",
+    "/bestaetigen": "/bestaetigen.html",
 }
 
 
