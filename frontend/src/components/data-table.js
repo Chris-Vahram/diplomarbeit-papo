@@ -370,15 +370,13 @@ class DataTable extends HTMLElement {
           placeholder="Suchen…" value="${escapeHtml(this._searchQuery)}" />`
       : "";
     const sortSelectHtml = this._renderSortSelect();
+    const resetHtml = `<button type="button" class="button-ghost" data-table-reset>Filter zurücksetzen</button>`;
+    // The reset button sits in the filter row, so it wraps together with the filters.
     const filtersHtml = this._filterDefs.length || sortSelectHtml
-      ? `<div class="data-table__filters">${this._filterDefs.map((def) => this._renderFilterControl(def)).join("")}${sortSelectHtml}</div>`
+      ? `<div class="data-table__filters">${this._filterDefs.map((def) => this._renderFilterControl(def)).join("")}${sortSelectHtml}${resetHtml}</div>`
       : "";
-    const resetHtml =
-      searchHtml || filtersHtml
-        ? `<button type="button" class="button-ghost" data-table-reset>Filter zurücksetzen</button>`
-        : "";
     const toolbarHtml = searchHtml || filtersHtml
-      ? `<div class="data-table__toolbar">${searchHtml}${filtersHtml}${resetHtml}</div>`
+      ? `<div class="data-table__toolbar">${searchHtml}${filtersHtml || resetHtml}</div>`
       : "";
 
     const filtered = this._filteredRows();

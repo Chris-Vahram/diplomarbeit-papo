@@ -194,7 +194,6 @@ class PartnerCustomerListPage extends HTMLElement {
             lastOrderCell: `${dateText}${badge}`,
             lastOrderDate: k.lastOrderDate,
             aktivitaet: dormant ? "inaktiv" : "aktiv",
-            rowClass: dormant ? "data-table__row--dormant" : "",
             actions: actionsHtml(k),
           };
         })

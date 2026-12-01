@@ -1442,14 +1442,6 @@ data-table {
 
 /* Dormant Endkunde (add-dormant-kunde-visibility) - same neutral tint/text as
    .status-badge--inactive, so "inactive" reads consistently across the app. */
-.data-table__row--dormant {
-  background: var(--status-inactive-bg);
-}
-
-.data-table__row--dormant:hover {
-  background: var(--color-neutral-200);
-}
-
 .dormant-badge {
   display: inline-flex;
   align-items: center;
