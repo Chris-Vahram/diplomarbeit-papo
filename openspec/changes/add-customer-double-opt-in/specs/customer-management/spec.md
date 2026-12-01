@@ -92,3 +92,22 @@ A partner SHALL be able to edit the last name, first name, address, e-mail and p
 #### Scenario: Double submission
 - **WHEN** the partner clicks save repeatedly while the update is pending
 - **THEN** only one update request is sent
+
+## ADDED Requirements
+
+### Requirement: Partner can delete an end customer without orders
+The page "Meine Endkunden" SHALL offer a delete action for each own end customer that has no orders. Deleting SHALL require a confirmation naming the customer. The system SHALL delete the customer together with its confirmation links and queued customer mails, SHALL keep the authorization record and SHALL write a deletion log entry with step `MANUAL` containing only ids, the previous DOI status and the time. End customers with orders SHALL NOT be deletable, because orders and commission records keep their customer.
+
+#### Scenario: Partner deletes a customer without orders
+- **WHEN** a partner confirms the deletion of an own end customer without orders
+- **THEN** the customer, its confirmation links and its customer mails are deleted, a `MANUAL` deletion log entry is written and the customer disappears from the overview
+
+#### Scenario: Customer with orders
+- **WHEN** a partner requests the deletion of an own end customer that has orders
+- **THEN** the API answers 409 with a German message and nothing is deleted
+- **AND** the overview shows no delete action for that customer
+
+#### Scenario: Foreign customer, wrong role
+- **WHEN** a partner requests the deletion of another partner's customer
+- **THEN** the API answers 404 and nothing is deleted
+- **AND** a company user gets 403 and an unauthenticated request 401

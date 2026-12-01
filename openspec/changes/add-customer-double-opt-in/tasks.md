@@ -38,6 +38,11 @@
 - [x] 7.3 Bestell-Wizard: Schritt „Neuer Endkunde“ und Entwurfslogik aus `partner-order-new-page.js`/`lib/order-form.js` entfernen; „Neuen Kunden anlegen“ öffnet den Anlage-Dialog; unbestätigte Kunden mit Status sichtbar, nicht wählbar; Hinweis nach Anlage; Warenkorb bleibt erhalten. Firmen-Manuellbestellung ohne Neukunden-Modus.
 - [x] 7.4 Playwright-Prüfung Desktop 1280 px und Mobil 390 px: Anlage mit/ohne Checkboxen, Status in Liste und Wizard, Bestätigungsseite (Erfolg, ungültiger Link), Reminder.
 
+## 7a. Manuelles Löschen (Nachtrag 01.12.2026)
+
+- [x] 7a.1 `DELETE /api/partner/customers/{id}`: nur eigene Endkunden ohne Bestellungen (sonst 409), löscht Kunde, Tokens und Kundenmails, Ermächtigungsprotokoll bleibt, Löschprotokoll `MANUAL`. Tests `KundeDeleteTest` (Löschen, Bestellungen → 409, fremd 404, Firma 403, ohne Login 401).
+- [x] 7a.2 „Meine Endkunden“: Aktion „Löschen“ nur ohne Bestellungen, Bestätigungsdialog mit Namen; Playwright Desktop 1280 px und Mobil 390 px (Löschen, Abbrechen, keine Aktion bei Kunden mit Bestellungen).
+
 ## 8. Dokumentation und Abschluss
 
 - [x] 8.1 `CLAUDE.md` (Key decision Kunde-Pflichtfelder, Inline-Anlage entfällt), FSD, `docs/DATA_MODEL.md`, `Documentation/Abweichungen_Pflichtenheft.md` (Status/Change-Verweise) aktualisieren.

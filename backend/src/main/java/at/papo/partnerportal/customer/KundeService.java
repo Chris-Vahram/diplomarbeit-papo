@@ -2,6 +2,7 @@ package at.papo.partnerportal.customer;
 
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.doi.CustomerDoiService;
+import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.partner.Partner;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -92,6 +93,16 @@ public class KundeService {
         Kunde kunde = findOwnedOrThrow(partner, id);
         doiService.sendReminder(kunde);
         return KundeDto.from(kunde);
+    }
+
+    // Only end customers without orders: orders and commission records keep their customer.
+    @Transactional
+    public void delete(Partner partner, Long id) {
+        Kunde kunde = findOwnedOrThrow(partner, id);
+        if (Order.count("kunde", kunde) > 0) {
+            throw new ApiException(409, "Endkunden mit Bestellungen können nicht gelöscht werden.");
+        }
+        doiService.deleteManually(kunde);
     }
 
     private static String normalizedEmail(String email) {

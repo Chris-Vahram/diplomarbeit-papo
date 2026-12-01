@@ -23,14 +23,16 @@ function isDormant(lastOrderDate) {
   return daysSinceLastOrder(lastOrderDate) > DORMANT_THRESHOLD_DAYS;
 }
 
-// No edit for expired Endkunden; the one reminder only while it is still possible.
+// No edit for expired Endkunden; the one reminder only while it is still possible. Deleting
+// only without orders (the server checks it again).
 function actionsHtml(kunde) {
-  if (kunde.doiStatus === "ABGELAUFEN") {
-    return kunde.reminderPossibleUntil
-      ? `<button type="button" data-reminder-id="${kunde.id}">Reminder senden</button>`
-      : "";
-  }
-  return `<button type="button" data-edit-id="${kunde.id}">Bearbeiten</button>`;
+  const main = kunde.doiStatus === "ABGELAUFEN"
+    ? kunde.reminderPossibleUntil ? `<button type="button" data-reminder-id="${kunde.id}">Reminder senden</button>` : ""
+    : `<button type="button" data-edit-id="${kunde.id}">Bearbeiten</button>`;
+  const remove = kunde.lastOrderDate
+    ? ""
+    : `<button type="button" class="button-ghost row-actions__delete" data-delete-id="${kunde.id}">Löschen</button>`;
+  return `<div class="row-actions">${main}${remove}</div>`;
 }
 
 class PartnerCustomerListPage extends HTMLElement {
@@ -43,6 +45,13 @@ class PartnerCustomerListPage extends HTMLElement {
       </div>
       <data-table id="customer-table"></data-table>
       <customer-dialog id="customer-dialog"></customer-dialog>
+      <modal-dialog id="delete-modal" title="Endkunde löschen">
+        <p>Soll <strong data-delete-name></strong> endgültig gelöscht werden? Die Daten können nicht wiederhergestellt werden.</p>
+        <div class="entity-form__actions">
+          <button type="button" class="button-secondary" data-delete-cancel>Abbrechen</button>
+          <button type="button" class="button-danger" data-delete-confirm>Endgültig löschen</button>
+        </div>
+      </modal-dialog>
       <div class="customer-create-status" id="customer-create-status" role="status" hidden>
         <p id="customer-create-status-message"></p>
         <button type="button" data-customer-retry-list hidden>Liste erneut laden</button>
@@ -105,7 +114,14 @@ class PartnerCustomerListPage extends HTMLElement {
       if (edit) this.openEditDialog(edit);
       const reminder = event.target.closest("[data-reminder-id]");
       if (reminder) this.sendReminder(reminder);
+      const remove = event.target.closest("[data-delete-id]");
+      if (remove) this.askDelete(remove);
     });
+    this.deleteModal = this.querySelector("#delete-modal");
+    this.deleteConfirm = this.querySelector("[data-delete-confirm]");
+    this.querySelector("[data-delete-cancel]").addEventListener("click", () => this.deleteModal.close());
+    this.deleteConfirm.addEventListener("click", () => this.deleteCustomer());
+    this.deleteModal.addEventListener("modal-close", () => this.deleteOpener?.isConnected && this.deleteOpener.focus());
     this.addEventListener("customer-saved", (event) => this.onSaved(event.detail));
     this.addEventListener("customer-create-unclear", () =>
       this.showStatus("Speicherstatus unklar. Bitte zuerst die Endkundenliste prüfen.", { resume: true }));
@@ -140,6 +156,32 @@ class PartnerCustomerListPage extends HTMLElement {
     this.refreshPending = true;
     this.createButton.disabled = true;
     this.load(customer.id);
+  }
+
+  askDelete(button) {
+    const kunde = this.kunden?.find((k) => String(k.id) === button.dataset.deleteId);
+    if (!kunde) return;
+    this.deleteId = kunde.id;
+    this.deleteOpener = button;
+    this.querySelector("[data-delete-name]").textContent = `${kunde.firstName ? kunde.firstName + " " : ""}${kunde.lastName}`;
+    this.deleteModal.open();
+    this.querySelector("[data-delete-cancel]").focus();
+  }
+
+  async deleteCustomer() {
+    if (this.deleteConfirm.disabled) return;
+    this.deleteConfirm.disabled = true;
+    try {
+      await apiFetch(`/partner/customers/${this.deleteId}`, { method: "DELETE" });
+      this.deleteOpener = null;
+      this.deleteModal.close();
+      showToast("Endkunde gelöscht.", "success");
+      this.load();
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      this.deleteConfirm.disabled = false;
+    }
   }
 
   // One reminder per expired Endkunde (customer-double-opt-in spec).

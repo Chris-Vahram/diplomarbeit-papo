@@ -149,7 +149,7 @@ erDiagram
     CUSTOMER_DELETION_LOG {
         Long id PK
         Long kundeId "kein FK, keine Personendaten"
-        Step step "PARTIAL, FINAL"
+        Step step "PARTIAL, FINAL, MANUAL"
         Instant deletedAt
     }
 
@@ -321,7 +321,8 @@ E-Mail startet das DOI neu. Shop-Kunden haben keinen DOI-Status.
 ### CustomerDoiToken, CustomerAuthorization, CustomerDeletionLog, CustomerEmail
 Bestätigungslinks (nur Hash gespeichert, einmal verwendbar, neuer Link entwertet alte),
 Ermächtigungsprotokoll je Anlage (Partner, Login, Vorgangs-ID, Textversionen; keine
-Kundendaten), Löschprotokoll (nur IDs und Zeitpunkte) und die Outbox der DOI-Mails
+Kundendaten), Löschprotokoll (nur IDs und Zeitpunkte; `MANUAL` = vom Partner gelöscht, nur Endkunden
+ohne Bestellungen) und die Outbox der DOI-Mails
 (gleiche Sendelogik wie `OrderEmail`; der Link-Token wird nach dem Versand geleert).
 
 ### Order (Tabelle `orders`)

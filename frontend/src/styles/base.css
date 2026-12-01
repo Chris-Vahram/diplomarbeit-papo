@@ -2199,6 +2199,18 @@ table button:is([data-edit-id], [data-reminder-id]):hover,
   border-color: var(--color-neutral-400);
 }
 
+/* Quiet destructive row action; the confirmation dialog carries the danger colour. */
+table .row-actions__delete {
+  min-height: 2rem;
+  padding: var(--spacing-1) var(--spacing-2);
+  color: var(--color-error-800);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
+
+table .row-actions { flex-wrap: nowrap; }
+
 .list-header {
   display: flex;
   align-items: center;

@@ -5,6 +5,7 @@ import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.PUT;
@@ -54,6 +55,14 @@ public class KundeResource {
     @Path("/{id}")
     public KundeDto update(@PathParam("id") Long id, @Valid KundeRequest request) {
         return kundeService.update(currentPartner.resolve(), id, request);
+    }
+
+    // Manual deletion, only for customers without orders (customer-management spec).
+    @DELETE
+    @Path("/{id}")
+    @Consumes(MediaType.WILDCARD)
+    public void delete(@PathParam("id") Long id) {
+        kundeService.delete(currentPartner.resolve(), id);
     }
 
     // One reminder for an expired customer (customer-double-opt-in spec).

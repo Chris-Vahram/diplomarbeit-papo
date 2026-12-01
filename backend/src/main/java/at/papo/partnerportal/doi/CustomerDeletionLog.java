@@ -10,13 +10,14 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-// Deletion log of the DOI expiry (add-customer-double-opt-in D6): ids and timestamps only, no
-// names or addresses. PARTIAL = DOI_ABGELAUFEN (address/phone removed), FINAL = GELOESCHT.
+// Deletion log of end customers (add-customer-double-opt-in D6): ids and timestamps only, no
+// names or addresses. PARTIAL = DOI_ABGELAUFEN (address/phone removed), FINAL = GELOESCHT after
+// the DOI expiry, MANUAL = deleted by the partner. previousStatus is null for shop customers.
 @Entity
 @Table(name = "customer_deletion_log")
 public class CustomerDeletionLog extends PanacheEntity {
 
-    public enum Step { PARTIAL, FINAL }
+    public enum Step { PARTIAL, FINAL, MANUAL }
 
     @Column(nullable = false)
     public Long kundeId;
@@ -31,7 +32,7 @@ public class CustomerDeletionLog extends PanacheEntity {
     public Step step;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 16)
+    @Column(length = 16)
     public DoiStatus previousStatus;
 
     @Column(nullable = false)

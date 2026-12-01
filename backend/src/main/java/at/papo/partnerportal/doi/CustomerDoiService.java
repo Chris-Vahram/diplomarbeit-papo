@@ -186,6 +186,15 @@ public class CustomerDoiService {
         kunde.delete();
     }
 
+    // Manual deletion by the partner (customer-management spec); the caller has checked ownership
+    // and that the customer has no orders. The authorization record stays as proof.
+    public void deleteManually(Kunde kunde) {
+        log(kunde, CustomerDeletionLog.Step.MANUAL, kunde.doiStatus, clock.now());
+        CustomerDoiToken.delete("kunde", kunde);
+        customerEmailService.deleteFor(kunde);
+        kunde.delete();
+    }
+
     private void log(Kunde kunde, CustomerDeletionLog.Step step, DoiStatus previous, Instant now) {
         CustomerDeletionLog entry = new CustomerDeletionLog();
         entry.kundeId = kunde.id;
