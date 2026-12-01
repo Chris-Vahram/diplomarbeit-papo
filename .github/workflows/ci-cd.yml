@@ -94,6 +94,12 @@ jobs:
           RELEASE_SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
+          # Every check names its reason (::error::) instead of failing silently. Secrets stay
+          # masked by GitHub; only public data (host-key fingerprints) is printed.
+          fail() { echo "::error::$*"; exit 1; }
+          [ -n "$VM_HOST" ] || fail "Secret VM_HOST ist leer oder fehlt."
+          [ -n "$VM_SSH_KEY" ] || fail "Secret VM_SSH_KEY ist leer oder fehlt."
+          [ -n "$VM_HOST_FINGERPRINT" ] || fail "Variable VM_HOST_FINGERPRINT ist leer oder fehlt."
           SSH_DIR="$RUNNER_TEMP/papo-ssh"
           SSH_KEY="$SSH_DIR/deploy-key"
           KNOWN_HOSTS="$SSH_DIR/known_hosts"
@@ -102,13 +108,39 @@ jobs:
           install -m 700 -d "$SSH_DIR"
           printf '%s\n' "$VM_SSH_KEY" > "$SSH_KEY"
           chmod 600 "$SSH_KEY"
-          ssh-keyscan -t ed25519 "$VM_HOST" > "$KNOWN_HOSTS" 2>/dev/null
-          [ "$(wc -l < "$KNOWN_HOSTS")" -eq 1 ]
-          [ "$(ssh-keygen -lf "$KNOWN_HOSTS" -E sha256 | awk 'NR == 1 { print $2 }')" = "$VM_HOST_FINGERPRINT" ]
+          ssh-keygen -y -f "$SSH_KEY" > /dev/null 2>&1 \
+            || fail "VM_SSH_KEY ist kein lesbarer privater Schlüssel (Format/Passphrase prüfen)."
+          echo "Hole SSH-Hostschlüssel der VM ..."
+          if ! ssh-keyscan -T 15 -t ed25519 "$VM_HOST" > "$SSH_DIR/keyscan.out" 2> "$SSH_DIR/keyscan.err"; then
+            cat "$SSH_DIR/keyscan.err"
+            fail "ssh-keyscan fehlgeschlagen (VM nicht erreichbar, Port 22 gesperrt oder VM_HOST falsch)."
+          fi
+          # OpenSSH 10 (ubuntu-26.04 runners since Nov 2026) also prints "# host:22 SSH-2.0-..."
+          # comment lines on stdout; only key lines belong in known_hosts.
+          grep -v '^#' "$SSH_DIR/keyscan.out" > "$KNOWN_HOSTS" || true
+          KEY_LINES="$(wc -l < "$KNOWN_HOSTS")"
+          if [ "$KEY_LINES" -ne 1 ]; then
+            cat "$SSH_DIR/keyscan.err"
+            fail "ssh-keyscan lieferte $KEY_LINES ed25519-Schlüssel statt 1 (VM nicht erreichbar oder VM_HOST falsch)."
+          fi
+          SCANNED="$(ssh-keygen -lf "$KNOWN_HOSTS" -E sha256 | awk 'NR == 1 { print $2 }')"
+          echo "Hostschlüssel der VM: $SCANNED"
+          echo "Erwartet:             $VM_HOST_FINGERPRINT"
+          [ "$SCANNED" = "$VM_HOST_FINGERPRINT" ] \
+            || fail "Hostschlüssel der VM passt nicht zu VM_HOST_FINGERPRINT (VM neu aufgesetzt oder falscher Host?)."
           chmod 600 "$KNOWN_HOSTS"
-          SSH_OPTIONS=(-i "$SSH_KEY" -o BatchMode=yes -o IdentitiesOnly=yes -o UserKnownHostsFile="$KNOWN_HOSTS" -o StrictHostKeyChecking=yes)
-          git archive --format=tar "$RELEASE_SHA" -- frontend > "$ARCHIVE"
-          [ "$(wc -c < "$ARCHIVE")" -le 26214400 ]
-          ssh "${SSH_OPTIONS[@]}" "papo-deploy@$VM_HOST" "upload $RELEASE_SHA" < "$ARCHIVE"
-          ssh "${SSH_OPTIONS[@]}" "papo-deploy@$VM_HOST" "verify $RELEASE_SHA"
-          ssh "${SSH_OPTIONS[@]}" "papo-deploy@$VM_HOST" "activate $RELEASE_SHA"
+          SSH_OPTIONS=(-i "$SSH_KEY" -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=20 -o UserKnownHostsFile="$KNOWN_HOSTS" -o StrictHostKeyChecking=yes)
+          git archive --format=tar "$RELEASE_SHA" -- frontend > "$ARCHIVE" \
+            || fail "git archive für $RELEASE_SHA fehlgeschlagen."
+          ARCHIVE_SIZE="$(wc -c < "$ARCHIVE")"
+          [ "$ARCHIVE_SIZE" -le 26214400 ] || fail "Frontend-Archiv zu groß: $ARCHIVE_SIZE Bytes (max. 25 MiB)."
+          for STEP in upload verify activate; do
+            echo "VM: $STEP $RELEASE_SHA"
+            if [ "$STEP" = upload ]; then
+              ssh "${SSH_OPTIONS[@]}" "papo-deploy@$VM_HOST" "$STEP $RELEASE_SHA" < "$ARCHIVE" \
+                || fail "Schritt '$STEP' auf der VM fehlgeschlagen (Exit $?)."
+            else
+              ssh "${SSH_OPTIONS[@]}" "papo-deploy@$VM_HOST" "$STEP $RELEASE_SHA" \
+                || fail "Schritt '$STEP' auf der VM fehlgeschlagen (Exit $?)."
+            fi
+          done
