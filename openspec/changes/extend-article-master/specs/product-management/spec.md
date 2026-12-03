@@ -25,7 +25,7 @@ The system SHALL validate required article fields before saving and SHALL reject
 ## ADDED Requirements
 
 ### Requirement: Visible article number
-Each article SHALL have a visible article number (the BMD article number) stored as text. Surrounding whitespace SHALL be removed; leading zeros, letters and case SHALL be kept. The number SHALL be 1 to 30 characters from letters, digits, "-", "." and "/". Uniqueness SHALL be checked case-insensitively within the company; another company MAY use the same number. The technical id stays internal.
+Each article SHALL have a visible article number (the BMD article number) stored as text. Surrounding whitespace SHALL be removed; leading zeros, letters and case SHALL be kept. The number SHALL be 1 to 30 characters from letters, digits, "-", "." and "/". Uniqueness SHALL be checked case-insensitively and locale-independently within the company; another company MAY use the same number. The technical id stays internal.
 
 #### Scenario: Leading zeros kept
 - **WHEN** the company saves article number " 000123 "
@@ -63,12 +63,27 @@ Each article SHALL store PP (Provisionspunkte) and QP (Qualifikationspunkte) per
 - **THEN** the save is rejected with "Bitte eine Produktgruppe von A bis E wählen."
 
 #### Scenario: Partner does not see points
-- **WHEN** a partner loads its enabled articles
+- **WHEN** a partner loads its enabled articles or a visitor loads the public shop catalogue
 - **THEN** the response and the view contain no PP, QP or product group
 
 ### Requirement: Existing articles migrated to the extended master
-On migration, every existing article without an article number SHALL receive a generated number made of its technical id padded to six digits with leading zeros, PP 0, QP 0 and product group E. Generated numbers SHALL be replaced by real BMD numbers before real data is used.
+On migration, every existing article without an article number SHALL receive the placeholder number "PAPO-" followed by its full technical id, PP 0, QP 0 and product group E. The article list SHALL mark placeholder numbers as "vorläufig". Placeholder numbers SHALL be replaced by real BMD numbers before real data is used.
 
 #### Scenario: Demo article migrated
 - **WHEN** the application starts on a database with article id 42 without article number
-- **THEN** the article gets article number "000042", PP 0, QP 0 and product group E
+- **THEN** the article gets article number "PAPO-42", PP 0, QP 0 and product group E
+
+#### Scenario: Large id not truncated
+- **WHEN** an article with id 1000000 is migrated
+- **THEN** its number is "PAPO-1000000"
+
+### Requirement: Reserved prefix and concurrent saves
+The prefix "PAPO-" SHALL be reserved for generated placeholder numbers and rejected in manual entry and import. Saving article numbers SHALL be serialized per company so that concurrent saves cannot both take the same number.
+
+#### Scenario: Reserved prefix
+- **WHEN** the company saves article number "PAPO-7"
+- **THEN** the save is rejected with "Das Präfix PAPO- ist für vorläufige Nummern reserviert."
+
+#### Scenario: Concurrent saves with the same number
+- **WHEN** two company users save different articles with the number "1001" at the same time
+- **THEN** exactly one save succeeds and the other is rejected with "Diese Artikelnummer ist bereits vergeben."
