@@ -54,4 +54,9 @@ Alle Aufgaben sind **Pflicht**, außer sie sind mit *(optional)* markiert.
 
 - [x] 9.1 Platzhalter in Impressum, Datenschutz und Footer ausfüllen (Daten von Tobias/Chris) oder bewusst entscheiden, mit Platzhaltern live zu gehen; `check_public_placeholders.sh` ausführen und Ergebnis festhalten.
 - [ ] 9.2 *(optional)* Rechtstexte von Betreuer oder Schule gegenlesen lassen.
-- [ ] 9.3 Nach dem Deploy die Prüfliste aus design.md (Migration Plan, Schritt 2) auf der VM abarbeiten.
+- [x] 9.3 Nach dem Deploy die Prüfliste aus design.md (Migration Plan, Schritt 2) auf der VM abarbeiten.
+  Geprüft 04.12.2026 auf paportal.at (Stand `bd1687b`): `/` 200 (Landing), `/portal/` 200 mit
+  `X-Robots-Tag: noindex`, `/portal` 308 → `/portal/`, `/impressum` und `/datenschutz` 200,
+  `/gibt-es-nicht` 404, `/shop/elektro-huber-gmbh` 200 mit Shop-Einstieg (`shop-app.js`).
+  Browser: Landing → „Anmelden“ → Login `partner-demo` → Dashboard → Abmelden → zurück auf `/`;
+  geschützte Route danach leitet auf `#/login`.
