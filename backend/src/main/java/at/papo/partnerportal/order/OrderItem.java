@@ -34,8 +34,8 @@ public class OrderItem extends PanacheEntity {
     @Column(precision = 5, scale = 2)
     public BigDecimal taxRatePercentSnapshot;
 
-    // extend-article-master (order-management "Order storage"): AT values at ordering time. Null on
-    // items from before this change; those keep the legacy derivation of net from gross.
+    // extend-article-master (order-management "Order storage"): AT values at ordering time, kept as
+    // history (Pflichtenheft §5.2); totals stay derived from the gross snapshot. Null on older items.
     @Column(name = "unit_net_snapshot", precision = 12, scale = 4)
     public BigDecimal unitNetSnapshot;
 
@@ -60,6 +60,6 @@ public class OrderItem extends PanacheEntity {
     }
 
     public ArticleTax.Line taxLine() {
-        return new ArticleTax.Line(unitPriceSnapshot, quantity, taxRatePercentSnapshot, unitNetSnapshot);
+        return new ArticleTax.Line(unitPriceSnapshot, quantity, taxRatePercentSnapshot);
     }
 }

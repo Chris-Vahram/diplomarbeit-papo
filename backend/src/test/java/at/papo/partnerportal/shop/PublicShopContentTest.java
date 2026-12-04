@@ -169,7 +169,7 @@ class PublicShopContentTest {
                         is("/api/shop/" + kennung + "/images/" + imageId))
                 .body("find { it.name == '" + WITH_ASSET + "' }.imageUrl", is("/assets/products/elektro.svg"))
                 .body("[0].keySet()", containsInAnyOrder("id", "name", "description", "categoryId", "category",
-                        "imageUrl", "grossPrice", "taxRatePercent", "netPrice"));
+                        "imageUrl", "grossPrice", "taxRatePercent"));
 
         visitor().when().get("/api/shop/" + kennung + "/articles/" + productId(WITH_ASSET))
                 .then().statusCode(200).body("category", is("Elektro"));

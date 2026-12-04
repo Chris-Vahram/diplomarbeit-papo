@@ -84,23 +84,28 @@ class ArticleTaxTest {
     @Test
     void grossDerivedFromNetAtTwentyPercent() {
         assertEquals(d("12.00"), ArticleTax.grossFromNet(d("10.00"), d("20")));
-        ArticleTax.Totals totals = ArticleTax.totals(List.of(new ArticleTax.Line(d("12.00"), 1, d("20"), d("10.0000"))));
-        assertEquals(d("10.00"), totals.net());
-        assertEquals(d("2.00"), totals.tax());
     }
 
     @Test
-    void multiQuantityLineUsesNetSnapshot() {
-        ArticleTax.Totals totals = ArticleTax.totals(List.of(new ArticleTax.Line(d("12.99"), 3, d("20"), d("10.8250"))));
+    void multiQuantityLineIsDerivedFromGross() {
+        BigDecimal unitGross = ArticleTax.grossFromNet(d("10.8250"), d("20"));
+        ArticleTax.Totals totals = ArticleTax.totals(List.of(new ArticleTax.Line(unitGross, 3, d("20"))));
         assertEquals(d("38.97"), totals.gross());
         assertEquals(d("32.48"), totals.net());
         assertEquals(d("6.49"), totals.tax());
     }
 
     @Test
-    void legacyLineKeepsDerivationFromGross() {
-        ArticleTax.Totals totals = ArticleTax.totals(List.of(new ArticleTax.Line(d("12.99"), 3, d("20"))));
-        assertEquals(d("32.48"), totals.net());
+    void subCentNetPricesNeverGiveNegativeTax() {
+        // Codex review: 100 x 1.0049 at 0 % and 100 x 0.0149 at 10 %.
+        ArticleTax.Totals zero = ArticleTax.totals(List.of(
+                new ArticleTax.Line(ArticleTax.grossFromNet(d("1.0049"), d("0")), 100, d("0"))));
+        assertEquals(d("100.00"), zero.gross());
+        assertEquals(d("0.00"), zero.tax());
+        ArticleTax.Totals ten = ArticleTax.totals(List.of(
+                new ArticleTax.Line(ArticleTax.grossFromNet(d("0.0149"), d("10")), 100, d("10"))));
+        assertTrue(ten.tax().signum() >= 0);
+        assertEquals(ten.gross(), ten.net().add(ten.tax()));
     }
 
     @Test

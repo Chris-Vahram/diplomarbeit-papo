@@ -147,4 +147,36 @@ class ArticleMasterResourceTest {
         create(token, article("STM-FB3", ",\"specialistAreaId\":" + area)).statusCode(400)
                 .body("message", is("Fachbereich ist deaktiviert."));
     }
+
+    @Test
+    void migratedArticleKeepsItsPlaceholderWhenEdited() {
+        long id = io.quarkus.narayana.jta.QuarkusTransaction.requiringNew().call(() -> {
+            Product product = new Product();
+            product.company = at.papo.partnerportal.support.TestCompanies.one();
+            product.name = "Migriert";
+            product.setNetPriceAt(new java.math.BigDecimal("10"), new java.math.BigDecimal("20"));
+            product.productGroup = ProductGroup.E;
+            product.persist();
+            product.setArticleNumber(ArticleNumbers.placeholder(product.id));
+            return product.id;
+        });
+        String placeholder = "PAPO-" + id;
+        given().auth().oauth2(demo()).contentType("application/json")
+                .body("{\"articleNumber\":\"" + placeholder + "\",\"name\":\"Migriert\",\"netPrice\":10,"
+                        + "\"productGroup\":\"E\",\"available\":false}")
+                .when().put("/api/company/products/" + id).then().statusCode(200)
+                .body("articleNumber", is(placeholder)).body("available", is(false));
+        given().auth().oauth2(demo()).contentType("application/json")
+                .body("{\"articleNumber\":\"PAPO-1" + id + "\",\"name\":\"Migriert\",\"netPrice\":10,\"productGroup\":\"E\"}")
+                .when().put("/api/company/products/" + id).then().statusCode(400)
+                .body("message", is("Das Präfix PAPO- ist für vorläufige Nummern reserviert."));
+    }
+
+    @Test
+    void oversizedValuesAreRejectedWithAMessage() {
+        create(demo(), "{\"articleNumber\":\"STM-BIG\",\"name\":\"Zu teuer\",\"netPrice\":90000000,\"productGroup\":\"A\"}")
+                .statusCode(400).body("message", is("Wert ist zu groß (höchstens 99.999.999,99)."));
+        create(demo(), article("STM-BIGPP", ",\"pp\":100000000")).statusCode(400)
+                .body("message", is("Wert ist zu groß (höchstens 99.999.999,99)."));
+    }
 }

@@ -5,8 +5,9 @@ import java.math.RoundingMode;
 import java.util.List;
 
 // USt rules of the article-tax spec (extend-article-master D1/D2): the net price with four decimals
-// is the master value, gross is derived per piece. Legacy order lines without a net snapshot keep
-// the old derivation of net from gross. AT and DE rates are fixed sets (no TaxRate entity).
+// is the article's master value and the gross price per piece is derived from it. Totals are always
+// derived from gross (net = gross / (1 + rate), rounded once), so USt is never negative and old and
+// new order lines add up the same way. AT and DE rates are fixed sets (no TaxRate entity).
 public final class ArticleTax {
 
     public static final BigDecimal DEFAULT_RATE = BigDecimal.valueOf(20);
@@ -20,6 +21,15 @@ public final class ArticleTax {
     public static final String INVALID_RATE_MESSAGE = "Bitte einen gültigen Steuersatz wählen.";
 
     public static final int NET_SCALE = 4;
+
+    // Column limits (net numeric(12,4), gross/PP/QP numeric(10,2)); checked before saving so an
+    // oversized value is a German validation error instead of a failed flush.
+    public static final BigDecimal MAX_AMOUNT = new BigDecimal("99999999.99");
+    public static final String TOO_LARGE_MESSAGE = "Wert ist zu groß (höchstens 99.999.999,99).";
+
+    public static boolean fits(BigDecimal net, BigDecimal rate) {
+        return net.compareTo(MAX_AMOUNT) <= 0 && grossFromNet(net, rate).compareTo(MAX_AMOUNT) <= 0;
+    }
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
     // Intermediate scale for unrounded line values; far below a cent, rounded once per total.
@@ -65,15 +75,11 @@ public final class ArticleTax {
         return gross.multiply(HUNDRED).divide(HUNDRED.add(rate), EXACT_SCALE, RoundingMode.HALF_UP);
     }
 
-    // unitNet is null for legacy order lines from before net snapshots existed.
-    public record Line(BigDecimal unitGross, int quantity, BigDecimal rate, BigDecimal unitNet) {
-        public Line(BigDecimal unitGross, int quantity, BigDecimal rate) {
-            this(unitGross, quantity, rate, null);
-        }
+    public record Line(BigDecimal unitGross, int quantity, BigDecimal rate) {
     }
 
-    // Gross is exact (cents x quantity); net is the sum of net x quantity (legacy lines: derived
-    // from gross), rounded once; tax is the difference, so net + tax always equals gross.
+    // Gross is exact (cents x quantity); net is summed from unrounded line values and rounded
+    // once; tax is the difference, so net + tax always equals gross (design.md D3).
     public record Totals(BigDecimal gross, BigDecimal net, BigDecimal tax) {
     }
 
@@ -83,8 +89,7 @@ public final class ArticleTax {
         for (Line line : lines) {
             BigDecimal lineGross = line.unitGross().multiply(BigDecimal.valueOf(line.quantity()));
             gross = gross.add(lineGross);
-            exactNet = exactNet.add(line.unitNet() == null ? exactNet(lineGross, line.rate())
-                    : line.unitNet().multiply(BigDecimal.valueOf(line.quantity())));
+            exactNet = exactNet.add(exactNet(lineGross, line.rate()));
         }
         BigDecimal net = exactNet.setScale(2, RoundingMode.HALF_UP);
         return new Totals(gross, net, gross.subtract(net));

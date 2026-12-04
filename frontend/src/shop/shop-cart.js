@@ -2,7 +2,7 @@
 // localStorage, nothing personal, so it stays technically necessary storage. Prices are never
 // stored: totals are always computed from the current public catalogue, and the server re-reads
 // everything on order. Storage may be blocked (private mode); the cart then lives in memory.
-import { netCentsHalfUp, netTenThousandths, toCents } from "../lib/money.js";
+import { netCentsHalfUp, toCents } from "../lib/money.js";
 
 export const MAX_QUANTITY = 10000; // same bound as the server (OrderItemRequest.MAX_QUANTITY)
 export const MAX_LINES = 50; // ShopOrderService.MAX_LINES
@@ -83,7 +83,7 @@ export function cartCount(kennung) {
 // Joins the stored lines with the public catalogue. A line whose article left the catalogue
 // (disabled, unavailable) stays visible as unavailable and is excluded from the totals.
 // Totals mirror the backend (ArticleTax.totals): gross exact in cents, contained USt per rate
-// as gross minus the half-up rounded net (stored net x quantity) of that rate.
+// as gross minus the half-up rounded net of that rate.
 export function summarize(kennung, articles) {
   const byId = new Map((articles ?? []).map((article) => [article.id, article]));
   const lines = readCart(kennung).map((entry) => {
@@ -96,8 +96,7 @@ export function summarize(kennung, articles) {
   for (const line of available) {
     const rate = Number(line.article.taxRatePercent);
     const group = byRate.get(rate) ?? [];
-    group.push({ grossCents: line.lineCents, ratePercent: rate,
-      netTenThousandths: netTenThousandths(line.article.netPrice, line.quantity) });
+    group.push({ grossCents: line.lineCents, ratePercent: rate });
     byRate.set(rate, group);
   }
   const taxes = [...byRate.entries()]

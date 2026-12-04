@@ -173,6 +173,19 @@ class ProductImportResourceTest {
     }
 
     @Test
+    void oversizedRowIsRejectedAndSiblingImported() {
+        String csv = "Nr;Artikel;Preis;Gruppe;PP\n"
+                + "IMP-OK;Import normal;5;A;1\n"
+                + "IMP-BIG;Import zu teuer;90000000;A;\n"
+                + "IMP-BIGPP;Import zu viele Punkte;5;A;100000000\n";
+        commit(companyToken(), csv, "{\"articleNumber\":\"Nr\",\"name\":\"Artikel\",\"price\":\"Preis\","
+                + "\"productGroup\":\"Gruppe\",\"pp\":\"PP\"}", "NET").statusCode(200)
+                .body("acceptedCount", is(1))
+                .body("rows[1].errors[0]", is("Preis: Wert ist zu groß (höchstens 99.999.999,99)."))
+                .body("rows[2].errors[0]", is("PP: Wert ist zu groß (höchstens 99.999.999,99)."));
+    }
+
+    @Test
     void concurrentImportsWithOverlappingNumberCreateItOnce() throws Exception {
         String token = companyToken();
         CountDownLatch start = new CountDownLatch(1);
@@ -262,9 +275,10 @@ class ProductImportResourceTest {
     @Test
     void failedPersistRollsBackEarlierAcceptedProducts() {
         String token = companyToken();
+        // A name longer than its column passes validation but fails on persist.
         String csv = "Nr;Artikel;Preis;Gruppe\n"
                 + "IMP-R1;Import Rollback zuerst;1,00;A\n"
-                + "IMP-R2;Import Rollback fehlerhaft;99999999999,99;A\n";
+                + "IMP-R2;" + "x".repeat(300) + ";1,00;A\n";
 
         commit(token, csv, MAPPING, "NET").statusCode(500);
 

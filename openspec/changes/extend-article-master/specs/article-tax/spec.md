@@ -16,7 +16,7 @@ Each article SHALL store its unit price as a net amount (excluding USt, up to fo
 - **THEN** the article's AT gross price is 12.00
 
 ### Requirement: Net and tax derivation
-The system SHALL derive the gross unit price as `net * (1 + rate/100)` with commercial rounding (HALF_UP) to two decimals. Totals of a set of lines SHALL be: gross = sum of gross unit price × quantity; net = sum of net unit price × quantity, rounded once to two decimals; USt = gross − net. USt per rate SHALL use the same rule per rate group.
+The system SHALL derive the gross unit price as `net * (1 + rate/100)` with commercial rounding (HALF_UP) to two decimals. Totals of a set of lines SHALL be: gross = sum of gross unit price × quantity; net = sum of `line gross / (1 + rate/100)`, unrounded, rounded once to two decimals; USt = gross − net. USt is therefore never negative and is 0 at rate 0. USt per rate SHALL use the same rule per rate group.
 
 #### Scenario: Net derivation at 20 percent
 - **WHEN** an article has net price 10.00 and tax rate 20
@@ -37,6 +37,10 @@ An article MAY have a price zone DE with a net price (up to four decimal places)
 
 ### Requirement: Same totals in every view
 The portal order form, the shop cart, the stored order, order details, the printed receipt and the commission basis SHALL all use the totals rule of this capability, so they show identical figures for the same lines.
+
+#### Scenario: Sub-cent net price at rate 0
+- **WHEN** 100 pieces of an article with net price 1.0049 and tax rate 0 are ordered
+- **THEN** gross and net are 100.00 and USt is 0.00
 
 #### Scenario: Multi-quantity line
 - **WHEN** 3 pieces of an article with net price 10.8250 and tax rate 20 are in the cart and then ordered

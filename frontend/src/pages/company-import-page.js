@@ -150,7 +150,7 @@ class CompanyImportPage extends HTMLElement {
           <tr>
             <td>${row.rowNumber}</td>
             <td>${row.accepted ? "Übernommen" : "Abgelehnt"}</td>
-            <td>${row.errors.length ? row.errors.join(", ") : "–"}</td>
+            <td>${row.errors.length ? escapeHtml(row.errors.join(", ")) : "–"}</td>
           </tr>
         `
       )

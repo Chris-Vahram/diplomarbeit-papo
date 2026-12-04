@@ -122,6 +122,8 @@ public class ProductImportDefinition implements ImportDefinition {
         }
         validatePoints(mappedValues.get("pp"), "PP", errors);
         validatePoints(mappedValues.get("qp"), "QP", errors);
+        validateSize(mappedValues.get("price"), rateOrNull(taxRate, true), "Preis", errors);
+        validateSize(priceDe, isBlank(taxRateDe) ? null : taxRateDe(taxRateDe), "Preis DE", errors);
         if (productGroup(mappedValues.get("productGroup")) == null) {
             errors.add("Bitte eine Produktgruppe von A bis E wählen.");
         }
@@ -257,13 +259,31 @@ public class ProductImportDefinition implements ImportDefinition {
         }
     }
 
+    // Net price (after a gross conversion) and the derived gross must fit their columns.
+    private static void validateSize(String value, BigDecimal rate, String label, List<String> errors) {
+        if (isBlank(value) || rate == null) {
+            return;
+        }
+        try {
+            BigDecimal net = parseDecimal(value);
+            if (net.signum() >= 0 && !ArticleTax.fits(net, rate)) {
+                errors.add(label + ": " + ArticleTax.TOO_LARGE_MESSAGE);
+            }
+        } catch (NumberFormatException e) {
+            // reported by validatePrice
+        }
+    }
+
     private static void validatePoints(String value, String label, List<String> errors) {
         if (isBlank(value)) {
             return;
         }
         try {
-            if (parseDecimal(value).signum() < 0) {
+            BigDecimal points = parseDecimal(value);
+            if (points.signum() < 0) {
                 errors.add("PP und QP dürfen nicht negativ sein.");
+            } else if (points.compareTo(ArticleTax.MAX_AMOUNT) > 0) {
+                errors.add(label + ": " + ArticleTax.TOO_LARGE_MESSAGE);
             }
         } catch (NumberFormatException e) {
             errors.add(label + " ist keine gültige Zahl.");

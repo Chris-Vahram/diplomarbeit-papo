@@ -16,15 +16,13 @@ public record PublicArticleDto(
         String category,
         String imageUrl,
         BigDecimal grossPrice,
-        int taxRatePercent,
-        // Stored AT net (four decimals) so the cart computes totals like the stored order (D2).
-        BigDecimal netPrice
+        int taxRatePercent
 ) {
     static PublicArticleDto from(Product product, String kennung) {
         return new PublicArticleDto(product.id, product.name, product.description,
                 product.articleCategory == null ? null : product.articleCategory.id,
                 product.articleCategory == null ? null : product.articleCategory.name,
-                imageUrl(product, kennung), product.price, product.taxRatePercent.intValue(), product.netPriceAt);
+                imageUrl(product, kennung), product.price, product.taxRatePercent.intValue());
     }
 
     // Editor preview of a not yet public shop: uploaded images through the authenticated
@@ -33,7 +31,7 @@ public record PublicArticleDto(
         PublicArticleDto dto = from(product, "");
         return product.image == null ? dto : new PublicArticleDto(dto.id(), dto.name(), dto.description(),
                 dto.categoryId(), dto.category(), "/product-images/" + product.image.id, dto.grossPrice(),
-                dto.taxRatePercent(), dto.netPrice());
+                dto.taxRatePercent());
     }
 
     static String imageUrl(Product product, String kennung) {

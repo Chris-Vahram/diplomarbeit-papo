@@ -21,7 +21,7 @@ Every order SHALL snapshot the article's price zone AT values. The DE zone is st
 - **THEN** the order item stores net 10.00, tax rate 20 and gross 12.00
 
 ### Requirement: Legacy order lines keep their arithmetic
-Order items created before net snapshots existed SHALL keep no net, PP, QP or product-group snapshot; their totals, details and receipts SHALL keep the previous derivation from the gross snapshot.
+Order items created before net snapshots existed SHALL keep no net, PP, QP or product-group snapshot. Order totals of old and new items SHALL be derived from the gross snapshot in the same way, so the stored totals do not change and an older version reads new orders correctly.
 
 #### Scenario: Legacy order line unchanged
 - **WHEN** an order from before this change has 3 pieces at gross 12.99 and 20 percent with stored net value 32.48

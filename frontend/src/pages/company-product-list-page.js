@@ -170,8 +170,8 @@ class CompanyProductListPage extends HTMLElement {
     if (!product) return;
     this.form.elements.id.value = product.id;
     const el = this.form.elements;
-    // Placeholder numbers (PAPO-…) must be replaced; the field starts empty so saving asks for the real one.
-    el.articleNumber.value = isPlaceholder(product.articleNumber) ? "" : product.articleNumber ?? "";
+    // A placeholder number (PAPO-…) may stay until the real BMD number is known.
+    el.articleNumber.value = product.articleNumber ?? "";
     el.name.value = product.name;
     el.netPrice.value = product.netPrice ?? "";
     el.taxRatePercent.value = String(Number(product.taxRatePercent));

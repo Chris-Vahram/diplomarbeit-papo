@@ -108,14 +108,22 @@ public class ProductService {
     }
 
     private void applyRequest(Product product, ProductRequest request, Category category) {
-        String number = ArticleNumbers.canonical(request.articleNumber());
+        // A migrated article may keep its own placeholder until the real BMD number is known.
+        boolean keepsPlaceholder = product.articleNumber != null && ArticleNumbers.isPlaceholder(product.articleNumber)
+                && request.articleNumber() != null
+                && ArticleNumbers.normalized(request.articleNumber()).equals(product.articleNumberNormalized);
+        String number = keepsPlaceholder ? product.articleNumber : ArticleNumbers.canonical(request.articleNumber());
         if (Product.count("company = ?1 and articleNumberNormalized = ?2 and id <> ?3", product.company,
                 ArticleNumbers.normalized(number), product.id == null ? -1L : product.id) > 0) {
             throw new ApiException(409, ArticleNumbers.DUPLICATE_MESSAGE);
         }
         product.setArticleNumber(number);
         product.name = request.name();
-        product.setNetPriceAt(request.netPrice(), taxRate(request.taxRatePercent(), product.taxRatePercent));
+        BigDecimal rate = taxRate(request.taxRatePercent(), product.taxRatePercent);
+        if (!ArticleTax.fits(request.netPrice(), rate)) {
+            throw new ApiException(400, ArticleTax.TOO_LARGE_MESSAGE);
+        }
+        product.setNetPriceAt(request.netPrice(), rate);
         applyGermanZone(product, request.netPriceDe(), request.taxRateDe());
         product.pp = points(request.pp());
         product.qp = points(request.qp());
@@ -140,6 +148,9 @@ public class ProductService {
         if (!ArticleTax.isAllowedDe(rate)) {
             throw new ApiException(400, ArticleTax.INVALID_RATE_MESSAGE);
         }
+        if (!ArticleTax.fits(net, rate)) {
+            throw new ApiException(400, ArticleTax.TOO_LARGE_MESSAGE);
+        }
         product.netPriceDe = ArticleTax.normalizedNet(net);
         product.taxRateDe = ArticleTax.normalized(rate);
     }
@@ -150,6 +161,9 @@ public class ProductService {
         }
         if (value.signum() < 0) {
             throw new ApiException(400, "PP und QP dürfen nicht negativ sein.");
+        }
+        if (value.compareTo(ArticleTax.MAX_AMOUNT) > 0) {
+            throw new ApiException(400, ArticleTax.TOO_LARGE_MESSAGE);
         }
         return value.setScale(2, java.math.RoundingMode.HALF_UP);
     }

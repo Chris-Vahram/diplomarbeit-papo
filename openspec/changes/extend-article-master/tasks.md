@@ -12,7 +12,7 @@
 ## 3. Orders, totals and views — essential
 
 - [x] 3.1 Order core (portal + shop): snapshot `unitNetSnapshot`, `ppSnapshot`, `qpSnapshot`, `productGroupSnapshot`; `Order.applyTotalsFromItems`, `OrderItemDto`, `ShopOrderConfirmationDto` and the order e-mail use D2. Tests: portal and shop order of 3 × net 10.8250 → 38.97 / 32.48 / 6.49 and commission 3.25; article with DE prices stores AT values; later article change leaves order and commission unchanged; legacy order (no net snapshot) keeps net 32.48 in details.
-- [x] 3.2 Frontend totals: `price.js` `cartTotals` and the shop cart use the article net in ten-thousandths (D2). Verify: browser check partner order form and shop cart with the 3 × 10.8250 article show 38.97 / 32.48 / 6.49, identical to the stored order and printed receipt.
+- [x] 3.2 Frontend totals: `price.js` `cartTotals` and the shop cart keep the gross-derived rule (D2, revised after Codex review; no code change). Verify: browser check partner order form and shop cart with the 3 × 10.8250 article show 38.97 / 32.48 / 6.49, identical to the stored order and printed receipt.
 
 ## 4. Migration, demo data and upgrade rehearsal — essential
 
@@ -39,7 +39,7 @@
 ## 7. Documentation and completion — essential
 
 - [x] 7.1 `CLAUDE.md` key decisions (net master with four decimals, article number, zone AT), data model doc, `Documentation/Abweichungen_Pflichtenheft.md` entry A-04 (zone always AT, DE optional, igL/reverse charge and the other §5.1 fields deferred), "Vor echten Daten" checklist step "PAPO-Nummern ersetzen" in `Specification/CONTINUATION_PROMPT.md`; remove `openspec/changes/add-unique-bmd-article-number/` as superseded.
-- [ ] 7.2 Full check: `./mvnw package`, `node --check` on changed JS, `openspec validate extend-article-master --strict`, `git diff --check`, partnerportal-quality review and Codex review of the diff; fix findings.
+- [x] 7.2 Full check: `./mvnw package`, `node --check` on changed JS, `openspec validate extend-article-master --strict`, `git diff --check`, partnerportal-quality review and Codex review of the diff; fix findings.
 
 ## Workflow follow-up
 
