@@ -1,9 +1,17 @@
 import { apiFetch } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { formatEuro } from "../lib/format.js";
-import { netOf, priceStackHtml } from "../lib/price.js";
+import { priceStackHtml } from "../lib/price.js";
+import { escapeHtml } from "../lib/html.js";
 
-// Allowed USt rates (article-tax spec); the backend validates the same set.
+// Allowed USt rates (article-tax spec); the backend validates the same sets.
+const TAX_RATES_DE = [
+  { value: "", label: "Kein Preis für Deutschland" },
+  { value: "19", label: "19 % (Normalsatz)" },
+  { value: "7", label: "7 % (ermäßigt)" },
+  { value: "0", label: "0 % (steuerfrei)" },
+];
+const PRODUCT_GROUPS = ["A", "B", "C", "D", "E"];
 const TAX_RATES = [
   { value: "20", label: "20 % (Normalsatz)" },
   { value: "13", label: "13 % (ermäßigt)" },
@@ -28,14 +36,31 @@ class CompanyProductListPage extends HTMLElement {
       <modal-dialog id="product-modal" title="Neuer Artikel">
         <form id="product-form" class="entity-form entity-form--grid">
           <input type="hidden" name="id" />
-          <form-field class="form-field--wide" label="Name" name="name" required></form-field>
-          <form-field label="Bruttopreis inkl. USt (€)" name="price" type="number" step="0.01" min="0" required></form-field>
-          <form-field label="Steuersatz" name="taxRatePercent">
+          <form-field label="Artikelnummer" name="articleNumber" required maxlength="30"></form-field>
+          <form-field label="Name" name="name" required></form-field>
+          <form-field label="Nettopreis AT (€)" name="netPrice" type="number" step="0.0001" min="0" required></form-field>
+          <form-field label="Steuersatz AT" name="taxRatePercent">
             <select name="taxRatePercent">
               ${TAX_RATES.map((r) => `<option value="${r.value}">${r.label}</option>`).join("")}
             </select>
           </form-field>
-          <output class="price-preview form-field--wide" name="netPreview" for="price taxRatePercent" aria-live="polite"></output>
+          <output class="price-preview form-field--wide" name="grossPreview" for="netPrice taxRatePercent" aria-live="polite"></output>
+          <form-field label="Nettopreis DE (€, optional)" name="netPriceDe" type="number" step="0.0001" min="0"></form-field>
+          <form-field label="Steuersatz DE" name="taxRateDe">
+            <select name="taxRateDe">
+              ${TAX_RATES_DE.map((r) => `<option value="${r.value}">${r.label}</option>`).join("")}
+            </select>
+          </form-field>
+          <form-field label="PP (Provisionspunkte)" name="pp" type="number" step="0.01" min="0"></form-field>
+          <form-field label="QP (Qualifikationspunkte)" name="qp" type="number" step="0.01" min="0"></form-field>
+          <form-field label="Produktgruppe" name="productGroup">
+            <select name="productGroup">
+              ${PRODUCT_GROUPS.map((g) => `<option value="${g}">${g}${g === "E" ? " (ohne PP/QP)" : ""}</option>`).join("")}
+            </select>
+          </form-field>
+          <form-field label="Fachbereich" name="specialistAreaId">
+            <select name="specialistAreaId"><option value="">Kein Fachbereich</option></select>
+          </form-field>
           <form-field class="form-field--wide" label="Beschreibung" name="description">
             <textarea name="description"></textarea>
           </form-field>
@@ -57,16 +82,18 @@ class CompanyProductListPage extends HTMLElement {
     this.table = this.querySelector("#product-table");
     this.table.columns = [
       { key: "imageUrl", label: "Bild", image: true, mobile: "hide" },
+      { key: "numberLabel", label: "Artikelnr.", mobile: "meta", html: true },
       { key: "name", label: "Name", mobile: "title" },
       { key: "priceLabel", label: "Preis inkl. USt", mobile: "amount", html: true },
       { key: "taxLabel", label: "USt" },
       { key: "category", label: "Artikelkategorie", mobile: "meta" },
+      { key: "area", label: "Fachbereich" },
       { key: "availableLabel", label: "Verfügbar", mobile: "status" },
       { key: "actions", label: "", html: true },
     ];
     this.table.emptyMessage = "Noch keine Artikel angelegt.";
     this.table.retry = () => this.load();
-    this.table.searchKeys = ["name"];
+    this.table.searchKeys = ["name", "articleNumber"];
     this.table.pageSize = 20;
 
     this.modal = this.querySelector("#product-modal");
@@ -79,17 +106,18 @@ class CompanyProductListPage extends HTMLElement {
       if (button) this.openEdit(button.dataset.editId);
     });
     this.form.addEventListener("submit", (event) => this.handleSubmit(event));
-    this.form.addEventListener("input", () => this.renderNetPreview());
-    this.form.addEventListener("change", () => this.renderNetPreview());
+    this.form.addEventListener("input", () => this.renderGrossPreview());
+    this.form.addEventListener("change", () => this.renderGrossPreview());
 
     this.load();
   }
 
   async load() {
     try {
-      [this.products, this.categories] = await Promise.all([
+      [this.products, this.categories, this.areas] = await Promise.all([
         apiFetch("/company/products"),
         apiFetch("/company/categories"),
+        apiFetch("/company/specialist-areas"),
       ]);
       const categories = [...new Set(this.products.map((p) => p.category).filter(Boolean))].sort();
       this.table.filters = [
@@ -105,12 +133,16 @@ class CompanyProductListPage extends HTMLElement {
         },
       ];
       this.renderCategoryOptions();
+      this.renderAreaOptions();
       const rows = this.products.map((p) => ({
         imageUrl: p.imageUrl ?? "",
+        articleNumber: p.articleNumber ?? "",
+        numberLabel: numberLabel(p.articleNumber),
         name: p.name,
         priceLabel: priceStackHtml(p.price, p.netPrice),
         taxLabel: `${percentFormat.format(p.taxRatePercent)} %`,
         category: p.category ?? "–",
+        area: p.specialistAreaCode ?? "–",
         availableLabel: p.available ? "Ja" : "Nein",
         actions: `<button type="button" data-edit-id="${p.id}">Bearbeiten</button>`,
       }));
@@ -124,9 +156,11 @@ class CompanyProductListPage extends HTMLElement {
     this.form.reset();
     this.form.elements.id.value = "";
     this.renderCategoryOptions();
+    this.renderAreaOptions("");
     this.imageChooser.reset();
     this.form.elements.taxRatePercent.value = "20";
-    this.renderNetPreview();
+    this.form.elements.productGroup.value = "A";
+    this.renderGrossPreview();
     this.modal.setAttribute("title", "Neuer Artikel");
     this.modal.open();
   }
@@ -135,10 +169,19 @@ class CompanyProductListPage extends HTMLElement {
     const product = this.products.find((p) => String(p.id) === String(id));
     if (!product) return;
     this.form.elements.id.value = product.id;
-    this.form.elements.name.value = product.name;
-    this.form.elements.price.value = product.price;
-    this.form.elements.taxRatePercent.value = String(Number(product.taxRatePercent));
-    this.renderNetPreview();
+    const el = this.form.elements;
+    // Placeholder numbers (PAPO-…) must be replaced; the field starts empty so saving asks for the real one.
+    el.articleNumber.value = isPlaceholder(product.articleNumber) ? "" : product.articleNumber ?? "";
+    el.name.value = product.name;
+    el.netPrice.value = product.netPrice ?? "";
+    el.taxRatePercent.value = String(Number(product.taxRatePercent));
+    el.netPriceDe.value = product.netPriceDe ?? "";
+    el.taxRateDe.value = product.taxRateDe == null ? "" : String(Number(product.taxRateDe));
+    el.pp.value = product.pp ?? "";
+    el.qp.value = product.qp ?? "";
+    el.productGroup.value = product.productGroup ?? "A";
+    this.renderAreaOptions(product.specialistAreaId ?? "");
+    this.renderGrossPreview();
     this.form.elements.description.value = product.description ?? "";
     this.renderCategoryOptions(product.categoryId ?? "");
     this.imageChooser.value = product.imageUrl ?? "";
@@ -151,10 +194,18 @@ class CompanyProductListPage extends HTMLElement {
     event.preventDefault();
     const data = new FormData(this.form);
     const id = data.get("id");
+    const optionalNumber = (key) => (data.get(key) === "" || data.get(key) == null ? null : Number(data.get(key)));
     const payload = {
+      articleNumber: data.get("articleNumber"),
       name: data.get("name"),
-      price: Number(data.get("price")),
+      netPrice: Number(data.get("netPrice")),
       taxRatePercent: Number(data.get("taxRatePercent")),
+      netPriceDe: optionalNumber("netPriceDe"),
+      taxRateDe: optionalNumber("taxRateDe"),
+      pp: optionalNumber("pp"),
+      qp: optionalNumber("qp"),
+      productGroup: data.get("productGroup"),
+      specialistAreaId: optionalNumber("specialistAreaId"),
       description: data.get("description") || null,
       categoryId: data.get("categoryId") ? Number(data.get("categoryId")) : null,
       imageUrl: data.get("imageUrl") || null,
@@ -176,17 +227,33 @@ class CompanyProductListPage extends HTMLElement {
     }
   }
 
-  // Live net/USt split of the entered gross price - the company enters what the end customer pays.
-  renderNetPreview() {
-    const output = this.form.elements.netPreview;
-    const raw = this.form.elements.price.value;
-    const gross = Number(raw);
-    if (raw === "" || !Number.isFinite(gross) || gross < 0) {
-      output.textContent = "Netto und USt werden aus dem Bruttopreis berechnet.";
+  // Live gross of the entered net price (article-tax spec: net is the master value).
+  renderGrossPreview() {
+    const output = this.form.elements.grossPreview;
+    const raw = this.form.elements.netPrice.value;
+    const net = Number(raw);
+    if (raw === "" || !Number.isFinite(net) || net < 0) {
+      output.textContent = "Der Bruttopreis wird aus dem Nettopreis berechnet.";
       return;
     }
-    const net = netOf(gross, this.form.elements.taxRatePercent.value);
-    output.textContent = `Netto ${formatEuro(net)} · USt ${formatEuro(gross - net)}`;
+    const rate = Number(this.form.elements.taxRatePercent.value);
+    // Same rounding as ArticleTax.grossFromNet: per piece, half up to cents.
+    const grossCents = Math.round(Math.round(net * 10000) * (100 + rate) / 10000);
+    output.textContent = `Brutto ${formatEuro(grossCents / 100)} inkl. ${rate} % USt`;
+  }
+
+  renderAreaOptions(selectedId = this.form.elements.specialistAreaId.value) {
+    const select = this.form.elements.specialistAreaId;
+    select.innerHTML = `<option value="">Kein Fachbereich</option>`;
+    for (const area of this.areas ?? []) {
+      if (area.active || String(area.id) === String(selectedId)) {
+        const option = document.createElement("option");
+        option.value = area.id;
+        option.textContent = `${area.code} – ${area.name}${area.active ? "" : " (deaktiviert)"}`;
+        select.appendChild(option);
+      }
+    }
+    select.value = selectedId;
   }
 
   renderCategoryOptions(selectedId = this.form.elements.categoryId.value) {
@@ -202,6 +269,18 @@ class CompanyProductListPage extends HTMLElement {
     }
     select.value = selectedId;
   }
+}
+
+function isPlaceholder(number) {
+  return (number ?? "").toUpperCase().startsWith("PAPO-");
+}
+
+// Generated numbers from the migration are marked until a real BMD number is entered.
+function numberLabel(number) {
+  if (!number) return "–";
+  return isPlaceholder(number)
+    ? `${escapeHtml(number)} <span class="status-badge status-badge--reviewed">vorläufig</span>`
+    : escapeHtml(number);
 }
 
 customElements.define("company-product-list-page", CompanyProductListPage);

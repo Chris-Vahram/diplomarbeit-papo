@@ -21,6 +21,22 @@ class CompanyCategoryListPage extends HTMLElement {
           <div class="entity-form__actions"><button type="submit">Speichern</button></div>
         </form>
       </modal-dialog>
+      <div class="list-header list-header--section">
+        <h2>Fachbereiche</h2>
+        <div class="list-header__actions">
+          <button type="button" class="button-primary" id="new-area-btn">Neuer Fachbereich</button>
+        </div>
+      </div>
+      <data-table id="area-table"></data-table>
+      <modal-dialog id="area-modal" title="Neuer Fachbereich">
+        <form id="area-form" class="entity-form">
+          <input type="hidden" name="id" />
+          <form-field label="Kürzel (1–10 Buchstaben oder Ziffern)" name="code" required maxlength="10"></form-field>
+          <form-field label="Name" name="name" required></form-field>
+          <label class="checkbox-field"><input type="checkbox" name="active" checked /> Aktiv</label>
+          <div class="entity-form__actions"><button type="submit">Speichern</button></div>
+        </form>
+      </modal-dialog>
     `;
     this.table = this.querySelector("#category-table");
     this.table.columns = [
@@ -44,7 +60,79 @@ class CompanyCategoryListPage extends HTMLElement {
       if (button) this.openEdit(button.dataset.editId);
     });
     this.form.addEventListener("submit", (event) => this.handleSubmit(event));
+    this.setUpAreas();
     this.load();
+  }
+
+  // Fachbereiche (specialist-areas spec): same screen, separate catalog with code and name.
+  setUpAreas() {
+    this.areaTable = this.querySelector("#area-table");
+    this.areaTable.columns = [
+      { key: "code", label: "Kürzel", mobile: "meta" },
+      { key: "name", label: "Name", mobile: "title" },
+      { key: "activeLabel", label: "Status", mobile: "status" },
+      { key: "actions", label: "", html: true },
+    ];
+    this.areaTable.emptyMessage = "Noch keine Fachbereiche angelegt.";
+    this.areaTable.retry = () => this.loadAreas();
+    this.areaModal = this.querySelector("#area-modal");
+    this.areaForm = this.querySelector("#area-form");
+    this.querySelector("#new-area-btn").addEventListener("click", () => {
+      this.areaForm.reset();
+      this.areaForm.elements.id.value = "";
+      this.areaForm.elements.active.checked = true;
+      this.areaModal.setAttribute("title", "Neuer Fachbereich");
+      this.areaModal.open();
+    });
+    this.areaTable.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-edit-id]");
+      const area = button && this.areas.find((item) => String(item.id) === button.dataset.editId);
+      if (!area) return;
+      this.areaForm.elements.id.value = area.id;
+      this.areaForm.elements.code.value = area.code;
+      this.areaForm.elements.name.value = area.name;
+      this.areaForm.elements.active.checked = area.active;
+      this.areaModal.setAttribute("title", "Fachbereich bearbeiten");
+      this.areaModal.open();
+    });
+    this.areaForm.addEventListener("submit", (event) => this.saveArea(event));
+    this.loadAreas();
+  }
+
+  async loadAreas() {
+    try {
+      this.areas = await apiFetch("/company/specialist-areas");
+      this.areaTable.rows = this.areas.map((area) => ({
+        code: area.code,
+        name: area.name,
+        activeLabel: area.active ? "Aktiv" : "Deaktiviert",
+        actions: `<button type="button" data-edit-id="${area.id}">Bearbeiten</button>`,
+      }));
+    } catch (error) {
+      this.areas = [];
+      this.areaTable.error = error.message;
+    }
+  }
+
+  async saveArea(event) {
+    event.preventDefault();
+    const button = this.areaForm.querySelector("button[type='submit']");
+    button.disabled = true;
+    const el = this.areaForm.elements;
+    const id = el.id.value;
+    try {
+      await apiFetch(id ? `/company/specialist-areas/${id}` : "/company/specialist-areas", {
+        method: id ? "PUT" : "POST",
+        body: JSON.stringify({ code: el.code.value, name: el.name.value, active: el.active.checked }),
+      });
+      showToast(id ? "Fachbereich aktualisiert." : "Fachbereich angelegt.", "success");
+      this.areaModal.close();
+      await this.loadAreas();
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async load() {
