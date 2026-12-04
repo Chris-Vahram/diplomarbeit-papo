@@ -1,7 +1,7 @@
 # article-tax Specification
 
 ## Purpose
-TBD - created by archiving change add-article-tax-rate. Update Purpose after archive.
+Article prices and USt: net master price per price zone, derived gross price, allowed tax rates and the totals rule for orders, carts and receipts.
 
 ## Requirements
 
