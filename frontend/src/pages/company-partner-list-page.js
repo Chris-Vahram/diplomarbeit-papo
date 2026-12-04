@@ -28,7 +28,7 @@ class CompanyPartnerListPage extends HTMLElement {
         <button type="button" class="button-primary" id="new-partner-btn">Neuer Partner</button>
       </div>
       <data-table id="partner-table"></data-table>
-      <modal-dialog id="partner-modal" title="Neuer Partner">
+      <modal-dialog id="partner-modal" title="Neuer Partner" confirm-discard>
         <form id="partner-form" class="entity-form partner-form">
           <input type="hidden" name="id" />
           <ol class="form-steps"></ol>

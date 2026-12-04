@@ -11,6 +11,7 @@
 - [x] 2.2 Check in the browser: create a partner with `AT` + Steuernummer; empty value is rejected; company profile shows the same hint
 - [x] 2.3 Steuerart first with "Bitte auswählen" (no default), value label and placeholder follow the type, value disabled until chosen
 - [x] 2.4 Partner dialog as steps (`lib/form-steps.js`): Stammdaten, Anschrift, Steuer, Provision & Notiz, Übersicht; progress line through clickable circles with labels alternating above/below; values kept on every jump; Übersicht with missing fields and "Ändern" links, "Speichern" only when complete; edit opens on the Übersicht
+- [x] 2.5 Partner dialog asks "Eingaben verwerfen?" before closing via ×, backdrop or Escape once a field changed (`modal-dialog` attribute `confirm-discard`); no question without changes or after saving
 
 ## 3. Documentation (essential)
 

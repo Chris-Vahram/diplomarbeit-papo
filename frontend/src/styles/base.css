@@ -2067,6 +2067,37 @@ modal-dialog[hidden] { display: none; }
   box-shadow: none;
 }
 
+/* "Eingaben verwerfen?" (modal-dialog confirm-discard): small card above the open dialog. */
+.modal-dialog__confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: var(--spacing-4);
+  background: rgb(0 0 0 / 0.25);
+}
+
+.modal-dialog__confirm[hidden] { display: none; }
+
+.modal-dialog__confirm-card {
+  width: min(26rem, 100%);
+  padding: var(--spacing-6);
+  border-radius: var(--radius-xl);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-xl);
+}
+
+.modal-dialog__confirm-card h3 { margin: 0 0 var(--spacing-2); font-size: var(--font-size-lg); }
+.modal-dialog__confirm-card p { margin: 0 0 var(--spacing-5); color: var(--text-secondary); }
+
+.modal-dialog__confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-3);
+}
+
 /* The global .app-root h2 bottom margin pushed every dialog title above the close button. */
 .modal-dialog__header h2 { margin: 0; }
 
