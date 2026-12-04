@@ -10,7 +10,7 @@
 - [x] 2.1 Rename the option to "Steuernummer (Finanzamt)" and add the hint under "Steuerart" in `frontend/src/lib/tax-identifier-fields.js`
 - [x] 2.2 Check in the browser: create a partner with `AT` + Steuernummer; empty value is rejected; company profile shows the same hint
 - [x] 2.3 Steuerart first with "Bitte auswählen" (no default), value label and placeholder follow the type, value disabled until chosen
-- [x] 2.4 Partner dialog: tax fields in one full-width row, E-Mail/Telefon in one row, dialog 60rem, note 3 rows, "Aktiv" beside "Speichern"; no scrolling at 1280 × 800
+- [x] 2.4 Partner dialog in sections (Allgemein, Anschrift, Kontakt, Steuer, Provision, Intern) with titles on the left, 60rem wide, "Speichern" in a sticky footer; phones: titles above fields, address in two columns
 
 ## 3. Documentation (essential)
 

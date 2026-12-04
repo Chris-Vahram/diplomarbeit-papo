@@ -1886,8 +1886,42 @@ modal-dialog[hidden] { display: none; }
 
 /* Wider partner dialog: the whole form fits without scrolling to "Speichern". */
 #partner-modal .modal-dialog__panel { width: 60rem; }
-#partner-form .checkbox-field { grid-column: 1; align-self: center; }
-#partner-form .entity-form__actions { grid-column: 2; justify-self: end; }
+
+/* Partner dialog sections (company-partner-list-page.js formSection): title column on the
+   left, fields on the right, a thin rule between topics. "Speichern" sticks to the panel
+   bottom, so it stays reachable when the form is taller than the screen. */
+#partner-form { max-width: none; gap: 0; margin-top: 0; }
+
+.form-section {
+  display: grid;
+  grid-template-columns: 8rem 1fr;
+  gap: var(--spacing-5);
+  padding: var(--spacing-3) 0;
+  border-top: 0.0625rem solid var(--border-default);
+}
+
+.form-section:first-of-type { border-top: none; padding-top: 0; }
+
+.form-section__title {
+  margin: 0;
+  padding-top: 0.125rem;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+}
+
+.form-section__fields { margin-top: 0; }
+
+#partner-form .entity-form__actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 calc(-1 * var(--spacing-6)) calc(-1 * var(--spacing-4));
+  padding: var(--spacing-3) var(--spacing-6);
+  background: var(--bg-surface);
+  border-top: 0.0625rem solid var(--border-default);
+}
 
 #partner-modal .modal-dialog__body,
 #product-modal .modal-dialog__body,
@@ -4422,9 +4456,13 @@ legend {
     grid-template-columns: 1fr;
   }
 
-  #partner-form .checkbox-field,
-  #partner-form .entity-form__actions {
-    grid-column: 1 / -1;
+  .form-section {
+    grid-template-columns: 1fr;
+    gap: var(--spacing-2);
+  }
+
+  .address-fields.entity-form--grid {
+    grid-template-columns: 1fr 1fr;
   }
 
   .metric-row {

@@ -10,6 +10,13 @@ import { renderShopStatus, shopActionButton } from "../lib/shop-status.js";
 // Commission dropdown presets per FSD FR-19/partner-management spec: 5/10/15 or a custom value.
 const COMMISSION_PRESETS = ["5", "10", "15"];
 
+
+// Partner dialog section: title on the left, fields on the right (one group per topic).
+const formSection = (id, title, fields) => `
+  <div class="form-section" role="group" aria-labelledby="partner-section-${id}">
+    <h3 class="form-section__title" id="partner-section-${id}">${title}</h3>
+    <div class="entity-form--grid form-section__fields">${fields}</div>
+  </div>`;
 class CompanyPartnerListPage extends HTMLElement {
   connectedCallback() {
     this.classList.add("area--company");
@@ -20,33 +27,37 @@ class CompanyPartnerListPage extends HTMLElement {
       </div>
       <data-table id="partner-table"></data-table>
       <modal-dialog id="partner-modal" title="Neuer Partner">
-        <form id="partner-form" class="entity-form entity-form--grid">
+        <form id="partner-form" class="entity-form partner-form">
           <input type="hidden" name="id" />
-          <form-field label="Partnernummer" name="partnerNumber" required></form-field>
-          <p class="partner-form__hint" id="partner-number-hint" hidden>
-            Anmelden kann sich ein Partner nur über ein verknüpftes Login (Schaltfläche „Logins“). Eine Änderung der Partnernummer ändert daran nichts.
-          </p>
-          <form-field label="Name" name="name" required></form-field>
-          ${addressFieldsHtml("address")}
-          ${taxIdentifierFieldsHtml()}
-          <form-field label="E-Mail" name="email" type="email"></form-field>
-          <form-field label="Telefon" name="phone"></form-field>
-          <form-field class="form-field--wide" label="Interne Notiz – nur für das Unternehmen" name="internalNote">
-            <textarea name="internalNote" maxlength="4000" rows="3"></textarea>
-          </form-field>
-          <form-field label="Provision" name="commissionPercentPreset">
-            <select name="commissionPercentPreset">
-              <option value="5">5%</option>
-              <option value="10">10%</option>
-              <option value="15">15%</option>
-              <option value="custom">Individuell</option>
-            </select>
-          </form-field>
-          <form-field label="Individueller Wert (%)" name="commissionPercentCustom" type="number" step="0.01" min="0" max="100"></form-field>
-          <label class="checkbox-field">
-            <input type="checkbox" name="active" checked />
-            Aktiv
-          </label>
+          ${formSection("general", "Allgemein", `
+            <form-field label="Partnernummer" name="partnerNumber" required></form-field>
+            <form-field label="Name" name="name" required></form-field>
+            <p class="partner-form__hint" id="partner-number-hint" hidden>
+              Anmelden kann sich ein Partner nur über ein verknüpftes Login (Schaltfläche „Logins“). Eine Änderung der Partnernummer ändert daran nichts.
+            </p>
+            <label class="checkbox-field">
+              <input type="checkbox" name="active" checked />
+              Aktiv
+            </label>`)}
+          ${formSection("address", "Anschrift", addressFieldsHtml("address"))}
+          ${formSection("contact", "Kontakt", `
+            <form-field label="E-Mail" name="email" type="email"></form-field>
+            <form-field label="Telefon" name="phone"></form-field>`)}
+          ${formSection("tax", "Steuer", taxIdentifierFieldsHtml())}
+          ${formSection("commission", "Provision", `
+            <form-field label="Satz" name="commissionPercentPreset">
+              <select name="commissionPercentPreset">
+                <option value="5">5%</option>
+                <option value="10">10%</option>
+                <option value="15">15%</option>
+                <option value="custom">Individuell</option>
+              </select>
+            </form-field>
+            <form-field label="Individueller Wert (%)" name="commissionPercentCustom" type="number" step="0.01" min="0" max="100"></form-field>`)}
+          ${formSection("internal", "Intern", `
+            <form-field class="form-field--wide" label="Notiz – nur für das Unternehmen" name="internalNote">
+              <textarea name="internalNote" maxlength="4000" rows="3"></textarea>
+            </form-field>`)}
           <div class="entity-form__actions">
             <button type="submit">Speichern</button>
           </div>
