@@ -3,12 +3,12 @@
 - [x] 1.1 Extract the period text in `frontend/src/lib/dashboard-ui.js` into an exported function (preset name + dates, custom range dates, "Gesamter Zeitraum"); picker label unchanged
 - [x] 1.2 Card title "Top-Endkunden · <Zeitraum>" plus subline "Bestellwert aller Bestellungen" in `frontend/src/pages/partner-dashboard-page.js`
 - [x] 1.3 Card title "Bestellstatus · <Zeitraum>" in the same file
-- [ ] 1.4 Check the titles in the browser for preset, Von/Bis and "Gesamter Zeitraum", desktop and 375 px
+- [x] 1.4 Check the titles in the browser for preset, Von/Bis and "Gesamter Zeitraum", desktop and 375 px
 
 ## 2. Tax-identifier form (point 10, essential)
 
 - [x] 2.1 Rename the option to "Steuernummer (Finanzamt)" and add the hint under "Steuerart" in `frontend/src/lib/tax-identifier-fields.js`
-- [ ] 2.2 Check in the browser: create a partner with `AT` + Steuernummer; empty value is rejected; company profile shows the same hint
+- [x] 2.2 Check in the browser: create a partner with `AT` + Steuernummer; empty value is rejected; company profile shows the same hint
 
 ## 3. Documentation (essential)
 
