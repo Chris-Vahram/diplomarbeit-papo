@@ -5,6 +5,17 @@ import { showToast } from "../components/toast-notice.js";
 
 const eur = new Intl.NumberFormat("de-AT", { style: "currency", currency: "EUR" });
 const dateLabel = new Intl.DateTimeFormat("de-AT", { day: "2-digit", month: "2-digit", year: "numeric" });
+const dayMonthLabel = new Intl.DateTimeFormat("de-AT", { day: "2-digit", month: "2-digit" });
+
+// Period text for chart titles: "Dieser Monat (01.12.–04.12.2026)", "01.11.2026 – 15.11.2026"
+// or "Gesamter Zeitraum". The picker label shows only the preset name.
+export function periodText(page) {
+  if (!page.period) return "Gesamter Zeitraum";
+  const { from, to } = page.period;
+  if (!page.periodPreset) return `${dateLabel.format(from)} – ${dateLabel.format(to)}`;
+  const start = from.getFullYear() === to.getFullYear() ? dayMonthLabel.format(from) : dateLabel.format(from);
+  return `${PERIOD_PRESETS[page.periodPreset]} (${start}–${dateLabel.format(to)})`;
+}
 
 function formatCompactEur(value) {
   return value >= 1000 ? `${(value / 1000).toFixed(1).replace(".", ",")} T€` : eur.format(value);
@@ -127,12 +138,9 @@ function updatePeriodUi(page) {
   if (page.period) {
     page.periodFromInput.value = toLocalIsoDate(page.period.from);
     page.periodToInput.value = toLocalIsoDate(page.period.to);
-    page.querySelector("#period-label").textContent = page.periodPreset
-      ? PERIOD_PRESETS[page.periodPreset]
-      : `${dateLabel.format(page.period.from)} – ${dateLabel.format(page.period.to)}`;
   } else {
     page.periodFromInput.value = "";
     page.periodToInput.value = "";
-    page.querySelector("#period-label").textContent = "Gesamter Zeitraum";
   }
+  page.querySelector("#period-label").textContent = page.periodPreset ? PERIOD_PRESETS[page.periodPreset] : periodText(page);
 }

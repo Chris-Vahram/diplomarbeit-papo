@@ -10,9 +10,10 @@ export function taxIdentifierFieldsHtml(prefix = "taxIdentifier") {
       <form-field label="Steuerart" name="${prefix}Type" required>
         <select name="${prefix}Type">
           <option value="VAT_ID">Umsatzsteuer-ID (UID)</option>
-          <option value="NATIONAL_TAX_ID">Nationale Steuernummer</option>
+          <option value="NATIONAL_TAX_ID">Steuernummer (Finanzamt)</option>
         </select>
       </form-field>
+      <p class="partner-form__hint">Keine UID (z. B. Kleinunternehmer)? Steuernummer des Finanzamts wählen.</p>
       <form-field class="form-field--wide" label="Steueridentifikationswert" name="${prefix}Value" required>
         <input name="${prefix}Value" maxlength="64" autocomplete="off" />
       </form-field>

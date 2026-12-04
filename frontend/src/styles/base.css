@@ -525,6 +525,14 @@ body {
   margin: 0 0 var(--spacing-5) 0;
 }
 
+.chart-card__title--with-subtitle { margin-bottom: var(--spacing-1); }
+
+.chart-card__subtitle {
+  margin: 0 0 var(--spacing-5);
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+}
+
 .bar-chart {
   display: flex;
   flex-direction: column;
