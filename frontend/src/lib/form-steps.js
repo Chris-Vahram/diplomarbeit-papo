@@ -1,7 +1,7 @@
 // Step-by-step form inside one <form>. Every step is a <section class="form-step"> that stays in
 // the DOM, so values survive any jump; only the current step is shown. Above the steps: a
-// clickable progress line with one circle per step and a short summary per step. The last step
-// is the review: it lists all values, names missing required fields and enables submit only when
+// clickable progress line with one circle per step (green when complete, red when something is
+// missing). The last step is the review: it lists all values, names missing required fields and enables submit only when
 // every step is complete.
 //
 // Markup: <ol class="form-steps"></ol>
@@ -28,7 +28,7 @@ function valueOf(control) {
 
 const missingOf = (step) => controlsOf(step).filter((control) => !control.checkValidity());
 
-export function createFormSteps(form, { summaries = {} } = {}) {
+export function createFormSteps(form) {
   const steps = [...form.querySelectorAll(".form-step")];
   const inputSteps = steps.slice(0, -1);
   const last = steps.length - 1;
@@ -46,10 +46,7 @@ export function createFormSteps(form, { summaries = {} } = {}) {
       (step, i) => `
       <li><button type="button" class="form-steps__item" data-step-index="${i}">
         <span class="form-steps__marker" aria-hidden="true"></span>
-        <span class="form-steps__text">
-          <span class="form-steps__title">${escapeHtml(step.dataset.title)}</span>
-          <span class="form-steps__summary"></span>
-        </span>
+        <span class="form-steps__title">${escapeHtml(step.dataset.title)}</span>
       </button></li>`,
     )
     .join("");
@@ -72,8 +69,6 @@ export function createFormSteps(form, { summaries = {} } = {}) {
       item.querySelector(".form-steps__marker").textContent = state === "complete" ? "✓" : state === "incomplete" ? "!" : String(i + 1);
       if (i === current) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
-      const summary = isReview ? (allComplete ? "Bereit" : "Fehlt noch") : summaries[steps[i].dataset.step]?.(form) || "";
-      item.querySelector(".form-steps__summary").textContent = summary || (state === "incomplete" ? "Fehlt noch" : "–");
       item.setAttribute("aria-label", `Schritt ${i + 1}: ${steps[i].dataset.title}${state === "incomplete" ? ", unvollständig" : state === "complete" ? ", vollständig" : ""}`);
     });
 

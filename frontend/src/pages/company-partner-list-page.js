@@ -19,17 +19,6 @@ const formStep = (id, title, fields) => `
     <div class="entity-form--grid">${fields}</div>
   </section>`;
 
-// Short text per step for the step list at the top of the partner dialog.
-const STEP_SUMMARIES = {
-  general: (form) => [form.elements.partnerNumber.value, form.elements.name.value].map((v) => v.trim()).filter(Boolean).join(" · "),
-  address: (form) => [form.elements.addressPostalCode.value, form.elements.addressCity.value].map((v) => v.trim()).filter(Boolean).join(" "),
-  tax: (form) => form.elements.taxIdentifierValue.value.trim(),
-  commission: (form) => {
-    const custom = form.elements.commissionPercentPreset.value === "custom";
-    const rate = custom ? form.elements.commissionPercentCustom.value : form.elements.commissionPercentPreset.value;
-    return [rate && `${rate} %`, form.elements.internalNote.value.trim() && "Notiz"].filter(Boolean).join(" · ");
-  },
-};
 class CompanyPartnerListPage extends HTMLElement {
   connectedCallback() {
     this.classList.add("area--company");
@@ -258,7 +247,7 @@ class CompanyPartnerListPage extends HTMLElement {
       const button = event.target.closest("[data-revoke-login-id]");
       if (button) this.revokeLogin(button);
     });
-    this.formSteps = createFormSteps(this.form, { summaries: STEP_SUMMARIES });
+    this.formSteps = createFormSteps(this.form);
     this.form.addEventListener("submit", (event) => this.handleSubmit(event));
     this.enablementTable.addEventListener("change", (event) => {
       const checkbox = event.target.closest("[data-toggle-product-id]");

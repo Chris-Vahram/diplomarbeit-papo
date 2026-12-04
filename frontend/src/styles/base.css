@@ -1895,8 +1895,8 @@ modal-dialog[hidden] { display: none; }
 /* Progress line: one circle per step, the line runs through all circles; the segment after a
    complete step is filled. Labels alternate above (odd steps) and below (even steps). */
 .form-steps {
-  --step-label: 2.25rem;
-  --step-dot: 1.75rem;
+  --step-label: 1.375rem;
+  --step-dot: 1.375rem;
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
@@ -1917,7 +1917,7 @@ modal-dialog[hidden] { display: none; }
   background: var(--border-default);
 }
 
-.form-steps li[data-state="complete"]:not(:last-child)::after { background: var(--color-accent-strong); }
+.form-steps li[data-state="complete"]:not(:last-child)::after { background: var(--color-success-600); }
 
 .form-steps__item {
   position: relative;
@@ -1952,15 +1952,15 @@ modal-dialog[hidden] { display: none; }
 .form-steps__item:hover .form-steps__marker { transform: scale(1.1); }
 
 .form-steps__item[data-state="complete"] .form-steps__marker {
-  border-color: var(--color-accent-strong);
-  background: var(--color-accent-strong);
+  border-color: var(--color-success-600);
+  background: var(--color-success-600);
   color: var(--text-inverse);
 }
 
 .form-steps__item[data-state="incomplete"] .form-steps__marker {
-  border-color: var(--color-error);
-  background: var(--color-error-50);
-  color: var(--color-error);
+  border-color: var(--color-error-600);
+  background: var(--color-error-600);
+  color: var(--text-inverse);
 }
 
 .form-steps__item[aria-current="step"] { color: var(--text-primary); }
@@ -1969,31 +1969,16 @@ modal-dialog[hidden] { display: none; }
   border-color: var(--color-accent-strong);
 }
 
-.form-steps__text {
-  display: grid;
-  justify-self: unsafe center; /* a long label may overflow its narrow column on both sides */
-  max-width: 12rem;
-  padding: var(--spacing-1) 0;
-  text-align: center;
-}
-
-.form-steps li:nth-child(odd) .form-steps__text { grid-row: 1; align-self: end; }
-.form-steps li:nth-child(even) .form-steps__text { grid-row: 3; align-self: start; }
-
 .form-steps__title {
-  font-size: var(--font-size-sm);
+  justify-self: unsafe center; /* a long label may overflow its narrow column on both sides */
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }
 
-.form-steps__summary {
-  overflow: hidden;
-  font-size: var(--font-size-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.form-steps__item[data-state="incomplete"] .form-steps__summary { color: var(--color-error); }
+.form-steps li:nth-child(odd) .form-steps__title { grid-row: 1; align-self: end; padding-bottom: 0.125rem; }
+.form-steps li:nth-child(even) .form-steps__title { grid-row: 3; align-self: start; padding-top: 0.125rem; }
+.form-steps__item[data-state="incomplete"] .form-steps__title { color: var(--color-error); }
 
 .form-step {
   min-height: 11rem;
@@ -2081,6 +2066,9 @@ modal-dialog[hidden] { display: none; }
   border-radius: 0;
   box-shadow: none;
 }
+
+/* The global .app-root h2 bottom margin pushed every dialog title above the close button. */
+.modal-dialog__header h2 { margin: 0; }
 
 .modal-dialog__header {
   display: flex;
@@ -4595,9 +4583,6 @@ legend {
   }
 
   /* Phones: only markers in the step list, the current step keeps its title. */
-  .form-steps { --step-label: 1.5rem; }
-  .form-steps__summary { display: none; }
-  .form-steps__title { font-size: var(--font-size-xs); }
   .form-review { grid-template-columns: 1fr; }
 
   .address-fields.entity-form--grid {
