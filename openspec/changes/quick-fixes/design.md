@@ -12,6 +12,7 @@ Both points come from the company's test feedback of 03.11.2026 (points 7 and 10
 - Every chart card on the partner dashboard says which period it shows.
 - Top-Endkunden states that it is based on the order value of all orders.
 - The tax-identifier form makes the "no UID → Steuernummer" path obvious.
+- The partner dialog shows "Speichern" without scrolling on a common laptop screen.
 - Record the remaining difference to the company's request as deviation A-04.
 
 **Non-Goals:**
@@ -30,7 +31,8 @@ Both points come from the company's test feedback of 03.11.2026 (points 7 and 10
    Short date format inside the preset (`01.12.–04.12.2026`): the year is written once if both dates share the same year, otherwise both dates are written in full.
 2. **Title format "Top-Endkunden · <Zeitraum>".** The old "im gewählten Zeitraum" is dropped. The period part is set with `escapeHtml`, though it only contains our own text.
 3. **Keep "all orders" for Top-Endkunden, add the subline "Bestellwert aller Bestellungen".** The card shows who orders a lot, not a settlement; new customers with open orders should appear. Decided in the team (option a).
-4. **Tax form: hint and clearer label, default stays UID.** A hint below "Steuerart": "Keine UID (z. B. Kleinunternehmer)? Steuernummer des Finanzamts wählen." Option label "Steuernummer (Finanzamt)". Stored enum values remain unchanged. *Alternative:* default to Steuernummer. Rejected, because UID holders are expected to be the majority.
+4. **Tax form: type first, no default, value label follows the type.** "Steuerart" is the first field and starts on "Bitte auswählen" (required, so an empty choice blocks saving). The value field stays disabled until a type is chosen; its label changes to "UID-Nummer" or "Steuernummer", with an example as placeholder. A hint below the row: "Keine UID (z. B. Kleinunternehmer)? Steuernummer des Finanzamts wählen." Option label "Steuernummer (Finanzamt)". Stored enum values remain unchanged. *Revised 04.12.2026 after review by Tobias:* the first version kept UID as default, which still suggested "UID is required"; an explicit choice makes both paths equal.
+5. **Partner dialog without scrolling.** The tax fields take one full-width row (Steuerart, Land, Wert), so E-Mail and Telefon share a row again. The partner dialog is widened to 60rem, the internal note starts with 3 rows and "Aktiv" sits in the same row as "Speichern". At 1280 × 800 the whole form fits without scrolling; on phones the form stays one column and scrolls.
 
 ## Risks / Trade-offs
 

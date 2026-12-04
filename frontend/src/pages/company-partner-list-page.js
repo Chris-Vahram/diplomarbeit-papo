@@ -32,7 +32,7 @@ class CompanyPartnerListPage extends HTMLElement {
           <form-field label="E-Mail" name="email" type="email"></form-field>
           <form-field label="Telefon" name="phone"></form-field>
           <form-field class="form-field--wide" label="Interne Notiz – nur für das Unternehmen" name="internalNote">
-            <textarea name="internalNote" maxlength="4000" rows="5"></textarea>
+            <textarea name="internalNote" maxlength="4000" rows="3"></textarea>
           </form-field>
           <form-field label="Provision" name="commissionPercentPreset">
             <select name="commissionPercentPreset">
@@ -465,6 +465,7 @@ class CompanyPartnerListPage extends HTMLElement {
 
   openCreate() {
     this.form.reset();
+    fillTaxIdentifier(this.form, null);
     this.form.elements.id.value = "";
     this.presetSelect.value = "5";
     this.toggleCustomField();

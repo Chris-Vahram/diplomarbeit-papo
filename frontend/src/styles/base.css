@@ -1884,6 +1884,11 @@ modal-dialog[hidden] { display: none; }
   overflow: auto;
 }
 
+/* Wider partner dialog: the whole form fits without scrolling to "Speichern". */
+#partner-modal .modal-dialog__panel { width: 60rem; }
+#partner-form .checkbox-field { grid-column: 1; align-self: center; }
+#partner-form .entity-form__actions { grid-column: 2; justify-self: end; }
+
 #partner-modal .modal-dialog__body,
 #product-modal .modal-dialog__body,
 #order-modal .modal-dialog__body {
@@ -2336,6 +2341,13 @@ form-field {
    blowout: 1fr's implicit min-width is auto, i.e. the widest child min-content). */
 .address-fields.entity-form--grid {
   grid-template-columns: repeat(4, 1fr);
+}
+
+/* Tax identifier (tax-identifier-fields.js): Steuerart, Land, Wert in one full-width row,
+   so the fields after it (E-Mail/Telefon) pair up again in the outer 2-col grid. */
+.entity-form--grid .tax-identifier-fields {
+  grid-column: 1 / -1;
+  grid-template-columns: 1fr 0.7fr 1.3fr;
 }
 
 .checkbox-field {
@@ -4404,6 +4416,15 @@ legend {
      forces horizontal overflow of .app-root. */
   .entity-form--grid {
     grid-template-columns: 1fr;
+  }
+
+  .entity-form--grid .tax-identifier-fields {
+    grid-template-columns: 1fr;
+  }
+
+  #partner-form .checkbox-field,
+  #partner-form .entity-form__actions {
+    grid-column: 1 / -1;
   }
 
   .metric-row {
