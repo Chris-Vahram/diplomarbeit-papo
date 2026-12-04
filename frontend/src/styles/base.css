@@ -1887,41 +1887,161 @@ modal-dialog[hidden] { display: none; }
 /* Wider partner dialog: the whole form fits without scrolling to "Speichern". */
 #partner-modal .modal-dialog__panel { width: 60rem; }
 
-/* Partner dialog sections (company-partner-list-page.js formSection): title column on the
-   left, fields on the right, a thin rule between topics. "Speichern" sticks to the panel
-   bottom, so it stays reachable when the form is taller than the screen. */
-#partner-form { max-width: none; gap: 0; margin-top: 0; }
+/* Partner dialog as steps (lib/form-steps.js): progress bar and clickable step list with a
+   short summary on top, one step at a time, review last. "Speichern" only on the review. */
+#partner-form { max-width: none; gap: var(--spacing-4); margin-top: 0; }
+#partner-form [hidden] { display: none !important; }
 
-.form-section {
+.form-steps-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-3);
+}
+
+.form-steps-progress__bar {
+  flex: 1;
+  height: 0.375rem;
+  border-radius: var(--radius-full);
+  background: var(--bg-subtle);
+  overflow: hidden;
+}
+
+.form-steps-progress__bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent-strong);
+  transition: width 200ms ease;
+}
+
+.form-steps-progress__label {
+  color: var(--text-secondary);
+  font-size: var(--font-size-xs);
+  white-space: nowrap;
+}
+
+.form-steps {
   display: grid;
-  grid-template-columns: 8rem 1fr;
-  gap: var(--spacing-5);
-  padding: var(--spacing-3) 0;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: var(--spacing-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.form-steps__item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-2);
+  width: 100%;
+  padding: var(--spacing-2);
+  border: 0.0625rem solid transparent;
+  border-radius: var(--radius-md);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.form-steps__item:hover { background: var(--bg-subtle); }
+.form-steps__item[aria-current="step"] { border-color: var(--color-accent-strong); color: var(--text-primary); }
+
+.form-steps__marker {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: var(--radius-full);
+  background: var(--bg-subtle);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.form-steps__item[data-state="complete"] .form-steps__marker { background: var(--color-accent-strong); color: var(--text-inverse, #fff); }
+.form-steps__item[data-state="incomplete"] .form-steps__marker { background: var(--color-error-100); color: var(--color-error); }
+
+.form-steps__text { display: grid; min-width: 0; }
+
+.form-steps__title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.form-steps__summary {
+  overflow: hidden;
+  font-size: var(--font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.form-steps__item[data-state="incomplete"] .form-steps__summary { color: var(--color-error); }
+
+.form-step {
+  min-height: 11rem;
+  padding-top: var(--spacing-4);
   border-top: 0.0625rem solid var(--border-default);
 }
 
-.form-section:first-of-type { border-top: none; padding-top: 0; }
-
-.form-section__title {
-  margin: 0;
-  padding-top: 0.125rem;
-  font-size: var(--font-size-sm);
+.form-step__title {
+  margin: 0 0 var(--spacing-3);
+  font-size: var(--font-size-base);
   font-weight: var(--font-weight-semibold);
+}
+
+.form-review {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--spacing-3) var(--spacing-5);
+}
+
+.form-review__section header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-2);
+}
+
+.form-review__section h4 { margin: 0; font-size: var(--font-size-sm); }
+.form-review__section .button-ghost { min-height: 0; padding: 0 var(--spacing-1); font-size: var(--font-size-xs); }
+
+.form-review__section dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 var(--spacing-3);
+  margin: var(--spacing-1) 0 0;
+  font-size: var(--font-size-xs);
+}
+
+.form-review__section dt { color: var(--text-secondary); }
+.form-review__section dd { margin: 0; overflow-wrap: anywhere; }
+
+.form-review__missing {
+  margin: var(--spacing-1) 0 0;
+  color: var(--color-error);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+#partner-form .entity-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-3);
+  margin: 0;
+  padding-top: var(--spacing-3);
+  border-top: 0.0625rem solid var(--border-default);
+}
+
+#partner-form .entity-form__actions [data-step-back] { margin-right: auto; }
+
+#partner-form .entity-form__actions .button-secondary {
+  border: 0.0625rem solid var(--border-strong);
+  background: var(--bg-surface);
   color: var(--text-primary);
 }
 
-.form-section__fields { margin-top: 0; }
-
-#partner-form .entity-form__actions {
-  position: sticky;
-  bottom: 0;
-  display: flex;
-  justify-content: flex-end;
-  margin: 0 calc(-1 * var(--spacing-6)) calc(-1 * var(--spacing-4));
-  padding: var(--spacing-3) var(--spacing-6);
-  background: var(--bg-surface);
-  border-top: 0.0625rem solid var(--border-default);
-}
+#partner-form .entity-form__actions .button-secondary:hover { background: var(--bg-subtle); }
+#partner-form .entity-form__actions button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 #partner-modal .modal-dialog__body,
 #product-modal .modal-dialog__body,
@@ -4456,10 +4576,11 @@ legend {
     grid-template-columns: 1fr;
   }
 
-  .form-section {
-    grid-template-columns: 1fr;
-    gap: var(--spacing-2);
-  }
+  /* Phones: only markers in the step list, the current step keeps its title. */
+  .form-steps__text { display: none; }
+  .form-steps { display: flex; justify-content: space-between; }
+  .form-steps__item { padding: var(--spacing-1); }
+  .form-review { grid-template-columns: 1fr; }
 
   .address-fields.entity-form--grid {
     grid-template-columns: 1fr 1fr;

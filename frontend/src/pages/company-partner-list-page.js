@@ -5,18 +5,32 @@ import { priceStackHtml } from "../lib/price.js";
 import { escapeHtml } from "../lib/html.js";
 import { addressFieldsHtml, readAddress, fillAddress } from "../lib/address-fields.js";
 import { taxIdentifierFieldsHtml, readTaxIdentifier, fillTaxIdentifier } from "../lib/tax-identifier-fields.js";
+import { createFormSteps } from "../lib/form-steps.js";
 import { renderShopStatus, shopActionButton } from "../lib/shop-status.js";
 
 // Commission dropdown presets per FSD FR-19/partner-management spec: 5/10/15 or a custom value.
 const COMMISSION_PRESETS = ["5", "10", "15"];
 
 
-// Partner dialog section: title on the left, fields on the right (one group per topic).
-const formSection = (id, title, fields) => `
-  <div class="form-section" role="group" aria-labelledby="partner-section-${id}">
-    <h3 class="form-section__title" id="partner-section-${id}">${title}</h3>
-    <div class="entity-form--grid form-section__fields">${fields}</div>
-  </div>`;
+// Partner dialog step (lib/form-steps.js): one topic per step, all steps stay in the form.
+const formStep = (id, title, fields) => `
+  <section class="form-step" data-step="${id}" data-title="${title}" aria-labelledby="partner-step-${id}" hidden>
+    <h3 class="form-step__title" id="partner-step-${id}">${title}</h3>
+    <div class="entity-form--grid">${fields}</div>
+  </section>`;
+
+// Short text per step for the step list at the top of the partner dialog.
+const STEP_SUMMARIES = {
+  general: (form) => [form.elements.partnerNumber.value, form.elements.name.value].map((v) => v.trim()).filter(Boolean).join(" · "),
+  address: (form) => [form.elements.addressPostalCode.value, form.elements.addressCity.value].map((v) => v.trim()).filter(Boolean).join(" "),
+  contact: (form) => form.elements.email.value.trim() || form.elements.phone.value.trim(),
+  tax: (form) => form.elements.taxIdentifierValue.value.trim(),
+  commission: (form) =>
+    form.elements.commissionPercentPreset.value === "custom"
+      ? (form.elements.commissionPercentCustom.value && `${form.elements.commissionPercentCustom.value} %`)
+      : `${form.elements.commissionPercentPreset.value} %`,
+  internal: (form) => (form.elements.internalNote.value.trim() ? "Notiz vorhanden" : ""),
+};
 class CompanyPartnerListPage extends HTMLElement {
   connectedCallback() {
     this.classList.add("area--company");
@@ -29,7 +43,9 @@ class CompanyPartnerListPage extends HTMLElement {
       <modal-dialog id="partner-modal" title="Neuer Partner">
         <form id="partner-form" class="entity-form partner-form">
           <input type="hidden" name="id" />
-          ${formSection("general", "Allgemein", `
+          <div class="form-steps-progress"></div>
+          <ol class="form-steps"></ol>
+          ${formStep("general", "Allgemein", `
             <form-field label="Partnernummer" name="partnerNumber" required></form-field>
             <form-field label="Name" name="name" required></form-field>
             <p class="partner-form__hint" id="partner-number-hint" hidden>
@@ -39,12 +55,12 @@ class CompanyPartnerListPage extends HTMLElement {
               <input type="checkbox" name="active" checked />
               Aktiv
             </label>`)}
-          ${formSection("address", "Anschrift", addressFieldsHtml("address"))}
-          ${formSection("contact", "Kontakt", `
+          ${formStep("address", "Anschrift", addressFieldsHtml("address"))}
+          ${formStep("contact", "Kontakt", `
             <form-field label="E-Mail" name="email" type="email"></form-field>
             <form-field label="Telefon" name="phone"></form-field>`)}
-          ${formSection("tax", "Steuer", taxIdentifierFieldsHtml())}
-          ${formSection("commission", "Provision", `
+          ${formStep("tax", "Steuer", taxIdentifierFieldsHtml())}
+          ${formStep("commission", "Provision", `
             <form-field label="Satz" name="commissionPercentPreset">
               <select name="commissionPercentPreset">
                 <option value="5">5%</option>
@@ -54,11 +70,17 @@ class CompanyPartnerListPage extends HTMLElement {
               </select>
             </form-field>
             <form-field label="Individueller Wert (%)" name="commissionPercentCustom" type="number" step="0.01" min="0" max="100"></form-field>`)}
-          ${formSection("internal", "Intern", `
+          ${formStep("internal", "Intern", `
             <form-field class="form-field--wide" label="Notiz – nur für das Unternehmen" name="internalNote">
               <textarea name="internalNote" maxlength="4000" rows="3"></textarea>
             </form-field>`)}
+          <section class="form-step" data-step="review" data-title="Übersicht" aria-labelledby="partner-step-review" hidden>
+            <h3 class="form-step__title" id="partner-step-review">Übersicht</h3>
+            <div class="form-review"></div>
+          </section>
           <div class="entity-form__actions">
+            <button type="button" class="button-secondary" data-step-back>Zurück</button>
+            <button type="button" data-step-next>Weiter</button>
             <button type="submit">Speichern</button>
           </div>
         </form>
@@ -240,6 +262,7 @@ class CompanyPartnerListPage extends HTMLElement {
       const button = event.target.closest("[data-revoke-login-id]");
       if (button) this.revokeLogin(button);
     });
+    this.formSteps = createFormSteps(this.form, { summaries: STEP_SUMMARIES });
     this.form.addEventListener("submit", (event) => this.handleSubmit(event));
     this.enablementTable.addEventListener("change", (event) => {
       const checkbox = event.target.closest("[data-toggle-product-id]");
@@ -481,6 +504,7 @@ class CompanyPartnerListPage extends HTMLElement {
     this.presetSelect.value = "5";
     this.toggleCustomField();
     this.partnerNumberHint.hidden = true;
+    this.formSteps.start(0);
     this.modal.setAttribute("title", "Neuer Partner");
     this.modal.open();
   }
@@ -507,6 +531,7 @@ class CompanyPartnerListPage extends HTMLElement {
       this.customField.value = commissionStr;
     }
     this.toggleCustomField();
+    this.formSteps.start(-1);
 
     this.modal.setAttribute("title", "Partner bearbeiten");
     this.modal.open();

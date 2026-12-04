@@ -12,7 +12,7 @@ Both points come from the company's test feedback of 03.11.2026 (points 7 and 10
 - Every chart card on the partner dashboard says which period it shows.
 - Top-Endkunden states that it is based on the order value of all orders.
 - The tax-identifier form makes the "no UID → Steuernummer" path obvious.
-- The partner dialog is grouped by topic and "Speichern" is always visible.
+- The partner dialog shows one topic at a time, can be navigated freely and saves only complete data.
 - Record the remaining difference to the company's request as deviation A-04.
 
 **Non-Goals:**
@@ -32,7 +32,7 @@ Both points come from the company's test feedback of 03.11.2026 (points 7 and 10
 2. **Title format "Top-Endkunden · <Zeitraum>".** The old "im gewählten Zeitraum" is dropped. The period part is set with `escapeHtml`, though it only contains our own text.
 3. **Keep "all orders" for Top-Endkunden, add the subline "Bestellwert aller Bestellungen".** The card shows who orders a lot, not a settlement; new customers with open orders should appear. Decided in the team (option a).
 4. **Tax form: type first, no default, value label follows the type.** "Steuerart" is the first field and starts on "Bitte auswählen" (required, so an empty choice blocks saving). The value field stays disabled until a type is chosen; its label changes to "UID-Nummer" or "Steuernummer", with an example as placeholder. A hint below the row: "Keine UID (z. B. Kleinunternehmer)? Steuernummer des Finanzamts wählen." Option label "Steuernummer (Finanzamt)". Stored enum values remain unchanged. *Revised 04.12.2026 after review by Tobias:* the first version kept UID as default, which still suggested "UID is required"; an explicit choice makes both paths equal.
-5. **Partner dialog in sections.** The dialog is grouped into Allgemein (Partnernummer, Name, Aktiv), Anschrift, Kontakt (E-Mail, Telefon), Steuer, Provision and Intern (Notiz). Each section shows its title in a left column and its fields on the right, separated by a thin rule, so the grouping costs little height. The dialog is 60rem wide; the tax fields take one row (Steuerart, Land, Wert). "Speichern" sits in a footer fixed to the bottom of the dialog, so it stays visible even when the form scrolls (e.g. 1280 × 800 or phones). On phones the section titles move above their fields and the address uses two columns. *Revised 04.12.2026 after review by Tobias:* the ungrouped two-column form was overwhelming.
+5. **Partner dialog as steps.** The dialog shows one step at a time: Allgemein (Partnernummer, Name, Aktiv), Anschrift, Kontakt (E-Mail, Telefon), Steuer, Provision, Intern (Notiz) and finally Übersicht. On top: a progress bar ("n von 6 Schritten vollständig", counting steps that were seen and are complete) and a clickable step list with a short summary per step (e.g. "4020 Linz") and a state marker (number, ✓, ! for incomplete). Any step can be opened at any time; all steps stay in the same form, so nothing entered is lost. The Übersicht lists every value, names missing required fields per step with an "Ändern" link, and "Speichern" is enabled only when every step is complete. Enter in a field moves to the next step. Editing a partner opens directly on the Übersicht. The logic is a small reusable module `frontend/src/lib/form-steps.js`. On phones the step list shows only the markers. *Revised 04.12.2026 after two reviews by Tobias:* the ungrouped form was overwhelming, and the grouped single page was too tall.
 
 ## Risks / Trade-offs
 
