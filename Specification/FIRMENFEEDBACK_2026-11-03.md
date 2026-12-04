@@ -31,8 +31,8 @@ Provisionsberechnung; dazu Partner-Stammdatenfelder + optionale UID; Partnerwebs
 | Punkt | Thema | Aufwand | Code-Befund |
 |---|---|---|---|
 | 2 | Dialog „Neuer Endkunde“ durchsichtig | 1 Zeile | `.customer-create-dialog` nutzt `var(--surface-primary)` (`frontend/src/styles/base.css` ~2208), Token existiert nicht → transparent. Fix: `var(--bg-surface)` |
-| 10 | UID bei Partneranlage optional | winzig | Backend: `PartnerRequest.taxIdentifier` ohne `@NotNull` → schon optional. Formular prüfen |
-| 7 | Zeitraum bei „Top-Endkunden“ unklar | klein | Zeitraumwahl existiert oben im Partner-Dashboard; Karte zeigt nicht, welcher Zeitraum gilt |
+| 10 | UID bei Partneranlage optional | winzig | **Erledigt (04.12.2026, Change `quick-fixes`).** Korrektur: Backend ist *nicht* optional — `BusinessTaxIdentifierValidator.normalize` lehnt eine fehlende Steueridentifikation ab („Steueridentifikation ist erforderlich.“). UID ist aber schon optional, weil statt UID die Steuernummer (Finanzamt) erlaubt ist; das Formular zeigt das jetzt mit Hinweis. Rest-Abweichung: A-04 in `Documentation/Abweichungen_Pflichtenheft.md` |
+| 7 | Zeitraum bei „Top-Endkunden“ unklar | klein | **Erledigt (04.12.2026, Change `quick-fixes`).** Kartentitel „Top-Endkunden“ und „Bestellstatus“ nennen den Zeitraum; Top-Endkunden mit Unterzeile „Bestellwert aller Bestellungen“ |
 
 ### Jetzt planen (je eigener OpenSpec-Change, Firmen-Priorität)
 
@@ -67,4 +67,5 @@ Provisionsberechnung; dazu Partner-Stammdatenfelder + optionale UID; Partnerwebs
 - Status „abgeschlossen“: Endkunde bekommt eine neutrale Abschluss-Mail; echter Versand wartet auf
   echte Daten (Umleitung aktiv).
 - Provision bewusst vereinfacht; gemeinsamer Termin zur Provisionslogik vorschlagen.
-- Zeitraum für „Top-Endkunden“ = Zeitraumwahl oben im Dashboard (wird sichtbarer gemacht).
+- Zeitraum für „Top-Endkunden“ = Zeitraumwahl oben im Dashboard (steht jetzt im Kartentitel).
+- UID: optional, aber eine Steueridentifikation (UID oder Steuernummer) bleibt Pflicht — Rückfrage A-04.
