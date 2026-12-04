@@ -78,4 +78,49 @@ class ArticleTaxTest {
         assertFalse(ArticleTax.isAllowed(d("20.5")));
         assertFalse(ArticleTax.isAllowed(null));
     }
+
+    // extend-article-master: net master with four decimals.
+
+    @Test
+    void grossDerivedFromNetAtTwentyPercent() {
+        assertEquals(d("12.00"), ArticleTax.grossFromNet(d("10.00"), d("20")));
+        ArticleTax.Totals totals = ArticleTax.totals(List.of(new ArticleTax.Line(d("12.00"), 1, d("20"), d("10.0000"))));
+        assertEquals(d("10.00"), totals.net());
+        assertEquals(d("2.00"), totals.tax());
+    }
+
+    @Test
+    void multiQuantityLineUsesNetSnapshot() {
+        ArticleTax.Totals totals = ArticleTax.totals(List.of(new ArticleTax.Line(d("12.99"), 3, d("20"), d("10.8250"))));
+        assertEquals(d("38.97"), totals.gross());
+        assertEquals(d("32.48"), totals.net());
+        assertEquals(d("6.49"), totals.tax());
+    }
+
+    @Test
+    void legacyLineKeepsDerivationFromGross() {
+        ArticleTax.Totals totals = ArticleTax.totals(List.of(new ArticleTax.Line(d("12.99"), 3, d("20"))));
+        assertEquals(d("32.48"), totals.net());
+    }
+
+    @Test
+    void everyTwoDecimalGrossRoundTripsThroughFourDecimalNet() {
+        for (String rate : List.of("20", "13", "10", "0", "19", "7")) {
+            for (int cents = 1; cents <= 99_999; cents++) {
+                BigDecimal gross = BigDecimal.valueOf(cents, 2);
+                BigDecimal net = ArticleTax.netFromGross(gross, d(rate));
+                assertEquals(4, net.scale());
+                assertEquals(gross, ArticleTax.grossFromNet(net, d(rate)), gross + " at " + rate);
+            }
+        }
+    }
+
+    @Test
+    void germanRateSet() {
+        assertTrue(ArticleTax.isAllowedDe(d("19")));
+        assertTrue(ArticleTax.isAllowedDe(d("7.00")));
+        assertTrue(ArticleTax.isAllowedDe(d("0")));
+        assertFalse(ArticleTax.isAllowedDe(d("20")));
+        assertFalse(ArticleTax.isAllowed(d("19")));
+    }
 }

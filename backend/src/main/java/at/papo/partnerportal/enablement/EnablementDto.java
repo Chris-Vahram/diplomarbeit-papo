@@ -1,12 +1,12 @@
 package at.papo.partnerportal.enablement;
 
-import at.papo.partnerportal.product.ArticleTax;
 import at.papo.partnerportal.product.Product;
 
 import java.math.BigDecimal;
 
 public record EnablementDto(
         Long productId,
+        String articleNumber,
         String name,
         BigDecimal price,
         String category,
@@ -16,9 +16,8 @@ public record EnablementDto(
         BigDecimal netPrice
 ) {
     public static EnablementDto from(Product product, boolean enabled) {
-        return new EnablementDto(product.id, product.name, product.price,
+        return new EnablementDto(product.id, product.articleNumber, product.name, product.price,
                 product.articleCategory == null ? null : product.articleCategory.name,
-                product.available, enabled, product.taxRatePercent,
-                ArticleTax.net(product.price, product.taxRatePercent));
+                product.available, enabled, product.taxRatePercent, product.netPriceAt);
     }
 }

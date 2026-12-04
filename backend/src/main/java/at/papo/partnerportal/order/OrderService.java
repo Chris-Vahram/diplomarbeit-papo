@@ -130,8 +130,7 @@ public class OrderService {
             item.order = order;
             item.product = product;
             item.quantity = itemRequest.quantity();
-            item.unitPriceSnapshot = product.price;
-            item.taxRatePercentSnapshot = product.taxRatePercent;
+            item.snapshot(product);
             order.items.add(item);
         }
 

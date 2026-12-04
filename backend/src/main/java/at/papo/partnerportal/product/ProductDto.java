@@ -2,8 +2,10 @@ package at.papo.partnerportal.product;
 
 import java.math.BigDecimal;
 
+// Company view of an article. price = AT gross (derived), netPrice = stored AT net (four decimals).
 public record ProductDto(
         Long id,
+        String articleNumber,
         String name,
         BigDecimal price,
         String description,
@@ -12,12 +14,22 @@ public record ProductDto(
         String imageUrl,
         Long categoryId,
         BigDecimal taxRatePercent,
-        BigDecimal netPrice
+        BigDecimal netPrice,
+        BigDecimal netPriceDe,
+        BigDecimal taxRateDe,
+        BigDecimal pp,
+        BigDecimal qp,
+        ProductGroup productGroup,
+        Long specialistAreaId,
+        String specialistAreaCode
 ) {
     public static ProductDto from(Product product) {
-        return new ProductDto(product.id, product.name, product.price, product.description,
+        return new ProductDto(product.id, product.articleNumber, product.name, product.price, product.description,
                 product.available, product.articleCategory == null ? null : product.articleCategory.name,
                 product.imageUrl, product.articleCategory == null ? null : product.articleCategory.id,
-                product.taxRatePercent, ArticleTax.net(product.price, product.taxRatePercent));
+                product.taxRatePercent, product.netPriceAt, product.netPriceDe, product.taxRateDe,
+                product.pp, product.qp, product.productGroup,
+                product.specialistArea == null ? null : product.specialistArea.id,
+                product.specialistArea == null ? null : product.specialistArea.code);
     }
 }

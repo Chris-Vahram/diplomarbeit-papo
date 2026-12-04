@@ -22,6 +22,10 @@ import at.papo.partnerportal.order.OrderStatus;
 import at.papo.partnerportal.order.OriginMigrationService;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.partner.PartnerLogin;
+import at.papo.partnerportal.category.SpecialistArea;
+import at.papo.partnerportal.product.ArticleMasterMigrationService;
+import at.papo.partnerportal.product.ArticleTax;
+import at.papo.partnerportal.product.ProductGroup;
 import at.papo.partnerportal.product.ArticleTaxMigrationService;
 import at.papo.partnerportal.product.DemoPngGenerator;
 import at.papo.partnerportal.product.Product;
@@ -41,6 +45,7 @@ import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -74,6 +79,9 @@ public class DemoDataSeeder {
 
     @Inject
     ArticleTaxMigrationService articleTaxMigrationService;
+
+    @Inject
+    ArticleMasterMigrationService articleMasterMigrationService;
 
     @Inject
     OriginMigrationService originMigrationService;
@@ -129,6 +137,7 @@ public class DemoDataSeeder {
         businessTaxIdentifierMigrationService.migrate(launchMode != LaunchMode.NORMAL || seedDemoData);
         companyTenancyMigrationService.contract();
         articleTaxMigrationService.migrate();
+        articleMasterMigrationService.migrate();
         originMigrationService.migrate();
         customerDoiMigrationService.migrate();
     }
@@ -281,7 +290,20 @@ public class DemoDataSeeder {
         Product product = new Product();
         product.company = company;
         product.name = name;
-        product.price = new BigDecimal(price);
+        // Demo master data (extend-article-master): net derived from the listed gross price, which
+        // four decimals keep exact; numbers with leading zeros, some DE prices, PP/QP and groups.
+        seededArticles++;
+        product.setArticleNumber(String.format("%06d", 1000 + seededArticles));
+        product.setNetPriceAt(ArticleTax.netFromGross(new BigDecimal(price), ArticleTax.DEFAULT_RATE),
+                ArticleTax.DEFAULT_RATE);
+        if ("Werkzeug".equals(category)) {
+            product.netPriceDe = product.netPriceAt;
+            product.taxRateDe = ArticleTax.normalized(BigDecimal.valueOf(19));
+        }
+        product.pp = product.netPriceAt.multiply(new BigDecimal("0.10")).setScale(2, RoundingMode.HALF_UP);
+        product.qp = product.pp;
+        product.productGroup = available ? ProductGroup.A : ProductGroup.E;
+        product.specialistArea = demoSpecialistArea(category);
         product.description = description;
         product.available = available;
         if (category != null) {
@@ -299,6 +321,26 @@ public class DemoDataSeeder {
         }
         product.imageUrl = imageUrl;
         product.persist();
+    }
+
+    private int seededArticles;
+
+    // Two generic Fachbereiche per demo company; articles of other categories have none.
+    private SpecialistArea demoSpecialistArea(String category) {
+        if (!"Werkzeug".equals(category) && !"Elektro".equals(category)) {
+            return null;
+        }
+        String code = "Werkzeug".equals(category) ? "WZ" : "EL";
+        SpecialistArea area = SpecialistArea.find("company = ?1 and code = ?2", company, code).firstResult();
+        if (area == null) {
+            area = new SpecialistArea();
+            area.company = company;
+            area.code = code;
+            area.name = category;
+            area.normalizedName = category.toLowerCase(java.util.Locale.ROOT);
+            area.persist();
+        }
+        return area;
     }
 
     // Seeds the reusable image gallery with real, validator-passing raster images (see
@@ -455,8 +497,7 @@ public class DemoDataSeeder {
             item.order = order;
             item.product = l.product();
             item.quantity = l.quantity();
-            item.unitPriceSnapshot = l.product().price;
-            item.taxRatePercentSnapshot = l.product().taxRatePercent;
+            item.snapshot(l.product());
             order.items.add(item);
         }
         order.applyTotalsFromItems();

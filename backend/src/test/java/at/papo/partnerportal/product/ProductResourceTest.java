@@ -32,17 +32,18 @@ class ProductResourceTest {
         String token = tokens.tokenFor("company-demo", "company-demo");
 
         int id = given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Testartikel\",\"price\":9.99,\"description\":\"Test\",\"available\":true}")
+                .body("{\"name\":\"Testartikel\",\"articleNumber\":\"PRO-1\",\"productGroup\":\"A\",\"netPrice\":9.99,\"description\":\"Test\",\"available\":true}")
                 .when().post("/api/company/products")
                 .then().statusCode(200)
                 .body("name", org.hamcrest.Matchers.is("Testartikel"))
                 .extract().path("id");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Testartikel\",\"price\":12.50,\"description\":\"Geändert\",\"available\":false}")
+                .body("{\"name\":\"Testartikel\",\"articleNumber\":\"PRO-2\",\"productGroup\":\"A\",\"netPrice\":12.50,\"description\":\"Geändert\",\"available\":false}")
                 .when().put("/api/company/products/" + id)
                 .then().statusCode(200)
-                .body("price", org.hamcrest.Matchers.is(12.5f))
+                .body("netPrice", org.hamcrest.Matchers.is(12.5f))
+                .body("price", org.hamcrest.Matchers.is(15.0f))
                 .body("available", org.hamcrest.Matchers.is(false));
     }
 
@@ -51,22 +52,23 @@ class ProductResourceTest {
         String token = tokens.tokenFor("company-demo", "company-demo");
 
         int id = given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Steuertest Standard\",\"price\":12.00,\"available\":true}")
+                .body("{\"name\":\"Steuertest Standard\",\"articleNumber\":\"PRO-3\",\"productGroup\":\"A\",\"netPrice\":10.00,\"available\":true}")
                 .when().post("/api/company/products")
                 .then().statusCode(200)
                 .body("taxRatePercent", is(20.0f))
                 .body("netPrice", is(10.0f))
+                .body("price", is(12.0f))
                 .extract().path("id");
 
         // Update without a rate keeps the stored one; a chosen rate is stored.
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Steuertest Standard\",\"price\":11.30,\"available\":true,\"taxRatePercent\":13}")
+                .body("{\"name\":\"Steuertest Standard\",\"articleNumber\":\"PRO-4\",\"productGroup\":\"A\",\"netPrice\":10.00,\"available\":true,\"taxRatePercent\":13}")
                 .when().put("/api/company/products/" + id)
                 .then().statusCode(200)
                 .body("taxRatePercent", is(13.0f))
-                .body("netPrice", is(10.0f));
+                .body("price", is(11.3f));
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Steuertest Standard\",\"price\":11.30,\"available\":true}")
+                .body("{\"name\":\"Steuertest Standard\",\"articleNumber\":\"PRO-5\",\"productGroup\":\"A\",\"netPrice\":11.30,\"available\":true}")
                 .when().put("/api/company/products/" + id)
                 .then().statusCode(200)
                 .body("taxRatePercent", is(13.0f));
@@ -77,7 +79,7 @@ class ProductResourceTest {
         String token = tokens.tokenFor("company-demo", "company-demo");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Steuertest Ungültig\",\"price\":5.00,\"taxRatePercent\":19}")
+                .body("{\"name\":\"Steuertest Ungültig\",\"articleNumber\":\"PRO-6\",\"productGroup\":\"A\",\"netPrice\":5.00,\"taxRatePercent\":19}")
                 .when().post("/api/company/products")
                 .then().statusCode(400)
                 .body("message", is("Bitte einen gültigen Steuersatz wählen."));
@@ -88,7 +90,7 @@ class ProductResourceTest {
         String token = tokens.tokenFor("company-demo", "company-demo");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"price\":9.99}")
+                .body("{\"articleNumber\":\"PRO-7\",\"productGroup\":\"A\",\"netPrice\":9.99}")
                 .when().post("/api/company/products")
                 .then().statusCode(400);
     }
@@ -116,14 +118,14 @@ class ProductResourceTest {
                 .extract().path("url");
 
         int id = given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Bildartikel\",\"price\":5.00,\"imageUrl\":\"" + uploadedUrl + "\"}")
+                .body("{\"name\":\"Bildartikel\",\"articleNumber\":\"PRO-8\",\"productGroup\":\"A\",\"netPrice\":5.00,\"imageUrl\":\"" + uploadedUrl + "\"}")
                 .when().post("/api/company/products")
                 .then().statusCode(200)
                 .body("imageUrl", org.hamcrest.Matchers.is(uploadedUrl))
                 .extract().path("id");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Bildartikel\",\"price\":5.00,\"imageUrl\":\"https://example.at/bild.jpg\"}")
+                .body("{\"name\":\"Bildartikel\",\"articleNumber\":\"PRO-9\",\"productGroup\":\"A\",\"netPrice\":5.00,\"imageUrl\":\"https://example.at/bild.jpg\"}")
                 .when().put("/api/company/products/" + id)
                 .then().statusCode(200)
                 .body("imageUrl", org.hamcrest.Matchers.is("https://example.at/bild.jpg"));
@@ -135,7 +137,7 @@ class ProductResourceTest {
         int categoryId = createCategory(token, "ID Kategorie");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"ID Kategorieartikel\",\"price\":7.50,\"categoryId\":" + categoryId + "}")
+                .body("{\"name\":\"ID Kategorieartikel\",\"articleNumber\":\"PRO-10\",\"productGroup\":\"A\",\"netPrice\":7.50,\"categoryId\":" + categoryId + "}")
                 .when().post("/api/company/products")
                 .then().statusCode(200)
                 .body("categoryId", is(categoryId))
@@ -148,7 +150,7 @@ class ProductResourceTest {
         int categoryId = createCategory(token, "Legacy Kategorie");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Legacy Kategorieartikel\",\"price\":8.50,\"category\":\" legacy kategorie \"}")
+                .body("{\"name\":\"Legacy Kategorieartikel\",\"articleNumber\":\"PRO-11\",\"productGroup\":\"A\",\"netPrice\":8.50,\"category\":\" legacy kategorie \"}")
                 .when().post("/api/company/products")
                 .then().statusCode(200)
                 .body("categoryId", is(categoryId))
@@ -159,23 +161,23 @@ class ProductResourceTest {
     void unknownOrConflictingCategoryInputLeavesProductUnchanged() {
         String token = tokens.tokenFor("company-demo", "company-demo");
         int productId = given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Kategoriefehlerartikel\",\"price\":11.00}")
+                .body("{\"name\":\"Kategoriefehlerartikel\",\"articleNumber\":\"PRO-12\",\"productGroup\":\"A\",\"netPrice\":11.00}")
                 .when().post("/api/company/products")
                 .then().statusCode(200)
                 .extract().path("id");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Kategoriefehlerartikel geändert\",\"price\":12.00,\"categoryId\":999999}")
+                .body("{\"name\":\"Kategoriefehlerartikel geändert\",\"articleNumber\":\"PRO-13\",\"productGroup\":\"A\",\"netPrice\":12.00,\"categoryId\":999999}")
                 .when().put("/api/company/products/" + productId)
                 .then().statusCode(400);
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Kategoriefehlerartikel geändert\",\"price\":12.00,\"category\":\"Unbekannte Kategorie\"}")
+                .body("{\"name\":\"Kategoriefehlerartikel geändert\",\"articleNumber\":\"PRO-14\",\"productGroup\":\"A\",\"netPrice\":12.00,\"category\":\"Unbekannte Kategorie\"}")
                 .when().put("/api/company/products/" + productId)
                 .then().statusCode(400);
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Kategoriefehlerartikel geändert\",\"price\":12.00,\"categoryId\":1,\"category\":\"Werkzeug\"}")
+                .body("{\"name\":\"Kategoriefehlerartikel geändert\",\"articleNumber\":\"PRO-15\",\"productGroup\":\"A\",\"netPrice\":12.00,\"categoryId\":1,\"category\":\"Werkzeug\"}")
                 .when().put("/api/company/products/" + productId)
                 .then().statusCode(400);
 
@@ -192,13 +194,13 @@ class ProductResourceTest {
         String token = tokens.tokenFor("company-demo", "company-demo");
         int categoryId = createCategory(token, "Löschbare Zuordnung");
         int productId = given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Zuordnungartikel\",\"price\":13.00,\"categoryId\":" + categoryId + "}")
+                .body("{\"name\":\"Zuordnungartikel\",\"articleNumber\":\"PRO-16\",\"productGroup\":\"A\",\"netPrice\":13.00,\"categoryId\":" + categoryId + "}")
                 .when().post("/api/company/products")
                 .then().statusCode(200)
                 .extract().path("id");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Zuordnungartikel\",\"price\":14.00}")
+                .body("{\"name\":\"Zuordnungartikel\",\"articleNumber\":\"PRO-17\",\"productGroup\":\"A\",\"netPrice\":14.00}")
                 .when().put("/api/company/products/" + productId)
                 .then().statusCode(200)
                 .body("categoryId", nullValue())

@@ -25,5 +25,18 @@ public interface ImportDefinition {
 
     boolean existsInDb(String identifierValue);
 
+    // Key for duplicate detection inside the file; the article import uses its own canonical key.
+    default String normalizedIdentifier(String identifierValue) {
+        return identifierValue.toLowerCase();
+    }
+
+    default String existsMessage() {
+        return "Existiert bereits.";
+    }
+
+    // Runs after all accepted rows were persisted, inside the commit transaction.
+    default void afterPersist() {
+    }
+
     void persist(Map<String, String> mappedValues);
 }

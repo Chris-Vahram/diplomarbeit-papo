@@ -49,18 +49,22 @@ public class ProductImportResource {
         UploadLimits.rejectIfLarger(file.uploadedFile(), UploadLimits.IMPORT_FILE_BYTES,
                 "Importdatei ist zu groß (maximal 2 MiB erlaubt).");
         Map<String, String> mapping = parseMapping(mappingJson);
-        boolean netPrices = netPrices(priceType);
+        boolean grossPrices = grossPrices(priceType);
         return importService.commit(definition, Files.readAllBytes(file.uploadedFile()), file.fileName(), mapping,
-                row -> netPrices ? definition.withGrossPrice(row) : row);
+                row -> grossPrices ? definition.withNetPrices(row) : row);
     }
 
-    // Price column content (data-import spec): GROSS is the default, NET is converted per row.
-    private static boolean netPrices(String priceType) {
-        if (priceType == null || priceType.isBlank() || priceType.equals("GROSS")) {
-            return false;
+    // Price column content must be stated (data-import spec): NET is stored as is, GROSS is
+    // converted to the net master value per row and zone.
+    private static boolean grossPrices(String priceType) {
+        if (priceType == null || priceType.isBlank()) {
+            throw new ApiException(400, "Bitte angeben, ob die Preise netto oder brutto sind.");
+        }
+        if (priceType.equals("GROSS")) {
+            return true;
         }
         if (priceType.equals("NET")) {
-            return true;
+            return false;
         }
         throw new ApiException(400, "Preisart ist ungültig.");
     }

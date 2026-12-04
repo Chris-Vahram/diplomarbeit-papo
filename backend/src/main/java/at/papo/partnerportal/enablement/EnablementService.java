@@ -4,7 +4,7 @@ import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.partner.PartnerService;
 import at.papo.partnerportal.product.Product;
-import at.papo.partnerportal.product.ProductDto;
+
 import at.papo.partnerportal.security.CurrentCompany;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -53,11 +53,11 @@ public class EnablementService {
         ProductEnablement.delete("partner = ?1 and product = ?2", partner, product);
     }
 
-    public List<ProductDto> listEnabledProducts(Partner partner) {
+    public List<PartnerProductDto> listEnabledProducts(Partner partner) {
         return ProductEnablement.<ProductEnablement>find(
                 "select e from ProductEnablement e join fetch e.product p left join fetch p.articleCategory "
                         + "where e.partner = ?1 order by p.id", partner).list().stream()
-                .map(e -> ProductDto.from(e.product))
+                .map(e -> PartnerProductDto.from(e.product))
                 .toList();
     }
 

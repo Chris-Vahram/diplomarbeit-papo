@@ -4,11 +4,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.UnaryOperator;
 
 @ApplicationScoped
@@ -40,7 +39,7 @@ public class ImportService {
             Map<String, String> mapping, UnaryOperator<Map<String, String>> rowTransform) {
         ParsedFile parsed = ImportedFileParser.parse(fileBytes, filename);
         List<ImportRowResultDto> results = new ArrayList<>();
-        Set<String> seenInFile = new HashSet<>();
+        Map<String, Integer> seenInFile = new HashMap<>();
         List<Map<String, String>> mappedRows = parsed.rows().stream()
                 .map(fileRow -> rowTransform.apply(mapRow(definition.fields(), mapping, fileRow))).toList();
         definition.prepare(mappedRows);
@@ -53,13 +52,13 @@ public class ImportService {
 
             String identifier = definition.identifierValue(mappedValues);
             if (errors.isEmpty() && identifier != null && !identifier.isBlank()) {
-                String normalizedIdentifier = identifier.toLowerCase();
-                if (seenInFile.contains(normalizedIdentifier)) {
-                    errors.add("Doppelter Eintrag innerhalb der Datei.");
+                String normalizedIdentifier = definition.normalizedIdentifier(identifier);
+                if (seenInFile.containsKey(normalizedIdentifier)) {
+                    errors.add("Doppelter Eintrag innerhalb der Datei (wie Zeile " + seenInFile.get(normalizedIdentifier) + ").");
                 } else if (definition.existsInDb(identifier)) {
-                    errors.add("Existiert bereits.");
+                    errors.add(definition.existsMessage());
                 } else {
-                    seenInFile.add(normalizedIdentifier);
+                    seenInFile.put(normalizedIdentifier, rowNumber);
                 }
             }
 
@@ -71,6 +70,7 @@ public class ImportService {
                 definition.persist(result.data());
             }
         }
+        definition.afterPersist();
 
         long acceptedCount = results.stream().filter(ImportRowResultDto::accepted).count();
         return new ImportReportDto(results.size(), (int) acceptedCount, (int) (results.size() - acceptedCount), results);

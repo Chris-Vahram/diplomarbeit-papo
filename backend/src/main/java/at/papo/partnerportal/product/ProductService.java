@@ -4,12 +4,15 @@ import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.category.Category;
 import at.papo.partnerportal.category.CategoryNames;
 import at.papo.partnerportal.category.CategoryService;
+import at.papo.partnerportal.category.SpecialistArea;
+import at.papo.partnerportal.category.SpecialistAreaService;
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.security.CurrentCompany;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
+import jakarta.persistence.PersistenceException;
 import jakarta.transaction.Transactional;
 
 import java.math.BigDecimal;
@@ -35,6 +38,9 @@ public class ProductService {
     CategoryService categoryService;
 
     @Inject
+    SpecialistAreaService specialistAreaService;
+
+    @Inject
     EntityManager entityManager;
 
     @Inject
@@ -42,7 +48,7 @@ public class ProductService {
 
     public List<ProductDto> list() {
         return Product.<Product>find("select p from Product p left join fetch p.articleCategory"
-                + " where p.company = ?1 order by p.id", currentCompany.resolve())
+                + " left join fetch p.specialistArea where p.company = ?1 order by p.id", currentCompany.resolve())
                 .list().stream().map(ProductDto::from).toList();
     }
 
@@ -52,6 +58,8 @@ public class ProductService {
 
     @Transactional
     public ProductDto create(ProductRequest request) {
+        // Company row first (D4): serializes article-number writes with imports and catalog edits.
+        specialistAreaService.lockCompany(currentCompany.resolve());
         Category category = categoryService.findForProductInput(request.categoryId(), request.category());
         List<Category> lockedCategories = categoryService.lockCategories(category == null
                 ? List.of() : List.of(category.id));
@@ -62,12 +70,13 @@ public class ProductService {
         Product product = new Product();
         product.company = currentCompany.resolve();
         applyRequest(product, request, category);
-        product.persist();
+        persistChecked(product);
         return ProductDto.from(product);
     }
 
     @Transactional
     public ProductDto update(Long id, ProductRequest request) {
+        specialistAreaService.lockCompany(currentCompany.resolve());
         Product initial = findOrThrow(id);
         Long originalCategoryId = initial.articleCategory == null ? null : initial.articleCategory.id;
         Category requestedCategory = categoryService.findForProductInput(request.categoryId(), request.category());
@@ -94,17 +103,78 @@ public class ProductService {
             throw new ApiException(400, "Artikelkategorie ist deaktiviert.");
         }
         applyRequest(product, request, category);
+        persistChecked(product);
         return ProductDto.from(product);
     }
 
     private void applyRequest(Product product, ProductRequest request, Category category) {
+        String number = ArticleNumbers.canonical(request.articleNumber());
+        if (Product.count("company = ?1 and articleNumberNormalized = ?2 and id <> ?3", product.company,
+                ArticleNumbers.normalized(number), product.id == null ? -1L : product.id) > 0) {
+            throw new ApiException(409, ArticleNumbers.DUPLICATE_MESSAGE);
+        }
+        product.setArticleNumber(number);
         product.name = request.name();
-        product.price = request.price();
-        product.taxRatePercent = taxRate(request.taxRatePercent(), product.taxRatePercent);
+        product.setNetPriceAt(request.netPrice(), taxRate(request.taxRatePercent(), product.taxRatePercent));
+        applyGermanZone(product, request.netPriceDe(), request.taxRateDe());
+        product.pp = points(request.pp());
+        product.qp = points(request.qp());
+        product.productGroup = productGroup(request.productGroup());
+        product.specialistArea = specialistAreaService.findForAssignment(product.company,
+                request.specialistAreaId(), product.specialistArea);
         product.description = request.description();
         product.available = request.available() == null || request.available();
         product.articleCategory = category;
         applyImage(product, request.imageUrl());
+    }
+
+    private static void applyGermanZone(Product product, BigDecimal net, BigDecimal rate) {
+        if (net == null && rate == null) {
+            product.netPriceDe = null;
+            product.taxRateDe = null;
+            return;
+        }
+        if (net == null || rate == null) {
+            throw new ApiException(400, "Für Deutschland bitte Nettopreis und Steuersatz angeben.");
+        }
+        if (!ArticleTax.isAllowedDe(rate)) {
+            throw new ApiException(400, ArticleTax.INVALID_RATE_MESSAGE);
+        }
+        product.netPriceDe = ArticleTax.normalizedNet(net);
+        product.taxRateDe = ArticleTax.normalized(rate);
+    }
+
+    private static BigDecimal points(BigDecimal value) {
+        if (value == null) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+        if (value.signum() < 0) {
+            throw new ApiException(400, "PP und QP dürfen nicht negativ sein.");
+        }
+        return value.setScale(2, java.math.RoundingMode.HALF_UP);
+    }
+
+    static ProductGroup productGroup(String value) {
+        try {
+            return ProductGroup.valueOf(value == null ? "" : value.strip());
+        } catch (IllegalArgumentException exception) {
+            throw new ApiException(400, "Bitte eine Produktgruppe von A bis E wählen.");
+        }
+    }
+
+    // The unique constraint is the last guard behind the locked existence check (D4).
+    private void persistChecked(Product product) {
+        try {
+            if (!product.isPersistent()) {
+                product.persist();
+            }
+            entityManager.flush();
+        } catch (PersistenceException exception) {
+            if (ArticleNumbers.isNumberConflict(exception)) {
+                throw new ApiException(409, ArticleNumbers.DUPLICATE_MESSAGE);
+            }
+            throw exception;
+        }
     }
 
     private static BigDecimal taxRate(BigDecimal requested, BigDecimal current) {
@@ -154,7 +224,8 @@ public class ProductService {
 
     private Product findForReadOrThrow(Long id) {
         Product product = Product.<Product>find(
-                "select p from Product p left join fetch p.articleCategory where p.id = ?1 and p.company = ?2",
+                "select p from Product p left join fetch p.articleCategory left join fetch p.specialistArea"
+                        + " where p.id = ?1 and p.company = ?2",
                 id, currentCompany.resolve())
                 .firstResult();
         if (product == null) {
