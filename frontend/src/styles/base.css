@@ -1892,80 +1892,98 @@ modal-dialog[hidden] { display: none; }
 #partner-form { max-width: none; gap: var(--spacing-4); margin-top: 0; }
 #partner-form [hidden] { display: none !important; }
 
-.form-steps-progress {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-3);
-}
-
-.form-steps-progress__bar {
-  flex: 1;
-  height: 0.375rem;
-  border-radius: var(--radius-full);
-  background: var(--bg-subtle);
-  overflow: hidden;
-}
-
-.form-steps-progress__bar span {
-  display: block;
-  height: 100%;
-  background: var(--color-accent-strong);
-  transition: width 200ms ease;
-}
-
-.form-steps-progress__label {
-  color: var(--text-secondary);
-  font-size: var(--font-size-xs);
-  white-space: nowrap;
-}
-
+/* Progress line: one circle per step, the line runs through all circles; the segment after a
+   complete step is filled. Labels alternate above (odd steps) and below (even steps). */
 .form-steps {
+  --step-label: 2.25rem;
+  --step-dot: 1.75rem;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  gap: var(--spacing-1);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.form-steps__item {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--spacing-2);
+.form-steps li { position: relative; }
+
+.form-steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--step-label) + var(--step-dot) / 2 - 0.0625rem);
+  left: 50%;
   width: 100%;
-  padding: var(--spacing-2);
-  border: 0.0625rem solid transparent;
-  border-radius: var(--radius-md);
+  height: 0.125rem;
+  background: var(--border-default);
+}
+
+.form-steps li[data-state="complete"]:not(:last-child)::after { background: var(--color-accent-strong); }
+
+.form-steps__item {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: var(--step-label) var(--step-dot) var(--step-label);
+  justify-items: center;
+  width: 100%;
+  padding: 0;
+  border: none;
   background: none;
   color: var(--text-secondary);
   font: inherit;
-  text-align: left;
   cursor: pointer;
 }
-
-.form-steps__item:hover { background: var(--bg-subtle); }
-.form-steps__item[aria-current="step"] { border-color: var(--color-accent-strong); color: var(--text-primary); }
 
 .form-steps__marker {
   display: grid;
   place-items: center;
-  flex: none;
-  width: 1.5rem;
-  height: 1.5rem;
+  grid-row: 2;
+  width: var(--step-dot);
+  height: var(--step-dot);
+  border: 0.125rem solid var(--border-strong);
   border-radius: var(--radius-full);
-  background: var(--bg-subtle);
+  background: var(--bg-surface);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
+  transition: transform 150ms ease;
 }
 
-.form-steps__item[data-state="complete"] .form-steps__marker { background: var(--color-accent-strong); color: var(--text-inverse, #fff); }
-.form-steps__item[data-state="incomplete"] .form-steps__marker { background: var(--color-error-100); color: var(--color-error); }
+.form-steps__item:hover .form-steps__marker { transform: scale(1.1); }
 
-.form-steps__text { display: grid; min-width: 0; }
+.form-steps__item[data-state="complete"] .form-steps__marker {
+  border-color: var(--color-accent-strong);
+  background: var(--color-accent-strong);
+  color: var(--text-inverse);
+}
+
+.form-steps__item[data-state="incomplete"] .form-steps__marker {
+  border-color: var(--color-error);
+  background: var(--color-error-50);
+  color: var(--color-error);
+}
+
+.form-steps__item[aria-current="step"] { color: var(--text-primary); }
+.form-steps__item[aria-current="step"] .form-steps__marker {
+  box-shadow: 0 0 0 0.25rem var(--color-accent-100);
+  border-color: var(--color-accent-strong);
+}
+
+.form-steps__text {
+  display: grid;
+  justify-self: unsafe center; /* a long label may overflow its narrow column on both sides */
+  max-width: 12rem;
+  padding: var(--spacing-1) 0;
+  text-align: center;
+}
+
+.form-steps li:nth-child(odd) .form-steps__text { grid-row: 1; align-self: end; }
+.form-steps li:nth-child(even) .form-steps__text { grid-row: 3; align-self: start; }
 
 .form-steps__title {
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
 }
 
 .form-steps__summary {
@@ -4577,9 +4595,9 @@ legend {
   }
 
   /* Phones: only markers in the step list, the current step keeps its title. */
-  .form-steps__text { display: none; }
-  .form-steps { display: flex; justify-content: space-between; }
-  .form-steps__item { padding: var(--spacing-1); }
+  .form-steps { --step-label: 1.5rem; }
+  .form-steps__summary { display: none; }
+  .form-steps__title { font-size: var(--font-size-xs); }
   .form-review { grid-template-columns: 1fr; }
 
   .address-fields.entity-form--grid {

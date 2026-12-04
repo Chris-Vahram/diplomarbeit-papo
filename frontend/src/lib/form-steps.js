@@ -1,10 +1,10 @@
 // Step-by-step form inside one <form>. Every step is a <section class="form-step"> that stays in
 // the DOM, so values survive any jump; only the current step is shown. Above the steps: a
-// progress bar and a clickable step list with a short summary per step. The last step is the
-// review: it lists all values, names missing required fields and enables submit only when every
-// step is complete.
+// clickable progress line with one circle per step and a short summary per step. The last step
+// is the review: it lists all values, names missing required fields and enables submit only when
+// every step is complete.
 //
-// Markup: <div class="form-steps-progress"></div> <ol class="form-steps"></ol>
+// Markup: <ol class="form-steps"></ol>
 //         <section class="form-step" data-step="…" data-title="…">…</section> … (last = review,
 //         containing <div class="form-review"></div>)
 //         footer with [data-step-back], [data-step-next] and the submit button.
@@ -33,7 +33,6 @@ export function createFormSteps(form, { summaries = {} } = {}) {
   const inputSteps = steps.slice(0, -1);
   const last = steps.length - 1;
   const list = form.querySelector(".form-steps");
-  const progress = form.querySelector(".form-steps-progress");
   const review = form.querySelector(".form-review");
   const back = form.querySelector("[data-step-back]");
   const next = form.querySelector("[data-step-next]");
@@ -63,11 +62,13 @@ export function createFormSteps(form, { summaries = {} } = {}) {
     const doneCount = complete.filter((ok, i) => ok && visited.has(i)).length;
 
     steps.forEach((step, i) => (step.hidden = i !== current));
+    list.setAttribute("aria-label", `Schritte, ${doneCount} von ${inputSteps.length} vollständig`);
     items.forEach((item, i) => {
       const isReview = i === last;
       const ok = isReview ? allComplete : complete[i];
       const state = ok && (visited.has(i) || isReview) ? "complete" : visited.has(i) && !isReview ? "incomplete" : "open";
       item.dataset.state = state;
+      item.parentElement.dataset.state = state;
       item.querySelector(".form-steps__marker").textContent = state === "complete" ? "✓" : state === "incomplete" ? "!" : String(i + 1);
       if (i === current) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
@@ -76,12 +77,6 @@ export function createFormSteps(form, { summaries = {} } = {}) {
       item.setAttribute("aria-label", `Schritt ${i + 1}: ${steps[i].dataset.title}${state === "incomplete" ? ", unvollständig" : state === "complete" ? ", vollständig" : ""}`);
     });
 
-    progress.innerHTML = `
-      <div class="form-steps-progress__bar" role="progressbar" aria-valuemin="0" aria-valuemax="${inputSteps.length}"
-        aria-valuenow="${doneCount}" aria-label="Vollständige Schritte">
-        <span style="width:${(doneCount / inputSteps.length) * 100}%"></span>
-      </div>
-      <span class="form-steps-progress__label">${doneCount} von ${inputSteps.length} Schritten vollständig</span>`;
 
     back.disabled = current === 0;
     next.hidden = current === last;

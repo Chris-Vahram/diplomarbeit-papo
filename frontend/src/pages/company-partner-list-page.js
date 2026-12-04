@@ -23,13 +23,12 @@ const formStep = (id, title, fields) => `
 const STEP_SUMMARIES = {
   general: (form) => [form.elements.partnerNumber.value, form.elements.name.value].map((v) => v.trim()).filter(Boolean).join(" · "),
   address: (form) => [form.elements.addressPostalCode.value, form.elements.addressCity.value].map((v) => v.trim()).filter(Boolean).join(" "),
-  contact: (form) => form.elements.email.value.trim() || form.elements.phone.value.trim(),
   tax: (form) => form.elements.taxIdentifierValue.value.trim(),
-  commission: (form) =>
-    form.elements.commissionPercentPreset.value === "custom"
-      ? (form.elements.commissionPercentCustom.value && `${form.elements.commissionPercentCustom.value} %`)
-      : `${form.elements.commissionPercentPreset.value} %`,
-  internal: (form) => (form.elements.internalNote.value.trim() ? "Notiz vorhanden" : ""),
+  commission: (form) => {
+    const custom = form.elements.commissionPercentPreset.value === "custom";
+    const rate = custom ? form.elements.commissionPercentCustom.value : form.elements.commissionPercentPreset.value;
+    return [rate && `${rate} %`, form.elements.internalNote.value.trim() && "Notiz"].filter(Boolean).join(" · ");
+  },
 };
 class CompanyPartnerListPage extends HTMLElement {
   connectedCallback() {
@@ -43,11 +42,12 @@ class CompanyPartnerListPage extends HTMLElement {
       <modal-dialog id="partner-modal" title="Neuer Partner">
         <form id="partner-form" class="entity-form partner-form">
           <input type="hidden" name="id" />
-          <div class="form-steps-progress"></div>
           <ol class="form-steps"></ol>
-          ${formStep("general", "Allgemein", `
+          ${formStep("general", "Stammdaten", `
             <form-field label="Partnernummer" name="partnerNumber" required></form-field>
             <form-field label="Name" name="name" required></form-field>
+            <form-field label="E-Mail" name="email" type="email"></form-field>
+            <form-field label="Telefon" name="phone"></form-field>
             <p class="partner-form__hint" id="partner-number-hint" hidden>
               Anmelden kann sich ein Partner nur über ein verknüpftes Login (Schaltfläche „Logins“). Eine Änderung der Partnernummer ändert daran nichts.
             </p>
@@ -56,11 +56,8 @@ class CompanyPartnerListPage extends HTMLElement {
               Aktiv
             </label>`)}
           ${formStep("address", "Anschrift", addressFieldsHtml("address"))}
-          ${formStep("contact", "Kontakt", `
-            <form-field label="E-Mail" name="email" type="email"></form-field>
-            <form-field label="Telefon" name="phone"></form-field>`)}
           ${formStep("tax", "Steuer", taxIdentifierFieldsHtml())}
-          ${formStep("commission", "Provision", `
+          ${formStep("commission", "Provision & Notiz", `
             <form-field label="Satz" name="commissionPercentPreset">
               <select name="commissionPercentPreset">
                 <option value="5">5%</option>
@@ -69,8 +66,7 @@ class CompanyPartnerListPage extends HTMLElement {
                 <option value="custom">Individuell</option>
               </select>
             </form-field>
-            <form-field label="Individueller Wert (%)" name="commissionPercentCustom" type="number" step="0.01" min="0" max="100"></form-field>`)}
-          ${formStep("internal", "Intern", `
+            <form-field label="Individueller Wert (%)" name="commissionPercentCustom" type="number" step="0.01" min="0" max="100"></form-field>
             <form-field class="form-field--wide" label="Notiz – nur für das Unternehmen" name="internalNote">
               <textarea name="internalNote" maxlength="4000" rows="3"></textarea>
             </form-field>`)}
