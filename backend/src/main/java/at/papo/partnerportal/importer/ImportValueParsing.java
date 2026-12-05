@@ -21,9 +21,18 @@ final class ImportValueParsing {
         return isBlank(value) ? null : value.trim();
     }
 
-    // Accepts both "12.50" and the German "12,50".
+    // Plain decimal numbers only, so a short cell like "1e999999" cannot trigger huge arithmetic.
+    private static final java.util.regex.Pattern PLAIN_DECIMAL =
+            java.util.regex.Pattern.compile("-?\\d{1,12}([.,]\\d{1,6})?");
+
+    // Accepts both "12.50" and the German "12,50"; anything else (exponents, more than 12
+    // integer or 6 decimal digits) is reported by the caller as "keine gültige Zahl".
     static BigDecimal parseDecimal(String value) {
-        return new BigDecimal(value.trim().replace(",", "."));
+        String trimmed = value.trim();
+        if (!PLAIN_DECIMAL.matcher(trimmed).matches()) {
+            throw new NumberFormatException("not a plain decimal");
+        }
+        return new BigDecimal(trimmed.replace(",", "."));
     }
 
     // null = present but unparseable; caller treats blank separately.

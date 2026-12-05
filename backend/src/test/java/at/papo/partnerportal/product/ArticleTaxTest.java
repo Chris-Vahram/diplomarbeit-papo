@@ -128,4 +128,11 @@ class ArticleTaxTest {
         assertFalse(ArticleTax.isAllowedDe(d("20")));
         assertFalse(ArticleTax.isAllowed(d("19")));
     }
+
+    @Test
+    void sizeLimitUsesTheStoredFourDecimalNet() {
+        // 83333333.32915 -> stored 83333333.3292 -> gross 100000000.00 exceeds the column.
+        assertFalse(ArticleTax.fits(d("83333333.32915"), d("20")));
+        assertTrue(ArticleTax.fits(d("83333333.3249"), d("20")));
+    }
 }

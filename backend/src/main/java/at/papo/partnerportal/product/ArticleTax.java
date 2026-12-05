@@ -27,8 +27,10 @@ public final class ArticleTax {
     public static final BigDecimal MAX_AMOUNT = new BigDecimal("99999999.99");
     public static final String TOO_LARGE_MESSAGE = "Wert ist zu groß (höchstens 99.999.999,99).";
 
+    // Checks the value that is actually stored (net rounded to four decimals) and its gross.
     public static boolean fits(BigDecimal net, BigDecimal rate) {
-        return net.compareTo(MAX_AMOUNT) <= 0 && grossFromNet(net, rate).compareTo(MAX_AMOUNT) <= 0;
+        BigDecimal stored = normalizedNet(net);
+        return stored.compareTo(MAX_AMOUNT) <= 0 && grossFromNet(stored, rate).compareTo(MAX_AMOUNT) <= 0;
     }
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);

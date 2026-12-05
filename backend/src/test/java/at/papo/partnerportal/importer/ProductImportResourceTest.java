@@ -186,6 +186,22 @@ class ProductImportResourceTest {
     }
 
     @Test
+    void exponentAndRoundingBoundaryAreRowErrors() {
+        String csv = "Nr;Artikel;Preis;Gruppe\n"
+                + "IMP-EXP-OK;Import Grenze gültig;5;A\n"
+                + "IMP-EXP;Import Exponent;1e999999;A\n"
+                + "IMP-EDGE;Import Rundungsgrenze;83333333,32915;A\n";
+        // As gross, 83333333.32915 is a valid price (net 69444444.4410); only the exponent row fails.
+        commit(companyToken(), csv, MAPPING, "GROSS").statusCode(200)
+                .body("acceptedCount", is(2))
+                .body("rows[1].errors[0]", is("Preis ist keine gültige Zahl."));
+        commit(companyToken(), "Nr;Artikel;Preis;Gruppe\nIMP-EDGE2;Import Rundungsgrenze;83333333,32915;A\n",
+                MAPPING, "NET").statusCode(200)
+                .body("acceptedCount", is(0))
+                .body("rows[0].errors[0]", is("Preis: Wert ist zu groß (höchstens 99.999.999,99)."));
+    }
+
+    @Test
     void concurrentImportsWithOverlappingNumberCreateItOnce() throws Exception {
         String token = companyToken();
         CountDownLatch start = new CountDownLatch(1);

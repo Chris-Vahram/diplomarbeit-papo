@@ -6,6 +6,16 @@ function looksGross(header) {
   return /brutto|gross/i.test(header ?? "");
 }
 
+function looksNet(header) {
+  return /netto|\bnet\b/i.test(header ?? "");
+}
+
+// One price type applies to both zones, so AT and DE columns must not mix net and gross headers.
+function mixedPriceColumns(mapping) {
+  const headers = [mapping.price, mapping.priceDe].filter(Boolean);
+  return headers.some(looksGross) && headers.some(looksNet);
+}
+
 class CompanyImportPage extends HTMLElement {
   connectedCallback() {
     this.classList.add("area--company");
@@ -72,7 +82,7 @@ class CompanyImportPage extends HTMLElement {
               </select>
             </label>
           </div>
-          ${this.currentEntity === "products" && field.key === "price" ? this.priceTypeRowHtml(preview.suggestedMapping.price) : ""}
+          ${this.currentEntity === "products" && field.key === "price" ? this.priceTypeRowHtml() : ""}
         `
       )
       .join("");
@@ -95,22 +105,22 @@ class CompanyImportPage extends HTMLElement {
 
   // Article import (data-import spec): the company states whether the price columns (AT and DE)
   // hold net or gross prices; net is preselected and is the stored master value.
-  priceTypeRowHtml(suggestedHeader) {
-    const gross = looksGross(suggestedHeader);
+  priceTypeRowHtml() {
     return `
       <div class="import-field-row import-field-row--sub">
         <label>
           Preisspalten enthalten
           <select id="price-type-select">
-            <option value="NET" ${gross ? "" : "selected"}>Nettopreise (ohne USt)</option>
-            <option value="GROSS" ${gross ? "selected" : ""}>Bruttopreise (inkl. USt)</option>
+            <option value="NET" selected>Nettopreise (ohne USt)</option>
+            <option value="GROSS">Bruttopreise (inkl. USt)</option>
           </select>
         </label>
         <p class="import-field-row__hint">Im Portal wird der Nettopreis gespeichert. Bruttopreise werden mit dem Steuersatz der Zeile umgerechnet (AT ohne Steuersatz: 20 %); der Bruttopreis bleibt dabei centgenau gleich.</p>
       </div>`;
   }
 
-  // Follows the price-column choice ("Preis brutto" -> Bruttopreise) until the company picks a type itself.
+  // Net stays preselected (data-import spec); a gross-looking AT column only suggests "Brutto"
+  // until the company picks a type itself.
   wirePriceType() {
     const typeSelect = this.content.querySelector("#price-type-select");
     const priceSelect = this.content.querySelector('[data-field-key="price"]');
@@ -127,6 +137,11 @@ class CompanyImportPage extends HTMLElement {
     this.content.querySelectorAll("[data-field-key]").forEach((select) => {
       if (select.value) mapping[select.dataset.fieldKey] = select.value;
     });
+
+    if (this.currentEntity === "products" && mixedPriceColumns(mapping)) {
+      showToast("Die Preisspalten AT und DE mischen Netto- und Bruttopreise. Bitte beide Spalten mit derselben Preisart importieren.", "error");
+      return;
+    }
 
     const formData = new FormData();
     formData.append("file", this.currentFile);

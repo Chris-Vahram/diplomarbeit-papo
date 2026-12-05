@@ -25,6 +25,8 @@
   `uk_product_company_article_number`, `uk_specialist_area_code`, `uk_specialist_area_name` vorhanden, Duplikat
   „x1“/„X1“ von der DB abgewiesen. Zweiter Start ohne Änderung. Bruttoänderung auf 24,00 durch die alte Version
   → nächster Start setzt Netto 20,0000 und protokolliert den Abgleich. Nur eine Demofirma (NORMAL-Modus seedet keine zweite).
+  Wiederholt 05.12.2026 nach mengenbasierter Migration mit 20 000 zusätzlichen Artikeln: alle 20 008 Artikel
+  mit Nummer und Netto, kein Brutto verändert, Start 2,2 s (ohne Zusatzartikel 1,8 s), Abgleich wie oben.
 
 ## 5. Import — essential
 
