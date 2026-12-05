@@ -2,9 +2,11 @@
 
 ## Purpose
 Guest checkout in a partner's public shop: browser cart, checkout form without online payment, server-side order resolution with abuse protection, and a confirmation with printable receipt. Shop orders enter the same order pipeline as portal orders (B-01).
+
 ## Requirements
+
 ### Requirement: Shop cart
-Visitors SHALL add articles of the public catalogue to a cart, change quantities and remove lines. The cart SHALL be stored in the browser per shop and show gross line totals, the gross total and the contained USt per rate.
+Visitors SHALL add articles of the public catalogue to a cart, change quantities and remove lines. The cart SHALL be stored in the browser per shop and show gross line totals, the gross total and the contained USt per rate, computed with the totals rule of the article-tax capability, so that cart, stored order and receipt show identical figures.
 
 #### Scenario: Cart survives reload
 - **WHEN** a visitor adds an article and reloads the page
@@ -13,6 +15,10 @@ Visitors SHALL add articles of the public catalogue to a cart, change quantities
 #### Scenario: Article no longer available
 - **WHEN** an article in the cart becomes unavailable or is no longer enabled
 - **THEN** the cart marks the line "Nicht mehr verfügbar" and excludes it from checkout
+
+#### Scenario: Cart matches the stored order
+- **WHEN** a visitor orders 3 pieces of an article with net 10.8250 at 20 percent
+- **THEN** the cart, the order confirmation and the printable receipt all show gross 38.97 and USt 6.49
 
 ### Requirement: Checkout form
 The checkout SHALL require Nachname, street, postal code, city and e-mail, and SHALL offer first name and phone as optional fields. It SHALL show the order summary, the payment note "Die Rechnung erhalten Sie mit der Lieferung." and a submit button labelled "Zahlungspflichtig bestellen".

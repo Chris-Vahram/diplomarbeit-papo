@@ -44,13 +44,13 @@ class CategoryResourceTest {
                 .body("category", is("Umbenannte Kategorie"));
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Verwaltung Artikel geändert\",\"price\":2.00,\"categoryId\":" + categoryId + "}")
+                .body("{\"name\":\"Verwaltung Artikel geändert\",\"articleNumber\":\"CAT-20\",\"productGroup\":\"A\",\"netPrice\":2.00,\"categoryId\":" + categoryId + "}")
                 .when().put("/api/company/products/" + productId)
                 .then().statusCode(200)
                 .body("categoryId", is(categoryId));
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Neuer inaktiver Artikel\",\"price\":3.00,\"categoryId\":" + categoryId + "}")
+                .body("{\"name\":\"Neuer inaktiver Artikel\",\"articleNumber\":\"CAT-21\",\"productGroup\":\"A\",\"netPrice\":3.00,\"categoryId\":" + categoryId + "}")
                 .when().post("/api/company/products")
                 .then().statusCode(400)
                 .body("message", containsString("deaktiviert"));
@@ -111,7 +111,7 @@ class CategoryResourceTest {
             Future<Response> assign = executor.submit(() -> {
                 start.await();
                 return given().auth().oauth2(token).contentType("application/json")
-                        .body("{\"name\":\"Paralleler Artikel\",\"price\":2.00,\"categoryId\":" + categoryId + "}")
+                        .body("{\"name\":\"Paralleler Artikel\",\"articleNumber\":\"CAT-22\",\"productGroup\":\"A\",\"netPrice\":2.00,\"categoryId\":" + categoryId + "}")
                         .when().put("/api/company/products/" + productId).then().extract().response();
             });
             start.countDown();
@@ -139,7 +139,7 @@ class CategoryResourceTest {
             Future<Response> assign = executor.submit(() -> {
                 start.await();
                 return given().auth().oauth2(token).contentType("application/json")
-                        .body("{\"name\":\"Sperrparalleler Artikel\",\"price\":2.00,\"categoryId\":" + categoryId + "}")
+                        .body("{\"name\":\"Sperrparalleler Artikel\",\"articleNumber\":\"CAT-23\",\"productGroup\":\"A\",\"netPrice\":2.00,\"categoryId\":" + categoryId + "}")
                         .when().put("/api/company/products/" + productId).then().extract().response();
             });
             start.countDown();
@@ -166,8 +166,13 @@ class CategoryResourceTest {
     private int createProduct(String token, String name, Integer categoryId) {
         String category = categoryId == null ? "" : ",\"categoryId\":" + categoryId;
         return given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"" + name + "\",\"price\":1.00" + category + "}")
+                .body("{\"name\":\"" + name + "\",\"articleNumber\":\"" + number(name) + "\",\"productGroup\":\"A\",\"netPrice\":1.00" + category + "}")
                 .when().post("/api/company/products")
                 .then().statusCode(200).extract().path("id");
+    }
+
+    private static String number(String name) {
+        String number = "CAT-" + name.replaceAll("[^A-Za-z0-9]", "-");
+        return number.length() > 30 ? number.substring(0, 30) : number;
     }
 }

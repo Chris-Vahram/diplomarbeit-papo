@@ -59,7 +59,7 @@ public record ShopOrderConfirmationDto(
         List<TaxLine> taxes = byRate.entrySet().stream()
                 .map(entry -> {
                     ArticleTax.Totals totals = ArticleTax.totals(entry.getValue().stream()
-                            .map(item -> new ArticleTax.Line(item.unitPriceSnapshot, item.quantity, item.taxRatePercentSnapshot))
+                            .map(OrderItem::taxLine)
                             .toList());
                     return new TaxLine(entry.getKey(), totals.net(), totals.tax());
                 })

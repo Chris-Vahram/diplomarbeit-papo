@@ -71,7 +71,7 @@ class ProductCategorySourceTest {
     void createdArticleStoresOnlyTheReference() {
         String token = tokens.tokenFor("company-demo", "company-demo");
         long id = given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Nur Referenz\",\"price\":2.5,\"available\":true,\"category\":\"Werkzeug\"}")
+                .body("{\"name\":\"Nur Referenz\",\"articleNumber\":\"PRO-25\",\"productGroup\":\"A\",\"netPrice\":2.5,\"available\":true,\"category\":\"Werkzeug\"}")
                 .when().post("/api/company/products")
                 .then().statusCode(200).body("category", is("Werkzeug")).extract().jsonPath().getLong("id");
         QuarkusTransaction.requiringNew().run(() -> assertEquals("Werkzeug", Product.<Product>findById(id).articleCategory.name));

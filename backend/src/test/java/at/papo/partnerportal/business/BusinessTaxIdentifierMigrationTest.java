@@ -37,6 +37,9 @@ class BusinessTaxIdentifierMigrationTest {
             entityManager.createNativeQuery("update " + table + " set company_id = null").executeUpdate();
         }
         entityManager.createNativeQuery("delete from company_login").executeUpdate();
+        // Fachbereiche did not exist before tenancy either (extend-article-master).
+        entityManager.createNativeQuery("update product set specialist_area_id = null").executeUpdate();
+        entityManager.createNativeQuery("delete from specialist_areas").executeUpdate();
     }
 
     private static final String UNKNOWN_PARTNER_NUMBER = "MIGRATION-UNKNOWN";

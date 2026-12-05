@@ -18,8 +18,8 @@ public record OrderItemDto(
     public static OrderItemDto from(OrderItem item) {
         return new OrderItemDto(item.product.id, item.product.name, item.quantity, item.unitPriceSnapshot,
                 item.unitPriceSnapshot.multiply(BigDecimal.valueOf(item.quantity)), item.taxRatePercentSnapshot,
-                ArticleTax.net(item.unitPriceSnapshot, item.taxRatePercentSnapshot),
-                ArticleTax.totals(List.of(new ArticleTax.Line(item.unitPriceSnapshot, item.quantity,
-                        item.taxRatePercentSnapshot))).net());
+                item.unitNetSnapshot != null ? item.unitNetSnapshot
+                        : ArticleTax.net(item.unitPriceSnapshot, item.taxRatePercentSnapshot),
+                ArticleTax.totals(List.of(item.taxLine())).net());
     }
 }

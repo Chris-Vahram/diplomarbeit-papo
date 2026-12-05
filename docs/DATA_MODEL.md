@@ -83,8 +83,15 @@ erDiagram
     PRODUCT {
         Long id PK
         String name
-        BigDecimal price "10.2, Bruttopreis inkl. USt"
+        String articleNumber "30, BMD-Artikelnummer, eindeutig je Firma"
+        BigDecimal netPriceAt "12.4, Nettopreis AT (Stammwert)"
+        BigDecimal price "10.2, Bruttopreis AT, aus netPriceAt abgeleitet"
         BigDecimal taxRatePercent "5.2, 20/13/10/0, Standard 20"
+        BigDecimal netPriceDe "12.4, optional"
+        BigDecimal taxRateDe "5.2, 19/7/0, optional"
+        BigDecimal pp "10.2, Provisionspunkte"
+        BigDecimal qp "10.2, Qualifikationspunkte"
+        String productGroup "A-E"
         String description
         boolean available
         Long article_category_id FK "optional"
@@ -171,6 +178,7 @@ erDiagram
         int quantity
         BigDecimal unitPriceSnapshot "10.2, Bruttopreis zum Bestellzeitpunkt"
         BigDecimal taxRatePercentSnapshot "5.2, Steuersatz zum Bestellzeitpunkt"
+        BigDecimal unitNetSnapshot "12.4, Nettopreis zum Bestellzeitpunkt, alt: leer"
     }
 
     ORDER_EMAIL {
@@ -282,6 +290,16 @@ USt-Satz des Artikels (erlaubt 20, 13, 10 oder 0 %, Standard 20 %; add-article-t
 vorläufige Entscheidung vom 15.10.2026). Netto = Brutto / (1 + Satz/100), kaufmännisch auf
 zwei Stellen gerundet (`ArticleTax`). Beim Start setzt `ArticleTaxMigrationService` bei
 Bestandsartikeln ohne Satz 20 % und lässt den Preis unverändert als Brutto stehen.
+
+Seit `extend-article-master` (04.12.2026) ist `netPriceAt` (vier Nachkommastellen) der Stammwert;
+`price` wird daraus abgeleitet (Brutto je Stück, kaufmännisch auf Cent). Vier Nachkommastellen
+stellen jeden zweistelligen Bruttopreis exakt wieder her. Optional gibt es eine Preiszone DE
+(`netPriceDe`, `taxRateDe` 19/7/0); Bestellungen nutzen immer AT. `articleNumber` ist die sichtbare
+BMD-Artikelnummer (Text, führende Nullen bleiben, eindeutig je Firma über `articleNumberNormalized`).
+`pp`, `qp`, `productGroup` (A–E) und der optionale `specialistArea` (Fachbereich-Katalog der Firma,
+Tabelle `specialist_areas`) ergänzen den Stamm. `ArticleMasterMigrationService` füllt beim Start
+Netto, vorläufige Nummern `PAPO-<id>`, PP/QP 0 und Gruppe E und gleicht nach einem Rollback
+geänderte Bruttopreise ab.
 `imageUrl` bleibt für externe Bild-URLs erhalten; bei einem
 hochgeladenen oder aus der Galerie gewählten Bild verweist `image` optional auf
 einen gespeicherten `ProductImage`-Datensatz.
@@ -338,7 +356,9 @@ Status-Workflow `SUBMITTED → REVIEWED → FULFILLED`, nur von der Firma
 
 ### OrderItem
 Eine Bestellzeile (Artikel + Menge). `unitPriceSnapshot` speichert den
-Bruttopreis, `taxRatePercentSnapshot` den Steuersatz zum Bestellzeitpunkt — schützt historische Bestellungen und
+Bruttopreis, `taxRatePercentSnapshot` den Steuersatz, seit `extend-article-master` auch
+`unitNetSnapshot`, `ppSnapshot`, `qpSnapshot` und `productGroupSnapshot` (AT-Werte; bei älteren
+Zeilen leer, deren Summen bleiben unverändert) zum Bestellzeitpunkt — schützt historische Bestellungen und
 Provisionen vor späteren zentralen Preisänderungen.
 
 ### CommissionRecord

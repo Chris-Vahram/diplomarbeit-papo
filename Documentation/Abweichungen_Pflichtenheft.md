@@ -124,3 +124,28 @@ Kennzeichnung „Bestand vor DOI“, ohne dass sie ein DOI durchlaufen haben.
 **Begründung:** Im System liegen derzeit nur Demo-Daten. Ein nachträgliches DOI für Demo-Kunden würde die
 Demo sperren, ohne fachlichen Nutzen. Vor der Übernahme echter Kundendaten ist zu entscheiden, wie Bestandskunden
 behandelt werden (Punkt der Checkliste „Vor echten Daten“).
+
+---
+
+## A-04 — Artikelstamm: Preiszone immer AT, weitere §5.1-Felder später
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §5.1, §5.2, §5.4 |
+| **Datum** | 04.12.2026 |
+| **Status** | vorläufig (Chris entschieden) |
+| **Change** | `extend-article-master` |
+
+**Vorgabe im Pflichtenheft:** Nettopreis je Preiszone (mindestens AT und DE, igL/Reverse Charge je Geschäftsfall),
+MwSt. je Land, dazu Provisionsmodell, Einschulung erforderlich, Besitz qualifiziert, Gutschein/Aktion, Shopstatus
+mit Gültigkeit, Seriennummernführung und maximale Warenkorbmenge je Artikel.
+
+**Was abweicht:** Umgesetzt sind Artikelnummer, Nettopreis und Steuersatz AT (Pflicht) und DE (optional), PP, QP,
+Produktgruppe A–E, Produktkategorie (über die bestehenden Artikelkategorien) und Fachbereich (Katalog je Firma).
+Jede Bestellung verwendet die Preiszone AT; DE-Preise stehen nur im Artikelstamm. igL/Reverse Charge, die
+Steuermatrix und die übrigen genannten Felder fehlen. Bestehende Artikel erhalten vorläufige Nummern `PAPO-<id>`.
+
+**Begründung:** Für die Zonenwahl fehlt noch das Land des Endkunden (Change 2T). Provisionsmodell und
+Einschulungsfelder gehören zu 4T.1 und 4C, die übrigen Felder sind in der Aufgabenliste unter „Später“ geplant.
+Ohne BMD-Beispieldatei ist das Format der Artikelnummer eine Annahme (Buchstaben, Ziffern, `-`, `.`, `/`,
+höchstens 30 Zeichen).
