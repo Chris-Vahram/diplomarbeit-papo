@@ -78,12 +78,15 @@ export function createFormSteps(form) {
     submit.hidden = current !== last;
     submit.disabled = !allComplete;
 
-    if (current === last) {
-      review.innerHTML = inputSteps
+    // Rendered on every step: the hidden review still sets the (constant) dialog height.
+    review.innerHTML = inputSteps
         .map((step, i) => {
           const missing = missingOf(step).map(labelOf);
           const rows = controlsOf(step)
-            .map((control) => `<dt>${escapeHtml(labelOf(control))}</dt><dd>${escapeHtml(valueOf(control)) || "–"}</dd>`)
+            .map((control) => {
+              const value = escapeHtml(valueOf(control));
+              return `<dt>${escapeHtml(labelOf(control))}</dt><dd title="${value}">${value || "–"}</dd>`;
+            })
             .join("");
           return `
           <section class="form-review__section${missing.length ? " form-review__section--missing" : ""}">
@@ -91,12 +94,13 @@ export function createFormSteps(form) {
               <h4>${escapeHtml(step.dataset.title)}</h4>
               <button type="button" class="button-ghost" data-step-index="${i}">Ändern</button>
             </header>
-            ${missing.length ? `<p class="form-review__missing">Fehlt: ${escapeHtml(missing.join(", "))}</p>` : ""}
+            ${missing.length
+              ? `<p class="form-review__status form-review__status--missing">Fehlt: ${escapeHtml(missing.join(", "))}</p>`
+              : `<p class="form-review__status form-review__status--ok">Vollständig</p>`}
             <dl>${rows}</dl>
           </section>`;
         })
         .join("");
-    }
   }
 
   function go(index) {
