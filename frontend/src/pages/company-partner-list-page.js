@@ -5,10 +5,19 @@ import { priceStackHtml } from "../lib/price.js";
 import { escapeHtml } from "../lib/html.js";
 import { addressFieldsHtml, readAddress, fillAddress } from "../lib/address-fields.js";
 import { taxIdentifierFieldsHtml, readTaxIdentifier, fillTaxIdentifier } from "../lib/tax-identifier-fields.js";
+import { createFormSteps } from "../lib/form-steps.js";
 import { renderShopStatus, shopActionButton } from "../lib/shop-status.js";
 
 // Commission dropdown presets per FSD FR-19/partner-management spec: 5/10/15 or a custom value.
 const COMMISSION_PRESETS = ["5", "10", "15"];
+
+
+// Partner dialog step (lib/form-steps.js): one topic per step, all steps stay in the form.
+const formStep = (id, title, fields) => `
+  <section class="form-step" data-step="${id}" data-title="${title}" aria-labelledby="partner-step-${id}" hidden>
+    <h3 class="form-step__title" id="partner-step-${id}">${title}</h3>
+    <div class="entity-form--grid">${fields}</div>
+  </section>`;
 
 class CompanyPartnerListPage extends HTMLElement {
   connectedCallback() {
@@ -19,35 +28,44 @@ class CompanyPartnerListPage extends HTMLElement {
         <button type="button" class="button-primary" id="new-partner-btn">Neuer Partner</button>
       </div>
       <data-table id="partner-table"></data-table>
-      <modal-dialog id="partner-modal" title="Neuer Partner">
-        <form id="partner-form" class="entity-form entity-form--grid">
+      <modal-dialog id="partner-modal" title="Neuer Partner" confirm-discard>
+        <form id="partner-form" class="entity-form partner-form">
           <input type="hidden" name="id" />
-          <form-field label="Partnernummer" name="partnerNumber" required></form-field>
-          <p class="partner-form__hint" id="partner-number-hint" hidden>
-            Anmelden kann sich ein Partner nur über ein verknüpftes Login (Schaltfläche „Logins“). Eine Änderung der Partnernummer ändert daran nichts.
-          </p>
-          <form-field label="Name" name="name" required></form-field>
-          ${addressFieldsHtml("address")}
-          ${taxIdentifierFieldsHtml()}
-          <form-field label="E-Mail" name="email" type="email"></form-field>
-          <form-field label="Telefon" name="phone"></form-field>
-          <form-field class="form-field--wide" label="Interne Notiz – nur für das Unternehmen" name="internalNote">
-            <textarea name="internalNote" maxlength="4000" rows="5"></textarea>
-          </form-field>
-          <form-field label="Provision" name="commissionPercentPreset">
-            <select name="commissionPercentPreset">
-              <option value="5">5%</option>
-              <option value="10">10%</option>
-              <option value="15">15%</option>
-              <option value="custom">Individuell</option>
-            </select>
-          </form-field>
-          <form-field label="Individueller Wert (%)" name="commissionPercentCustom" type="number" step="0.01" min="0" max="100"></form-field>
-          <label class="checkbox-field">
-            <input type="checkbox" name="active" checked />
-            Aktiv
-          </label>
+          <ol class="form-steps"></ol>
+          ${formStep("general", "Stammdaten", `
+            <form-field label="Partnernummer" name="partnerNumber" required></form-field>
+            <form-field label="Name" name="name" required></form-field>
+            <form-field label="E-Mail" name="email" type="email"></form-field>
+            <form-field label="Telefon" name="phone"></form-field>
+            <p class="partner-form__hint" id="partner-number-hint" hidden>
+              Anmelden kann sich ein Partner nur über ein verknüpftes Login (Schaltfläche „Logins“). Eine Änderung der Partnernummer ändert daran nichts.
+            </p>
+            <label class="checkbox-field">
+              <input type="checkbox" name="active" checked />
+              Aktiv
+            </label>`)}
+          ${formStep("address", "Anschrift", addressFieldsHtml("address"))}
+          ${formStep("tax", "Steuer", taxIdentifierFieldsHtml())}
+          ${formStep("commission", "Provision & Notiz", `
+            <form-field label="Satz" name="commissionPercentPreset">
+              <select name="commissionPercentPreset">
+                <option value="5">5%</option>
+                <option value="10">10%</option>
+                <option value="15">15%</option>
+                <option value="custom">Individuell</option>
+              </select>
+            </form-field>
+            <form-field label="Individueller Wert (%)" name="commissionPercentCustom" type="number" step="0.01" min="0" max="100"></form-field>
+            <form-field class="form-field--wide" label="Interne Notiz" name="internalNote">
+              <textarea name="internalNote" maxlength="4000" rows="3" placeholder="Nur für das Unternehmen sichtbar"></textarea>
+            </form-field>`)}
+          <section class="form-step" data-step="review" data-title="Übersicht" aria-labelledby="partner-step-review" hidden>
+            <h3 class="form-step__title" id="partner-step-review">Übersicht</h3>
+            <div class="form-review"></div>
+          </section>
           <div class="entity-form__actions">
+            <button type="button" class="button-secondary" data-step-back>Zurück</button>
+            <button type="button" data-step-next>Weiter</button>
             <button type="submit">Speichern</button>
           </div>
         </form>
@@ -229,6 +247,7 @@ class CompanyPartnerListPage extends HTMLElement {
       const button = event.target.closest("[data-revoke-login-id]");
       if (button) this.revokeLogin(button);
     });
+    this.formSteps = createFormSteps(this.form);
     this.form.addEventListener("submit", (event) => this.handleSubmit(event));
     this.enablementTable.addEventListener("change", (event) => {
       const checkbox = event.target.closest("[data-toggle-product-id]");
@@ -465,10 +484,12 @@ class CompanyPartnerListPage extends HTMLElement {
 
   openCreate() {
     this.form.reset();
+    fillTaxIdentifier(this.form, null);
     this.form.elements.id.value = "";
     this.presetSelect.value = "5";
     this.toggleCustomField();
     this.partnerNumberHint.hidden = true;
+    this.formSteps.start(0);
     this.modal.setAttribute("title", "Neuer Partner");
     this.modal.open();
   }
@@ -495,6 +516,7 @@ class CompanyPartnerListPage extends HTMLElement {
       this.customField.value = commissionStr;
     }
     this.toggleCustomField();
+    this.formSteps.start(-1);
 
     this.modal.setAttribute("title", "Partner bearbeiten");
     this.modal.open();

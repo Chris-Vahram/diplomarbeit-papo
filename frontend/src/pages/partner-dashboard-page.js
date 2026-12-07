@@ -3,7 +3,7 @@ import { ensureValidSession, getSession } from "../lib/auth.js";
 import { formatEuro, formatNumber, formatDate } from "../lib/format.js";
 import { filterByPeriod, fulfilledTotals, trailingMonths, monthlyRevenue, previousPeriod, trendInfo, trailingWindowTrend, toLocalIsoDate, presetPeriod } from "../lib/dashboard-data.js";
 import { escapeHtml } from "../lib/html.js";
-import { renderMonthChart, periodPickerHtml, wirePeriodPicker } from "../lib/dashboard-ui.js";
+import { renderMonthChart, periodPickerHtml, wirePeriodPicker, periodText } from "../lib/dashboard-ui.js";
 import { stateHtml } from "../lib/states.js";
 
 const eur = new Intl.NumberFormat("de-AT", { style: "currency", currency: "EUR" });
@@ -225,13 +225,15 @@ class PartnerDashboardPage extends HTMLElement {
 
     const completionRate = Math.round((counts.fulfilled / total) * 100);
 
+    const period = escapeHtml(periodText(this));
     return `
       <div class="chart-card">
-        <h3 class="chart-card__title">Top-Endkunden im gewählten Zeitraum</h3>
+        <h3 class="chart-card__title chart-card__title--with-subtitle">Top-Endkunden · ${period}</h3>
+        <p class="chart-card__subtitle">Bestellwert aller Bestellungen</p>
         <div class="bar-chart">${bars || stateHtml("empty", "Keine Bestellungen im gewählten Zeitraum.")}</div>
       </div>
       <div class="chart-card">
-        <h3 class="chart-card__title">Bestellstatus</h3>
+        <h3 class="chart-card__title">Bestellstatus · ${period}</h3>
         <p class="status-donut__headline">${inRange.length > 0 ? `${completionRate}% bereits abgeschlossen` : "Keine Daten im Zeitraum"}</p>
         <div class="status-donut">
           <div class="status-donut__circle" style="background:conic-gradient(${gradientStops})"></div>
