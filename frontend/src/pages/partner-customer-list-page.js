@@ -3,6 +3,7 @@ import { showToast } from "../components/toast-notice.js";
 import { formatAddress, formatDate } from "../lib/format.js";
 import { nameWithOriginHtml, originFilter } from "../lib/origin.js";
 import { doiBadgeHtml, DOI_SORT_RANK } from "../lib/doi.js";
+import { escapeHtml } from "../lib/html.js";
 
 // Decided (Chris, 2026-07-13): 60 days for now, revisit with the client at the
 // next Termin (design.md, decision 5).
@@ -24,15 +25,21 @@ function isDormant(lastOrderDate) {
 }
 
 // No edit for expired Endkunden; the one reminder only while it is still possible. Deleting
-// only without orders (the server checks it again).
+// only without orders (the server checks it again). An empty <span> keeps the first action slot,
+// so "Löschen" stays in its column (fixed action grid in base.css).
 function actionsHtml(kunde) {
   const main = kunde.doiStatus === "ABGELAUFEN"
-    ? kunde.reminderPossibleUntil ? `<button type="button" data-reminder-id="${kunde.id}">Reminder senden</button>` : ""
+    ? kunde.reminderPossibleUntil ? `<button type="button" data-reminder-id="${kunde.id}">Reminder senden</button>` : "<span></span>"
     : `<button type="button" data-edit-id="${kunde.id}">Bearbeiten</button>`;
   const remove = kunde.lastOrderDate
     ? ""
     : `<button type="button" class="button-ghost row-actions__delete" data-delete-id="${kunde.id}">Löschen</button>`;
   return `<div class="row-actions">${main}${remove}</div>`;
+}
+
+// At most two lines in the table (constant row height); the full text stays as tooltip.
+function clampHtml(html, fullText) {
+  return `<span class="cell-clamp" title="${escapeHtml(fullText)}">${html}</span>`;
 }
 
 class PartnerCustomerListPage extends HTMLElement {
@@ -63,7 +70,7 @@ class PartnerCustomerListPage extends HTMLElement {
     this.table.columns = [
       { key: "nameCell", label: "Name", html: true, mobile: "title", sortKey: "name" },
       { key: "doiCell", label: "Bestätigung", html: true, sortKey: "doiRank" },
-      { key: "addressLabel", label: "Adresse", sortKey: "addressSort" },
+      { key: "addressCell", label: "Adresse", html: true, sortKey: "addressSort" },
       { key: "lastOrderCell", label: "Letzte Bestellung", html: true, mobile: "meta", sortKey: "lastOrderDate" },
       { key: "actions", label: "", html: true },
     ];
@@ -226,12 +233,13 @@ class PartnerCustomerListPage extends HTMLElement {
           return {
             id: k.id,
             name: `${k.firstName ? k.firstName + " " : ""}${k.lastName}`,
-            nameCell: nameWithOriginHtml(`${k.firstName ? k.firstName + " " : ""}${k.lastName}`, k.origin),
+            nameCell: clampHtml(nameWithOriginHtml(`${k.firstName ? k.firstName + " " : ""}${k.lastName}`, k.origin), `${k.firstName ?? ""} ${k.lastName}`.trim()),
             origin: k.origin,
             doiCell: doiBadgeHtml(k),
             doiStatus: k.doiStatus ?? "",
             doiRank: DOI_SORT_RANK[k.doiStatus] ?? null,
             addressLabel: k.address ? formatAddress(k.address) : "–",
+            addressCell: clampHtml(escapeHtml(k.address ? formatAddress(k.address) : "–"), k.address ? formatAddress(k.address) : ""),
             addressSort: k.address ? formatAddress(k.address) : "",
             lastOrderCell: `${dateText}${badge}`,
             lastOrderDate: k.lastOrderDate,

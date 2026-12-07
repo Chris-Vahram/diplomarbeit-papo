@@ -7,6 +7,8 @@ The company's test feedback of 03.11.2026 (`Specification/FIRMENFEEDBACK_2026-11
 - Partner dashboard: the "Top-Endkunden" and "Bestellstatus" card titles show the selected period: the preset name plus dates (e.g. "Dieser Monat (01.12.–31.12.2026)"), only the dates for a custom Von/Bis range, or "Gesamter Zeitraum".
 - Partner dashboard: the "Top-Endkunden" card gets the subline "Bestellwert aller Bestellungen". The calculation stays unchanged (all statuses in the period), so the card is not confused with the fulfilled-only revenue card.
 - Tax-identifier form (partner creation/edit and company profile): a hint under "Steuerart" explains that businesses without a UID (e.g. small businesses / Kleinunternehmer) choose the tax-office number. The option is renamed from "Nationale Steuernummer" to "Steuernummer (Finanzamt)".
+- Partner dialog (company): grouped into steps with a progress line, a review before saving, a question before discarding changes and a constant height (found while testing point 10).
+- "Meine Endkunden" (partner): constant row height and aligned actions despite the different DOI states.
 - Documentation: new deviation **A-04** in `Documentation/Abweichungen_Pflichtenheft.md`: the UID is optional, but one tax identifier (UID or Steuernummer) stays required. Status: *mit Firma abzustimmen*. Correct the wrong assumption "Backend schon optional" in `Specification/FIRMENFEEDBACK_2026-11-03.md`.
 - Not included: making the tax identifier fully optional (no backend, validation, database, migration or import change), the self-registration checkbox (point 11), and changes to the Top-Endkunden calculation.
 

@@ -15,6 +15,10 @@
 - [x] 2.6 Constant partner dialog height on desktop: steps stacked in one grid cell (inactive ones invisible), Übersicht with fixed row count, one-line status and truncated values
 - [x] 2.7 Even spacing in the constant-height dialog: steps vertically centered, Übersicht in four columns with a two-line status, note label shortened to "Interne Notiz"
 
+## 2b. Endkunden table (partner)
+
+- [x] 2b.1 Constant row height in "Meine Endkunden": fixed column widths, two-line clamp for name/address, one-line DOI detail with tooltip, fixed action slots; check 1024/1280/1440 px
+
 ## 3. Documentation (essential)
 
 - [x] 3.1 Add deviation A-04 (UID optional, one tax identifier stays required; status *mit Firma abzustimmen*) to `Documentation/Abweichungen_Pflichtenheft.md`

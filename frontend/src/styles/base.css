@@ -2448,6 +2448,31 @@ table .row-actions__delete {
 
 table .row-actions { flex-wrap: nowrap; }
 
+/* "Meine Endkunden": constant row height although the DOI column differs per status (badge
+   only, badge + date, "Reminder senden"). The DOI detail stays on one line, every row is as tall
+   as a two-line row, and the actions sit in fixed slots (main action, then "Löschen"). */
+@media (min-width: 40em) {
+  #customer-table .data-table { min-width: 60rem; table-layout: fixed; }
+  #customer-table .data-table :is(th, td) { padding-inline: var(--spacing-3); }
+  #customer-table .data-table th:nth-child(1) { width: 14%; }
+  #customer-table .data-table th:nth-child(2) { width: 24%; }
+  #customer-table .data-table th:nth-child(3) { width: 22%; }
+  #customer-table .data-table th:nth-child(4) { width: 18%; }
+  #customer-table .data-table tbody td { height: 5rem; }
+  #customer-table .data-table tbody td:nth-child(4) { white-space: nowrap; }
+  #customer-table .dormant-badge { display: flex; width: fit-content; margin: var(--spacing-1) 0 0; }
+  #customer-table .cell-clamp {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  #customer-table .doi-status { display: flex; min-width: 0; }
+  #customer-table .doi-status__detail { overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
+  #customer-table .row-actions { display: grid; grid-template-columns: 7.75rem auto; }
+  #customer-table .row-actions > :first-child { width: 100%; }
+}
+
 .list-header {
   display: flex;
   align-items: center;
