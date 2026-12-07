@@ -56,8 +56,8 @@ class CompanyPartnerListPage extends HTMLElement {
               </select>
             </form-field>
             <form-field label="Individueller Wert (%)" name="commissionPercentCustom" type="number" step="0.01" min="0" max="100"></form-field>
-            <form-field class="form-field--wide" label="Notiz – nur für das Unternehmen" name="internalNote">
-              <textarea name="internalNote" maxlength="4000" rows="3"></textarea>
+            <form-field class="form-field--wide" label="Interne Notiz" name="internalNote">
+              <textarea name="internalNote" maxlength="4000" rows="3" placeholder="Nur für das Unternehmen sichtbar"></textarea>
             </form-field>`)}
           <section class="form-step" data-step="review" data-title="Übersicht" aria-labelledby="partner-step-review" hidden>
             <h3 class="form-step__title" id="partner-step-review">Übersicht</h3>

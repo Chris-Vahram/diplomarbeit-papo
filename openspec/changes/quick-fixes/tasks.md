@@ -13,6 +13,7 @@
 - [x] 2.4 Partner dialog as steps (`lib/form-steps.js`): Stammdaten, Anschrift, Steuer, Provision & Notiz, Übersicht; progress line through clickable circles with labels alternating above/below; values kept on every jump; Übersicht with missing fields and "Ändern" links, "Speichern" only when complete; edit opens on the Übersicht
 - [x] 2.5 Partner dialog asks "Eingaben verwerfen?" before closing via ×, backdrop or Escape once a field changed (`modal-dialog` attribute `confirm-discard`); no question without changes or after saving
 - [x] 2.6 Constant partner dialog height on desktop: steps stacked in one grid cell (inactive ones invisible), Übersicht with fixed row count, one-line status and truncated values
+- [x] 2.7 Even spacing in the constant-height dialog: steps vertically centered, Übersicht in four columns with a two-line status, note label shortened to "Interne Notiz"
 
 ## 3. Documentation (essential)
 

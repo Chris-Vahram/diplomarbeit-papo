@@ -1994,8 +1994,12 @@ modal-dialog[hidden] { display: none; }
 
 .form-review {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--spacing-3) var(--spacing-5);
+}
+
+@media (max-width: 61.9375em) {
+  .form-review { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 .form-review__section header {
@@ -2023,13 +2027,17 @@ modal-dialog[hidden] { display: none; }
 .form-review__section dt { color: var(--text-secondary); white-space: nowrap; }
 .form-review__section dd { overflow: hidden; margin: 0; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Two reserved lines: the list of missing fields stays readable in a narrow column and the
+   review height does not change while filling in. */
 .form-review__status {
+  display: -webkit-box;
   overflow: hidden;
+  min-height: 2lh;
   margin: var(--spacing-1) 0 0;
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .form-review__status--missing { color: var(--color-error); }
@@ -2043,7 +2051,12 @@ modal-dialog[hidden] { display: none; }
   #partner-form .form-steps { grid-row: 1; }
   #partner-form .form-step { grid-row: 2; grid-column: 1; }
   #partner-form .entity-form__actions { grid-row: 3; }
-  #partner-form .form-step[hidden] { display: block !important; visibility: hidden; }
+  #partner-form .form-step[hidden] { visibility: hidden; }
+  /* Shorter steps sit vertically centered in the shared height instead of leaving all the
+     spare room above the footer. */
+  #partner-form .form-step,
+  #partner-form .form-step[hidden] { display: flex !important; flex-direction: column; justify-content: center; }
+  #partner-form .form-step__title { margin-bottom: var(--spacing-3); }
 }
 
 #partner-form .entity-form__actions {
