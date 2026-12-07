@@ -229,7 +229,8 @@ class PartnerCustomerListPage extends HTMLElement {
         .map((k) => {
           const dormant = isDormant(k.lastOrderDate);
           const dateText = k.lastOrderDate ? formatDate(k.lastOrderDate) : "Noch keine Bestellung";
-          const badge = dormant ? ` <span class="dormant-badge">Inaktiv</span>` : "";
+          // Without any order "Noch keine Bestellung" says enough; the filter still counts it.
+          const badge = dormant && k.lastOrderDate ? ` <span class="dormant-badge">Inaktiv</span>` : "";
           return {
             id: k.id,
             name: `${k.firstName ? k.firstName + " " : ""}${k.lastName}`,
