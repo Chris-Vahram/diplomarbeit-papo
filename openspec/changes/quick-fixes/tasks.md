@@ -21,6 +21,10 @@
 - [x] 2b.2 "Inaktiv" badge only for Endkunden with at least one order; without orders only "Noch keine Bestellung" (filter unchanged)
 - [x] 2b.3 Table toolbar: search and filters in one row (selects sized to the chosen option, flexible search); check "Meine Endkunden" with short and long choices, other tables and 375 px
 
+## 2c. Portal shell
+
+- [x] 2c.1 Sidebar and topbar stay fixed while scrolling (sticky; `overflow-x: clip` on tablets/phones; sticky cart/summary offset below the topbar); check desktop, 800 px, 375 px, mobile drawer and dialogs above the topbar
+
 ## 3. Documentation (essential)
 
 - [x] 3.1 Add deviation A-04 (UID optional, one tax identifier stays required; status *mit Firma abzustimmen*) to `Documentation/Abweichungen_Pflichtenheft.md`
