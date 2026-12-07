@@ -2,9 +2,7 @@
 
 ## Purpose
 Partner landing dashboard: period filter, own fulfilled totals and trends from backend data, company name in the heading, latest orders and a prominent new-order action.
-
 ## Requirements
-
 ### Requirement: Partner dashboard date-range filter
 The partner SHALL be able to restrict their dashboard totals (commission, revenue, fulfilled-order count) and the latest-orders list to a period. The period picker SHALL offer the presets "Diese Woche" (Monday of the current week through today), "Dieser Monat" (first day of the current month through today) and "Dieses Jahr" (1 January through today), a custom Von/Bis range (inclusive, either side optional) and "Gesamter Zeitraum". The dashboard SHALL open with "Dieser Monat" selected. Orders count by their order date; totals keep the fulfilled-only convention, the latest-orders list keeps its any-status convention. With "Gesamter Zeitraum", the dashboard SHALL show the backend's all-time totals exactly as returned (no client-side re-derivation). When a preset or custom range is active, totals SHALL be computed without floating-point rounding drift (e.g. integer-cent summation).
 
@@ -96,3 +94,23 @@ The partner dashboard SHALL show the "Letzte Bestellungen" list above the metric
 - **WHEN** the partner opens the dashboard on desktop or mobile
 - **THEN** the "Letzte Bestellungen" list appears before the metric cards and charts
 - **AND** the "Neue Bestellung" button is larger than the other dashboard controls and opens the new-order page
+
+### Requirement: Chart cards name their period
+The "Top-Endkunden" and "Bestellstatus" cards on the partner dashboard SHALL show in their title the period their data is based on. For a preset the title SHALL contain the preset name and its start and end date, for a custom Von/Bis range the two dates, and without a range the text "Gesamter Zeitraum". The "Top-Endkunden" card SHALL state that it is based on the order value of all orders in the period, regardless of status.
+
+#### Scenario: Preset selected
+- **WHEN** the partner selects "Dieser Monat" on 04.12.2026
+- **THEN** both card titles contain "Dieser Monat (01.12.–04.12.2026)"
+
+#### Scenario: Custom range selected
+- **WHEN** the partner applies Von 01.11.2026 and Bis 15.11.2026
+- **THEN** both card titles contain "01.11.2026 – 15.11.2026"
+
+#### Scenario: No range selected
+- **WHEN** the partner selects "Gesamter Zeitraum"
+- **THEN** both card titles contain "Gesamter Zeitraum"
+
+#### Scenario: Top-Endkunden basis is visible
+- **WHEN** the partner opens the dashboard
+- **THEN** the "Top-Endkunden" card shows "Bestellwert aller Bestellungen" and its ranking still includes orders of every status in the period
+
