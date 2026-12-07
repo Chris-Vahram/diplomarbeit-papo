@@ -1221,7 +1221,11 @@ data-table {
   margin: var(--spacing-4) var(--spacing-4) 0;
 }
 
+/* The search takes what the filters leave (between 7rem and 20rem), so search and filters fit
+   one row on desktop; narrower screens still wrap. */
 .data-table__toolbar .data-table__search {
+  flex: 1 1 7rem;
+  min-width: 7rem;
   margin: 0;
 }
 
@@ -1229,7 +1233,7 @@ data-table {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--spacing-3);
+  gap: var(--spacing-2) var(--spacing-3);
 }
 
 .data-table__filter {
@@ -1259,6 +1263,14 @@ data-table {
 
 .data-table__filter input[type="text"] {
   width: 10rem;
+}
+
+/* A filter select is as wide as its chosen option ("Alle"), not its longest one; capped so a
+   long choice cannot push the row apart. Browsers without field-sizing keep the old width. */
+.data-table__filter select {
+  field-sizing: content;
+  max-width: 11rem;
+  text-overflow: ellipsis;
 }
 
 .data-table__filter select:hover,

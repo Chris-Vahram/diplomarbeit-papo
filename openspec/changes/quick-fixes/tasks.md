@@ -19,6 +19,7 @@
 
 - [x] 2b.1 Constant row height in "Meine Endkunden": fixed column widths, two-line clamp for name/address, one-line DOI detail with tooltip, fixed action slots; check 1024/1280/1440 px
 - [x] 2b.2 "Inaktiv" badge only for Endkunden with at least one order; without orders only "Noch keine Bestellung" (filter unchanged)
+- [x] 2b.3 Table toolbar: search and filters in one row (selects sized to the chosen option, flexible search); check "Meine Endkunden" with short and long choices, other tables and 375 px
 
 ## 3. Documentation (essential)
 
