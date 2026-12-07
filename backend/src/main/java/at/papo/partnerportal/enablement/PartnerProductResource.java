@@ -1,6 +1,6 @@
 package at.papo.partnerportal.enablement;
 
-import at.papo.partnerportal.product.ProductDto;
+
 import at.papo.partnerportal.security.CurrentPartner;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -25,7 +25,7 @@ public class PartnerProductResource {
     EnablementService enablementService;
 
     @GET
-    public List<ProductDto> list() {
+    public List<PartnerProductDto> list() {
         return enablementService.listEnabledProducts(currentPartner.resolve());
     }
 }

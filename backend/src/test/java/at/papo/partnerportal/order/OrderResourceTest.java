@@ -4,6 +4,7 @@ import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.product.Product;
 import at.papo.partnerportal.support.KeycloakTestTokens;
 import at.papo.partnerportal.support.TestCustomers;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
 
@@ -61,11 +62,11 @@ class OrderResourceTest {
                 .body("items.size()", is(1));
     }
 
-    // Creates an article with the given gross price/rate and enables it for partner-demo.
+    // Creates an article with the given net price/rate and enables it for partner-demo.
     private int enabledArticle(String name, String price, int taxRate) {
         String companyToken = tokens.tokenFor("company-demo", "company-demo");
         int id = given().auth().oauth2(companyToken).contentType("application/json")
-                .body("{\"name\":\"" + name + "\",\"price\":" + price + ",\"available\":true,\"taxRatePercent\":"
+                .body("{\"name\":\"" + name + "\",\"articleNumber\":\"ORD-" + name.replaceAll("[^A-Za-z0-9]", "-") + "\",\"productGroup\":\"A\",\"netPrice\":" + price + ",\"available\":true,\"taxRatePercent\":"
                         + taxRate + "}")
                 .when().post("/api/company/products")
                 .then().statusCode(200).extract().path("id");
@@ -85,7 +86,7 @@ class OrderResourceTest {
 
     @Test
     void commissionIsCalculatedOnTheNetOrderValue() {
-        int productId = enabledArticle("Provisionstest 120", "120.00", 20);
+        int productId = enabledArticle("Provisionstest 120", "100.00", 20);
         int orderId = orderOne(productId);
 
         given().auth().oauth2(tokens.tokenFor("partner-demo", "partner-demo"))
@@ -99,11 +100,11 @@ class OrderResourceTest {
 
     @Test
     void laterPriceAndRateChangesLeaveOrderAndCommissionUnchanged() {
-        int productId = enabledArticle("Snapshottest 113", "113.00", 13);
+        int productId = enabledArticle("Snapshottest 113", "100.00", 13);
         int orderId = orderOne(productId);
 
         given().auth().oauth2(tokens.tokenFor("company-demo", "company-demo")).contentType("application/json")
-                .body("{\"name\":\"Snapshottest 113\",\"price\":200.00,\"available\":true,\"taxRatePercent\":0}")
+                .body("{\"name\":\"Snapshottest 113\",\"articleNumber\":\"ORD-Snapshottest-113\",\"productGroup\":\"A\",\"netPrice\":200.00,\"available\":true,\"taxRatePercent\":0}")
                 .when().put("/api/company/products/" + productId)
                 .then().statusCode(200);
 
@@ -116,6 +117,45 @@ class OrderResourceTest {
                 .body("find { it.id == " + orderId + " }.items[0].unitPriceSnapshot", is(113.0f))
                 .body("find { it.id == " + orderId + " }.items[0].taxRatePercentSnapshot", is(13.0f))
                 .body("find { it.id == " + orderId + " }.commissionValue", is(10.0f));
+    }
+
+    @Test
+    void multiQuantityOrderUsesNetSnapshotAndZoneAt() {
+        String companyToken = tokens.tokenFor("company-demo", "company-demo");
+        int id = given().auth().oauth2(companyToken).contentType("application/json")
+                .body("{\"name\":\"Nettotest 10825\",\"articleNumber\":\"ORD-Nettotest-10825\",\"productGroup\":\"B\","
+                        + "\"netPrice\":10.825,\"taxRatePercent\":20,\"netPriceDe\":9.50,\"taxRateDe\":19,"
+                        + "\"pp\":4.5,\"qp\":3,\"available\":true}")
+                .when().post("/api/company/products")
+                .then().statusCode(200)
+                .body("price", is(12.99f))
+                .extract().path("id");
+        given().auth().oauth2(companyToken)
+                .when().put("/api/company/partners/" + partner1001Id() + "/products/" + id)
+                .then().statusCode(204);
+        int orderId = given().auth().oauth2(tokens.tokenFor("partner-demo", "partner-demo")).contentType("application/json")
+                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Netto") + ","
+                        + "\"items\":[{\"productId\":" + id + ",\"quantity\":3}]}")
+                .when().post("/api/partner/orders")
+                .then().statusCode(200).extract().path("id");
+
+        given().auth().oauth2(tokens.tokenFor("partner-demo", "partner-demo"))
+                .when().get("/api/partner/orders")
+                .then().statusCode(200)
+                .body("find { it.id == " + orderId + " }.orderValue", is(38.97f))
+                .body("find { it.id == " + orderId + " }.netValue", is(32.48f))
+                .body("find { it.id == " + orderId + " }.taxValue", is(6.49f))
+                .body("find { it.id == " + orderId + " }.items[0].unitNetPrice", is(10.825f))
+                .body("find { it.id == " + orderId + " }.items[0].taxRatePercentSnapshot", is(20.0f))
+                .body("find { it.id == " + orderId + " }.commissionValue", is(3.25f));
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            OrderItem item = OrderItem.<OrderItem>find("order.id", (long) orderId).firstResult();
+            assertEquals(0, new java.math.BigDecimal("10.8250").compareTo(item.unitNetSnapshot));
+            assertEquals(0, new java.math.BigDecimal("4.50").compareTo(item.ppSnapshot));
+            assertEquals(0, new java.math.BigDecimal("3.00").compareTo(item.qpSnapshot));
+            assertEquals(at.papo.partnerportal.product.ProductGroup.B, item.productGroupSnapshot);
+        });
     }
 
     @Test

@@ -76,6 +76,7 @@ Umleitung bleibt an. `send-order-emails` bleibt deshalb 5/6 offen (nur 4.2-Entsc
 Login-Seite entfernen, Passwörter `company-zwei`/`partner-zwei` rotieren, Umleitung abschalten
 (`PAPO_MAIL_ALLOW_REAL_RECIPIENTS=true`), echte Firmenadresse im Firmenprofil, dann
 `send-order-emails` archivieren. Drei GitHub-Tokens im KI-Roharchiv widerrufen (seit 16.10. offen).
+Vorläufige Artikelnummern `PAPO-<id>` durch echte BMD-Nummern ersetzen (`extend-article-master`).
 
 **Nächster Arbeitsblock (Kandidaten):** `add-article-tax-rate` 0/17 (Chris übernimmt, sobald Tobias
 bestätigt; Voraussetzung für `add-shop-guest-checkout`). Sonst wartet alles auf Externe: BMD-Daten

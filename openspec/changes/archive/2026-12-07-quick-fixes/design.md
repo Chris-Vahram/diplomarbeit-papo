@@ -13,7 +13,7 @@ Both points come from the company's test feedback of 03.11.2026 (points 7 and 10
 - Top-Endkunden states that it is based on the order value of all orders.
 - The tax-identifier form makes the "no UID → Steuernummer" path obvious.
 - The partner dialog shows one topic at a time, can be navigated freely and saves only complete data.
-- Record the remaining difference to the company's request as deviation A-04.
+- Record the remaining difference to the company's request as deviation A-05.
 
 **Non-Goals:**
 - Making the tax identifier fully optional (backend validator, `NOT NULL`, startup migration, import).
@@ -42,5 +42,5 @@ Both points come from the company's test feedback of 03.11.2026 (points 7 and 10
 
 - [Longer card titles wrap on mobile] → Check at 375 px; the title may wrap to two lines, the period part must not be cut off.
 - [The hint also appears in the company profile] → The company itself can also be a small business without a UID, so the hint is correct there too.
-- [The company insists on a fully empty tax field] → A-04 asks the company explicitly; if confirmed, a separate change makes the field optional at creation (validator, migration, import).
-- [Tax statement "small businesses usually have no UID" is general knowledge, not tax advice] → Phrased as an example in the UI; A-04 is marked *mit Firma abzustimmen*.
+- [The company insists on a fully empty tax field] → A-05 asks the company explicitly; if confirmed, a separate change makes the field optional at creation (validator, migration, import).
+- [Tax statement "small businesses usually have no UID" is general knowledge, not tax advice] → Phrased as an example in the UI; A-05 is marked *mit Firma abzustimmen*.

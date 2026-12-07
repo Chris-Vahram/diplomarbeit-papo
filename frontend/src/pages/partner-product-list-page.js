@@ -13,6 +13,7 @@ class PartnerProductListPage extends HTMLElement {
     this.table = this.querySelector("#product-table");
     this.table.columns = [
       { key: "imageUrl", label: "Bild", image: true, mobile: "hide" },
+      { key: "articleNumber", label: "Artikelnr.", mobile: "meta" },
       { key: "name", label: "Name", mobile: "title" },
       { key: "priceLabel", label: "Preis inkl. USt", mobile: "amount", html: true },
       { key: "category", label: "Artikelkategorie", mobile: "meta" },
@@ -20,7 +21,7 @@ class PartnerProductListPage extends HTMLElement {
     this.table.emptyMessage = "Noch keine Artikel für Sie freigeschaltet.";
     this.table.emptyHint = "Die Firma schaltet Artikel für Sie frei.";
     this.table.retry = () => this.load();
-    this.table.searchKeys = ["name"];
+    this.table.searchKeys = ["name", "articleNumber"];
     this.table.pageSize = 20;
 
     this.load();
@@ -35,6 +36,7 @@ class PartnerProductListPage extends HTMLElement {
       ];
       const rows = products.map((p) => ({
         imageUrl: p.imageUrl ?? "",
+        articleNumber: p.articleNumber ?? "–",
         name: p.name,
         priceLabel: priceStackHtml(p.price, p.netPrice),
         category: p.category ?? "–",

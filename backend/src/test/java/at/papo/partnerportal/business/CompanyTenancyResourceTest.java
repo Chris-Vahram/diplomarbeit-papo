@@ -169,10 +169,10 @@ class CompanyTenancyResourceTest {
     void foreignReferencesInPayloadsAreRejected() {
         long ownPartnerId = ownPartnerId();
         given().auth().oauth2(zwei).contentType(ContentType.JSON)
-                .body(Map.of("name", "Fremdkategorie", "price", 1, "categoryId", foreignCategoryId))
+                .body(Map.of("articleNumber", "TEN-1", "productGroup", "A", "name", "Fremdkategorie", "netPrice", 1, "categoryId", foreignCategoryId))
                 .when().post("/api/company/products").then().statusCode(400);
         given().auth().oauth2(zwei).contentType(ContentType.JSON)
-                .body(Map.of("name", "Fremdbild", "price", 1, "imageUrl", "/product-images/" + foreignImageId))
+                .body(Map.of("articleNumber", "TEN-2", "productGroup", "A", "name", "Fremdbild", "netPrice", 1, "imageUrl", "/product-images/" + foreignImageId))
                 .when().post("/api/company/products").then().statusCode(404);
         given().auth().oauth2(zwei)
                 .when().put("/api/company/partners/" + ownPartnerId + "/products/" + foreignProductId)

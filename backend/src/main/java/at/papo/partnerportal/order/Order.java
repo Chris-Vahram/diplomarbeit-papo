@@ -65,10 +65,10 @@ public class Order extends PanacheEntity {
     @Column(length = 16)
     public OrderOrigin origin = OrderOrigin.INTERNAL;
 
-    // Sets gross/net/tax from the item snapshots (unitPriceSnapshot + taxRatePercentSnapshot).
+    // Sets gross/net/tax from the item snapshots (gross, rate and, for new items, net).
     public void applyTotalsFromItems() {
         ArticleTax.Totals totals = ArticleTax.totals(items.stream()
-                .map(item -> new ArticleTax.Line(item.unitPriceSnapshot, item.quantity, item.taxRatePercentSnapshot))
+                .map(OrderItem::taxLine)
                 .toList());
         orderValue = totals.gross();
         netValue = totals.net();

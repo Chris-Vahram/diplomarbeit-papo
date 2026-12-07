@@ -10,7 +10,7 @@ The company's test feedback of 03.11.2026 (`Specification/FIRMENFEEDBACK_2026-11
 - Partner dialog (company): grouped into steps with a progress line, a review before saving, a question before discarding changes and a constant height (found while testing point 10).
 - "Meine Endkunden" (partner): constant row height and aligned actions despite the different DOI states; the "Inaktiv" badge is no longer shown for Endkunden without any order.
 - Portal shell: sidebar and topbar stay in place while the page scrolls.
-- Documentation: new deviation **A-04** in `Documentation/Abweichungen_Pflichtenheft.md`: the UID is optional, but one tax identifier (UID or Steuernummer) stays required. Status: *mit Firma abzustimmen*. Correct the wrong assumption "Backend schon optional" in `Specification/FIRMENFEEDBACK_2026-11-03.md`.
+- Documentation: new deviation **A-05** in `Documentation/Abweichungen_Pflichtenheft.md`: the UID is optional, but one tax identifier (UID or Steuernummer) stays required. Status: *mit Firma abzustimmen*. Correct the wrong assumption "Backend schon optional" in `Specification/FIRMENFEEDBACK_2026-11-03.md`.
 - Not included: making the tax identifier fully optional (no backend, validation, database, migration or import change), the self-registration checkbox (point 11), and changes to the Top-Endkunden calculation.
 
 ## Capabilities

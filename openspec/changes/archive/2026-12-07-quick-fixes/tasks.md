@@ -27,8 +27,8 @@
 
 ## 3. Documentation (essential)
 
-- [x] 3.1 Add deviation A-04 (UID optional, one tax identifier stays required; status *mit Firma abzustimmen*) to `Documentation/Abweichungen_Pflichtenheft.md`
-- [x] 3.2 Correct the assumption "Backend schon optional" for point 10 in `Specification/FIRMENFEEDBACK_2026-11-03.md` and mark points 7 and 10 as done with a reference to A-04
+- [x] 3.1 Add deviation A-05 (UID optional, one tax identifier stays required; status *mit Firma abzustimmen*) to `Documentation/Abweichungen_Pflichtenheft.md`
+- [x] 3.2 Correct the assumption "Backend schon optional" for point 10 in `Specification/FIRMENFEEDBACK_2026-11-03.md` and mark points 7 and 10 as done with a reference to A-05
 
 ## 4. Checks
 

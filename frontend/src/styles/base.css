@@ -2509,6 +2509,15 @@ table .row-actions { flex-wrap: nowrap; }
   margin: 0;
 }
 
+/* Second list on one screen (Fachbereiche below the article categories). */
+.list-header--section {
+  margin-top: var(--spacing-8);
+}
+
+.list-header--section h2 {
+  margin: 0;
+}
+
 .list-header button,
 .list-header a {
   flex-shrink: 0;

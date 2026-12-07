@@ -78,4 +78,61 @@ class ArticleTaxTest {
         assertFalse(ArticleTax.isAllowed(d("20.5")));
         assertFalse(ArticleTax.isAllowed(null));
     }
+
+    // extend-article-master: net master with four decimals.
+
+    @Test
+    void grossDerivedFromNetAtTwentyPercent() {
+        assertEquals(d("12.00"), ArticleTax.grossFromNet(d("10.00"), d("20")));
+    }
+
+    @Test
+    void multiQuantityLineIsDerivedFromGross() {
+        BigDecimal unitGross = ArticleTax.grossFromNet(d("10.8250"), d("20"));
+        ArticleTax.Totals totals = ArticleTax.totals(List.of(new ArticleTax.Line(unitGross, 3, d("20"))));
+        assertEquals(d("38.97"), totals.gross());
+        assertEquals(d("32.48"), totals.net());
+        assertEquals(d("6.49"), totals.tax());
+    }
+
+    @Test
+    void subCentNetPricesNeverGiveNegativeTax() {
+        // Codex review: 100 x 1.0049 at 0 % and 100 x 0.0149 at 10 %.
+        ArticleTax.Totals zero = ArticleTax.totals(List.of(
+                new ArticleTax.Line(ArticleTax.grossFromNet(d("1.0049"), d("0")), 100, d("0"))));
+        assertEquals(d("100.00"), zero.gross());
+        assertEquals(d("0.00"), zero.tax());
+        ArticleTax.Totals ten = ArticleTax.totals(List.of(
+                new ArticleTax.Line(ArticleTax.grossFromNet(d("0.0149"), d("10")), 100, d("10"))));
+        assertTrue(ten.tax().signum() >= 0);
+        assertEquals(ten.gross(), ten.net().add(ten.tax()));
+    }
+
+    @Test
+    void everyTwoDecimalGrossRoundTripsThroughFourDecimalNet() {
+        for (String rate : List.of("20", "13", "10", "0", "19", "7")) {
+            for (int cents = 1; cents <= 99_999; cents++) {
+                BigDecimal gross = BigDecimal.valueOf(cents, 2);
+                BigDecimal net = ArticleTax.netFromGross(gross, d(rate));
+                assertEquals(4, net.scale());
+                assertEquals(gross, ArticleTax.grossFromNet(net, d(rate)), gross + " at " + rate);
+            }
+        }
+    }
+
+    @Test
+    void germanRateSet() {
+        assertTrue(ArticleTax.isAllowedDe(d("19")));
+        assertTrue(ArticleTax.isAllowedDe(d("7.00")));
+        assertTrue(ArticleTax.isAllowedDe(d("0")));
+        assertFalse(ArticleTax.isAllowedDe(d("20")));
+        assertFalse(ArticleTax.isAllowed(d("19")));
+    }
+
+    @Test
+    void sizeLimitUsesTheStoredFourDecimalNet() {
+        // 83333333.32915 -> stored 83333333.3292 -> gross 100000000.00 exceeds the column.
+        assertFalse(ArticleTax.fits(d("83333333.32915"), d("20")));
+        assertTrue(ArticleTax.fits(d("83333333.3249"), d("20")));
+    }
 }
