@@ -41,8 +41,13 @@ erDiagram
     PARTNER {
         Long id PK
         String partnerNumber UK "kanonisch Großschreibung, z.B. PARTNER-DEMO; = Keycloak-Login"
-        String name
-        String address
+        String name "Firmenname, optional"
+        String salutation "HERR/FRAU/DIVERS, optional"
+        String titlePrefix
+        String firstName
+        String lastName
+        String titleSuffix
+        String address "Straße und Hausnummer, PLZ, Ort, Land"
         String email
         String phone
         String taxCountry "ISO-3166-1 Alpha-2"
@@ -218,6 +223,12 @@ jedem partnerbezogenen Request. Der Login-Link läuft über `PartnerLogin`
 case-sensitive Unique-Constraint je Firma (`company_id`, `partnerNumber`)
 Groß-/Kleinschreibungs-Duplikate verhindert.
 Ohne aktive Bindung ist kein Partner-Login möglich (Release B, kein Benutzername-Fallback mehr).
+Seit `extend-partner-master-data` (09.12.2026) hat ein Partner Anrede (`HERR`/`FRAU`/`DIVERS`, optional),
+Titel vorne, Vorname, Nachname (beide Pflicht), Titel hinten und einen optionalen Firmennamen
+(`companyName` auf der bisherigen Spalte `name`). Angezeigt wird `displayName()`: Firmenname, sonst
+„Titel Vorname Nachname, Titel“. `PartnerMasterDataMigrationService` übernimmt beim Start den alten
+Namen als Nachnamen und führt bei Partnern, Endkunden und Shop-Kundenkonten Straße und Hausnummer
+zu einem Feld `street` („Straße und Hausnummer“) zusammen; die alte Spalte `housenumber` bleibt leer.
 `internalNote` ist eine optionale Plain-Text-Notiz mit maximal 4.000 Zeichen,
 die ausschließlich in Company-Partnerantworten enthalten ist. Partner-
 Self-Service, Importe, Exporte, Bestellungen und Provisionsantworten erhalten
