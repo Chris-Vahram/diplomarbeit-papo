@@ -35,7 +35,7 @@ public class ShopCustomerService {
         }
         String email = clean(request.email());
         String phone = clean(request.phone());
-        String[] texts = {request.lastName(), request.firstName(), request.street(), request.houseNumber(),
+        String[] texts = {request.lastName(), request.firstName(), request.street(),
                 request.postalCode(), request.city(), request.country()};
         for (String value : texts) {
             String cleaned = clean(value);
@@ -59,7 +59,6 @@ public class ShopCustomerService {
         account.lastName = clean(request.lastName());
         account.firstName = clean(request.firstName());
         account.street = clean(request.street());
-        account.houseNumber = clean(request.houseNumber());
         account.postalCode = clean(request.postalCode());
         account.city = clean(request.city());
         account.country = clean(request.country());

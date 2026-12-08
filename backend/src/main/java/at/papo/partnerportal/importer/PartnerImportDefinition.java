@@ -6,6 +6,7 @@ import at.papo.partnerportal.business.BusinessTaxIdentifierValidator;
 import at.papo.partnerportal.common.Address;
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.partner.Partner;
+import at.papo.partnerportal.partner.Salutation;
 import at.papo.partnerportal.partner.PartnerNumber;
 import at.papo.partnerportal.security.CurrentCompany;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -34,9 +35,14 @@ public class PartnerImportDefinition implements ImportDefinition {
     private static final List<ImportField> FIELDS = List.of(
             new ImportField("partnerNumber", "Partnernummer", true,
                     List.of("partner nr", "partnernr", "nummer", "partner number", "kundennummer")),
-            new ImportField("name", "Name", true, List.of("firma", "firmenname", "partnername")),
-            new ImportField("street", "Straße", true, List.of("strasse", "straße")),
-            new ImportField("houseNumber", "Hausnummer", true, List.of("hausnr", "nr", "hausnummer")),
+            new ImportField("salutation", "Anrede", false, List.of("anrede", "salutation")),
+            new ImportField("titlePrefix", "Titel vorne", false, List.of("titel", "titel vorne", "title")),
+            new ImportField("firstName", "Vorname", true, List.of("vorname", "first name")),
+            new ImportField("lastName", "Nachname", true, List.of("nachname", "familienname", "last name")),
+            new ImportField("titleSuffix", "Titel hinten", false, List.of("titel hinten", "titel nachgestellt")),
+            new ImportField("companyName", "Firmenname", false, List.of("firma", "firmenname", "name", "partnername")),
+            new ImportField("street", "Straße und Hausnummer", true,
+                    List.of("strasse", "straße", "adresse", "strasse und hausnummer", "straße und hausnummer")),
             new ImportField("postalCode", "PLZ", true, List.of("plz", "postleitzahl")),
             new ImportField("city", "Ort", true, List.of("stadt", "ort")),
             new ImportField("country", "Land", true, List.of("land", "country")),
@@ -64,14 +70,19 @@ public class PartnerImportDefinition implements ImportDefinition {
         if (isBlank(mappedValues.get("partnerNumber"))) {
             errors.add("Partnernummer fehlt.");
         }
-        if (isBlank(mappedValues.get("name"))) {
-            errors.add("Name fehlt.");
+        if (isBlank(mappedValues.get("firstName"))) {
+            errors.add("Vorname fehlt.");
+        }
+        if (isBlank(mappedValues.get("lastName"))) {
+            errors.add("Nachname fehlt.");
+        }
+        try {
+            Salutation.parse(mappedValues.get("salutation"));
+        } catch (ApiException exception) {
+            errors.add(exception.getMessage());
         }
         if (isBlank(mappedValues.get("street"))) {
-            errors.add("Straße fehlt.");
-        }
-        if (isBlank(mappedValues.get("houseNumber"))) {
-            errors.add("Hausnummer fehlt.");
+            errors.add("Straße und Hausnummer fehlt.");
         }
         if (isBlank(mappedValues.get("postalCode"))) {
             errors.add("PLZ fehlt.");
@@ -139,8 +150,13 @@ public class PartnerImportDefinition implements ImportDefinition {
         Partner partner = new Partner();
         partner.company = currentCompany.resolve();
         partner.partnerNumber = PartnerNumber.canonicalize(mappedValues.get("partnerNumber"));
-        partner.name = mappedValues.get("name").trim();
-        partner.address = new Address(mappedValues.get("street").trim(), mappedValues.get("houseNumber").trim(),
+        partner.salutation = Salutation.parse(mappedValues.get("salutation"));
+        partner.titlePrefix = blankToNull(mappedValues.get("titlePrefix"));
+        partner.firstName = mappedValues.get("firstName").trim();
+        partner.lastName = mappedValues.get("lastName").trim();
+        partner.titleSuffix = blankToNull(mappedValues.get("titleSuffix"));
+        partner.companyName = blankToNull(mappedValues.get("companyName"));
+        partner.address = new Address(mappedValues.get("street").trim(),
                 mappedValues.get("postalCode").trim(), mappedValues.get("city").trim(),
                 mappedValues.get("country").trim());
         partner.email = blankToNull(mappedValues.get("email"));

@@ -67,7 +67,7 @@ class CustomerDoiMigrationTest {
         kunde.ownerPartner = partner;
         kunde.origin = origin;
         kunde.lastName = "Altbestand " + origin;
-        kunde.address = new Address("Weg", "1", "4020", "Linz", "Österreich");
+        kunde.address = new Address("Weg 1", "4020", "Linz", "Österreich");
         kunde.persist();
         return kunde;
     }

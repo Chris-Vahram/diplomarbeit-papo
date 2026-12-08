@@ -28,7 +28,6 @@ public class Kunde extends PanacheEntity {
     @Embedded
     @AttributeOverrides({
             @AttributeOverride(name = "street", column = @Column(name = "street")),
-            @AttributeOverride(name = "houseNumber", column = @Column(name = "houseNumber")),
             @AttributeOverride(name = "postalCode", column = @Column(name = "postalCode")),
             @AttributeOverride(name = "city", column = @Column(name = "city")),
             @AttributeOverride(name = "country", column = @Column(name = "country"))

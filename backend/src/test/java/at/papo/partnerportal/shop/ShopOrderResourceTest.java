@@ -104,7 +104,7 @@ class ShopOrderResourceTest {
                 .body("items[0].name", is("Akkuschrauber 18V Set"))
                 .body("customer.email", is("erika@example.at"))
                 .body("contact.name", is(QuarkusTransaction.requiringNew().call(
-                        () -> Partner.<Partner>find("partnerNumber", "PARTNER-DEMO").firstResult().name)))
+                        () -> Partner.<Partner>find("partnerNumber", "PARTNER-DEMO").firstResult().displayName())))
                 .extract().path("orderNumber");
 
         QuarkusTransaction.requiringNew().run(() -> {

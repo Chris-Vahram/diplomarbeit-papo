@@ -11,7 +11,7 @@ import static io.restassured.RestAssured.given;
 
 final class OrderEmailTestSupport {
 
-    static final String ADDRESS = "{\"street\":\"Hauptstraße\",\"houseNumber\":\"1\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}";
+    static final String ADDRESS = "{\"street\":\"Hauptstraße\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}";
 
     private OrderEmailTestSupport() {
     }

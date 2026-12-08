@@ -7,6 +7,8 @@ import io.quarkus.hibernate.orm.panache.PanacheEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -29,8 +31,26 @@ public class Partner extends PanacheEntity {
     @Column(nullable = false)
     public String partnerNumber;
 
-    @Column(nullable = false)
-    public String name;
+    // Optional company name on the former "name" column (extend-partner-master-data D1); nullable
+    // in the mapping, the NOT NULL constraint is dropped by PartnerMasterDataMigrationService.
+    @Column(name = "name")
+    public String companyName;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    public Salutation salutation;
+
+    @Column(name = "title_prefix", length = 50)
+    public String titlePrefix;
+
+    @Column(name = "first_name")
+    public String firstName;
+
+    @Column(name = "last_name")
+    public String lastName;
+
+    @Column(name = "title_suffix", length = 50)
+    public String titleSuffix;
 
     @Embedded
     public Address address;
@@ -50,4 +70,22 @@ public class Partner extends PanacheEntity {
 
     @Column(nullable = false)
     public boolean active = true;
+
+    // Name shown everywhere (partner-management "Partner display name"): company name if set,
+    // otherwise "Titel Vorname Nachname, Titel".
+    public String displayName() {
+        if (companyName != null && !companyName.isBlank()) {
+            return companyName.strip();
+        }
+        StringBuilder name = new StringBuilder();
+        for (String part : new String[] { titlePrefix, firstName, lastName }) {
+            if (part != null && !part.isBlank()) {
+                name.append(name.isEmpty() ? "" : " ").append(part.strip());
+            }
+        }
+        if (titleSuffix != null && !titleSuffix.isBlank()) {
+            name.append(", ").append(titleSuffix.strip());
+        }
+        return name.toString();
+    }
 }

@@ -206,8 +206,8 @@ class PartnerTradeProofResourceTest {
             Partner partner = new Partner();
             partner.company = TestCompanies.one();
             partner.partnerNumber = "PARTNER-SECOND";
-            partner.name = "Testpartner Zwei";
-            partner.address = new Address("Teststraße", "2", "4020", "Linz", "Österreich");
+            partner.companyName = "Testpartner Zwei";
+            partner.address = new Address("Teststraße 2", "4020", "Linz", "Österreich");
             partner.taxIdentifier = new BusinessTaxIdentifier("AT", BusinessTaxIdentifierType.VAT_ID,
                     "ATU00000000");
             partner.commissionPercent = BigDecimal.ZERO;
@@ -265,8 +265,8 @@ class PartnerTradeProofResourceTest {
             Partner partner = new Partner();
             partner.company = TestCompanies.one();
             partner.partnerNumber = "PARTNER-NO-PROOF";
-            partner.name = "Partner ohne Nachweis";
-            partner.address = new Address("Teststraße", "3", "4020", "Linz", "Österreich");
+            partner.companyName = "Partner ohne Nachweis";
+            partner.address = new Address("Teststraße 3", "4020", "Linz", "Österreich");
             partner.taxIdentifier = new BusinessTaxIdentifier("AT", BusinessTaxIdentifierType.VAT_ID,
                     "ATU00000001");
             partner.commissionPercent = BigDecimal.ZERO;

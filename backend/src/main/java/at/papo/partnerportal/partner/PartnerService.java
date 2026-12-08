@@ -69,7 +69,6 @@ public class PartnerService {
 
     @Transactional
     public PartnerDto updateOwnContactData(Partner partner, PartnerContactRequest request) {
-        partner.name = request.name();
         partner.address = request.address().toEntity();
         partner.email = request.email();
         partner.phone = request.phone();
@@ -88,7 +87,12 @@ public class PartnerService {
     }
 
     private void applyCompanyFields(Partner partner, PartnerRequest request) {
-        partner.name = request.name();
+        partner.companyName = blankToNull(request.companyName());
+        partner.salutation = Salutation.parse(request.salutation());
+        partner.titlePrefix = blankToNull(request.titlePrefix());
+        partner.firstName = request.firstName().strip();
+        partner.lastName = request.lastName().strip();
+        partner.titleSuffix = blankToNull(request.titleSuffix());
         partner.address = request.address().toEntity();
         partner.email = request.email();
         partner.phone = request.phone();
@@ -110,5 +114,9 @@ public class PartnerService {
             throw new ApiException(404, "Partner nicht gefunden.");
         }
         return partner;
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 }

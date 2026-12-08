@@ -15,7 +15,6 @@ public record ShopOrderRequest(
             String lastName,
             String firstName,
             String street,
-            String houseNumber,
             String postalCode,
             String city,
             String country,

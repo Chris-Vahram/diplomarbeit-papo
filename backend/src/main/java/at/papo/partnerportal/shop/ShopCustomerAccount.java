@@ -26,8 +26,6 @@ public class ShopCustomerAccount extends PanacheEntity {
 
     public String street;
 
-    public String houseNumber;
-
     public String postalCode;
 
     public String city;

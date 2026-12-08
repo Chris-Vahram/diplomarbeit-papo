@@ -17,11 +17,11 @@ export function formatNumber(value) {
   }).format(value);
 }
 
-// Composes a structured Address (street/houseNumber/postalCode/city/country) back
+// Composes a structured Address (street incl. house number/postalCode/city/country) back
 // into one display string for read-only contexts (dropdowns, confirmations, details).
 export function formatAddress(address) {
   if (!address) return "";
-  return `${address.street} ${address.houseNumber}, ${address.postalCode} ${address.city}, ${address.country}`;
+  return `${address.street}, ${address.postalCode} ${address.city}, ${address.country}`;
 }
 
 // ISO "YYYY-MM-DD" -> "dd.MM.yyyy" (zero-padded). Parses the parts manually and

@@ -115,7 +115,7 @@ class CompanyTenancyMigrationTest {
             Partner copy = new Partner();
             copy.company = second;
             copy.partnerNumber = demo.partnerNumber;
-            copy.name = demo.name;
+            copy.companyName = demo.companyName;
             copy.address = demo.address;
             copy.taxIdentifier = demo.taxIdentifier;
             copy.commissionPercent = demo.commissionPercent;

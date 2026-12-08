@@ -41,7 +41,7 @@ class KundeServiceTest {
         Kunde kunde = new Kunde();
         kunde.ownerPartner = owner;
         kunde.lastName = lastName;
-        kunde.address = new Address("Teststraße", "1", "4020", "Linz", "Österreich");
+        kunde.address = new Address("Teststraße 1", "4020", "Linz", "Österreich");
         kunde.persist();
         return kunde;
     }

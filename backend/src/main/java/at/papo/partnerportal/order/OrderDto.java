@@ -28,7 +28,7 @@ public record OrderDto(
         @JsonInclude(JsonInclude.Include.NON_NULL) String customerEmailNotice
 ) {
     public static OrderDto from(Order order, CommissionRecord commission) {
-        return new OrderDto(order.id, order.orderDate, order.partner.id, order.partner.name,
+        return new OrderDto(order.id, order.orderDate, order.partner.id, order.partner.displayName(),
                 KundeDto.from(order.kunde), order.status, order.orderValue,
                 order.netValue, order.taxValue,
                 order.items.stream().map(OrderItemDto::from).toList(),

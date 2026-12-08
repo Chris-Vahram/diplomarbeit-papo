@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 class KundeDeleteTest {
 
     private static final String CREATE = "{\"lastName\":\"Löschmich\",\"email\":\"loeschmich@example.at\","
-            + "\"address\":{\"street\":\"Musterweg\",\"houseNumber\":\"3\",\"postalCode\":\"4020\",\"city\":\"Linz\","
+            + "\"address\":{\"street\":\"Musterweg\",\"postalCode\":\"4020\",\"city\":\"Linz\","
             + "\"country\":\"Österreich\"},\"authorization\":{\"authorization\":true,\"privacy\":true,"
             + "\"withdrawal\":true,\"terms\":true}}";
 

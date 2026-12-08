@@ -21,6 +21,8 @@ import at.papo.partnerportal.order.OrderItem;
 import at.papo.partnerportal.order.OrderStatus;
 import at.papo.partnerportal.order.OriginMigrationService;
 import at.papo.partnerportal.partner.Partner;
+import at.papo.partnerportal.partner.PartnerMasterDataMigrationService;
+import at.papo.partnerportal.partner.Salutation;
 import at.papo.partnerportal.partner.PartnerLogin;
 import at.papo.partnerportal.category.SpecialistArea;
 import at.papo.partnerportal.product.ArticleMasterMigrationService;
@@ -84,6 +86,9 @@ public class DemoDataSeeder {
     ArticleMasterMigrationService articleMasterMigrationService;
 
     @Inject
+    PartnerMasterDataMigrationService partnerMasterDataMigrationService;
+
+    @Inject
     OriginMigrationService originMigrationService;
 
     @Inject
@@ -138,6 +143,7 @@ public class DemoDataSeeder {
         companyTenancyMigrationService.contract();
         articleTaxMigrationService.migrate();
         articleMasterMigrationService.migrate();
+        partnerMasterDataMigrationService.migrate();
         originMigrationService.migrate();
         customerDoiMigrationService.migrate();
     }
@@ -239,7 +245,7 @@ public class DemoDataSeeder {
 
     // Every seed address is in Austria; the country part is fixed here.
     private Address address(String street, String houseNumber, String postalCode, String city) {
-        return new Address(street, houseNumber, postalCode, city, "Österreich");
+        return new Address(street + " " + houseNumber, postalCode, city, "Österreich");
     }
 
     private void persistPartner(String partnerNumber, String name, Address address, String email,
@@ -247,7 +253,29 @@ public class DemoDataSeeder {
         Partner partner = new Partner();
         partner.company = company;
         partner.partnerNumber = partnerNumber;
-        partner.name = name;
+        // Demo person data (extend-partner-master-data). Company names stay: the tax-identifier
+        // migration recognises the demo dataset by them.
+        switch (partnerNumber) {
+            case "P-1003" -> {
+                partner.companyName = name;
+                partner.salutation = Salutation.HERR;
+                partner.titlePrefix = "Mag.";
+                partner.firstName = "Peter";
+                partner.lastName = "Weber";
+                partner.titleSuffix = "MSc";
+            }
+            case "P-1002" -> {
+                partner.companyName = name;
+                partner.salutation = Salutation.FRAU;
+                partner.firstName = "Maria";
+                partner.lastName = "Bauer";
+            }
+            default -> {
+                partner.companyName = name;
+                partner.firstName = "Demo";
+                partner.lastName = "Partner";
+            }
+        }
         partner.address = address;
         partner.taxIdentifier = new BusinessTaxIdentifier("AT", BusinessTaxIdentifierType.VAT_ID, taxIdentifierValue);
         partner.email = email;
@@ -457,7 +485,7 @@ public class DemoDataSeeder {
         Partner partner = Partner.find("partnerNumber", "PARTNER-DEMO").firstResult();
         PartnerShop shop = new PartnerShop();
         shop.partner = partner;
-        shop.kennung = ShopKennung.suggest(partner.name, kennung -> PartnerShop.count("kennung", kennung) > 0);
+        shop.kennung = ShopKennung.suggest(partner.displayName(), kennung -> PartnerShop.count("kennung", kennung) > 0);
         shop.createdAt = Instant.now();
         shop.releasedAt = shop.createdAt;
         shop.persist();

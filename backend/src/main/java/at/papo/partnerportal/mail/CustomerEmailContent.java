@@ -23,7 +23,7 @@ final class CustomerEmailContent {
     static Mail build(CustomerEmail email, String to, boolean redirected, String baseUrl) {
         Kunde kunde = email.kunde;
         String company = companyName(kunde.ownerPartner.company);
-        String partner = kunde.ownerPartner.name;
+        String partner = kunde.ownerPartner.displayName();
         String name = customerName(kunde);
         String subject;
         MailLayout mail = new MailLayout();

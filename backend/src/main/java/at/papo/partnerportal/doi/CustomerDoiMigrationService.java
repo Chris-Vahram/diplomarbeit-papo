@@ -16,7 +16,7 @@ import java.util.List;
 @ApplicationScoped
 public class CustomerDoiMigrationService {
 
-    static final List<String> ADDRESS_COLUMNS = List.of("street", "housenumber", "postalcode", "city", "country");
+    static final List<String> ADDRESS_COLUMNS = List.of("street", "postalcode", "city", "country");
 
     @Inject
     EntityManager entityManager;

@@ -5,6 +5,6 @@ package at.papo.partnerportal.shop;
 public record PublicShopDto(String kennung, String displayName, boolean reachable, boolean accountsEnabled) {
 
     static PublicShopDto from(PartnerShop shop, boolean accountsEnabled) {
-        return new PublicShopDto(shop.kennung, shop.partner.name, true, accountsEnabled);
+        return new PublicShopDto(shop.kennung, shop.partner.displayName(), true, accountsEnabled);
     }
 }

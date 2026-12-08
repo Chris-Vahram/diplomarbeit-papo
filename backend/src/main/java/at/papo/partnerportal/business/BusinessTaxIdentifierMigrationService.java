@@ -98,7 +98,7 @@ public class BusinessTaxIdentifierMigrationService {
 
     private boolean hasName(List<Partner> partners, String partnerNumber, String name) {
         return partners.stream().anyMatch(partner -> partnerNumber.equals(partner.partnerNumber)
-                && name.equals(partner.name));
+                && name.equals(partner.companyName));
     }
 
     private void validate(BusinessTaxIdentifier identifier, String owner) {

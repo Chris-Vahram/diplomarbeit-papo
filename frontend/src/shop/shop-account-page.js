@@ -194,7 +194,7 @@ function orderHtml(order) {
       <div class="shop-order__foot">
         <p><span class="shop-order__label">Lieferadresse</span>${[
           [delivery.firstName, delivery.lastName].filter(Boolean).join(" "),
-          [delivery.street, delivery.houseNumber].filter(Boolean).join(" "),
+          delivery.street,
           [delivery.postalCode, delivery.city].filter(Boolean).join(" "),
         ].filter(Boolean).map(escapeHtml).join("<br />")}</p>
         <p class="shop-order__sum"><span class="shop-order__label">Gesamt inkl. USt</span>${escapeHtml(formatEuro(order.grossTotal))}</p>

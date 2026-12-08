@@ -196,8 +196,7 @@ function announce(section, text) {
 export const FIELDS = [
   { name: "firstName", label: "Vorname", optional: true, autocomplete: "given-name", max: 120 },
   { name: "lastName", label: "Nachname", autocomplete: "family-name", max: 120, missing: "Bitte einen Nachnamen angeben." },
-  { name: "street", label: "Straße", autocomplete: "address-line1", max: 120, missing: "Bitte eine Straße angeben.", wide: true },
-  { name: "houseNumber", label: "Hausnummer", autocomplete: "off", max: 120, missing: "Bitte eine Hausnummer angeben.", narrow: true },
+  { name: "street", label: "Straße und Hausnummer", autocomplete: "address-line1", max: 120, missing: "Bitte Straße und Hausnummer angeben.", wide: true },
   { name: "postalCode", label: "PLZ", autocomplete: "postal-code", max: 120, inputmode: "numeric", missing: "Bitte eine Postleitzahl angeben.", narrow: true },
   { name: "city", label: "Ort", autocomplete: "address-level2", max: 120, missing: "Bitte einen Ort angeben.", wide: true },
   { name: "country", label: "Land", autocomplete: "country-name", max: 120, value: "Österreich", missing: "Bitte ein Land angeben." },
@@ -417,7 +416,7 @@ async function submit(form, section, { api, shop, key, summary, account }) {
 function addressLines(person) {
   return [
     [person.firstName, person.lastName ?? person.name].filter(Boolean).join(" "),
-    [person.street, person.houseNumber].filter(Boolean).join(" "),
+    person.street,
     [person.postalCode, person.city].filter(Boolean).join(" "),
     person.country,
   ].filter(Boolean).map(escapeHtml).join("<br />");

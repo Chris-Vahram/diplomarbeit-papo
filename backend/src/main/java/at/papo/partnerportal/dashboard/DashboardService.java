@@ -83,7 +83,7 @@ public class DashboardService {
                             .filter(java.util.Objects::nonNull)
                             .map(record -> record.commissionValue)
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
-                    return new CompanySettlementDto(partner.id, partner.name, partnerOrders.size(), revenue, commission);
+                    return new CompanySettlementDto(partner.id, partner.displayName(), partnerOrders.size(), revenue, commission);
                 })
                 .toList();
 

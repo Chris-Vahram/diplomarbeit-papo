@@ -11,12 +11,12 @@ class PartnerProfilePage extends HTMLElement {
     this.innerHTML = `
       <h1>Mein Profil</h1>
       <dl class="profile-readonly">
+        <dt>Name</dt><dd id="profile-name">–</dd>
         <dt>Benutzername</dt><dd id="profile-number">–</dd>
         <dt>Provision</dt><dd id="profile-commission">–</dd>
         <dt>Status</dt><dd id="profile-status">–</dd>
       </dl>
       <form id="profile-form" class="entity-form entity-form--grid">
-        <form-field label="Name" name="name" required></form-field>
         ${addressFieldsHtml("address")}
         <form-field label="E-Mail" name="email" type="email"></form-field>
         <form-field label="Telefon" name="phone"></form-field>
@@ -62,7 +62,8 @@ class PartnerProfilePage extends HTMLElement {
       this.querySelector("#profile-number").textContent = partner.partnerNumber;
       this.querySelector("#profile-commission").textContent = `${partner.commissionPercent}%`;
       this.querySelector("#profile-status").textContent = partner.active ? "Aktiv" : "Inaktiv";
-      this.form.elements.name.value = partner.name;
+      // Name is company master data (extend-partner-master-data); shown, not editable here.
+      this.querySelector("#profile-name").textContent = partner.name;
       fillAddress(this.form, "address", partner.address);
       this.form.elements.email.value = partner.email ?? "";
       this.form.elements.phone.value = partner.phone ?? "";
@@ -75,7 +76,6 @@ class PartnerProfilePage extends HTMLElement {
     event.preventDefault();
     const data = new FormData(this.form);
     const payload = {
-      name: data.get("name"),
       address: readAddress(this.form, "address"),
       email: data.get("email") || null,
       phone: data.get("phone") || null,

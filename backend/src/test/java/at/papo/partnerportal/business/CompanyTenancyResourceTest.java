@@ -187,8 +187,9 @@ class CompanyTenancyResourceTest {
     @Test
     void partnerNumberIsUniquePerCompanyOnly() {
         Map<String, Object> partner = Map.of(
-                "partnerNumber", "P-1002", "name", "Gleiche Nummer GmbH", "commissionPercent", 10,
-                "address", Map.of("street", "Weg", "houseNumber", "1", "postalCode", "1010", "city", "Wien",
+                "partnerNumber", "P-1002", "companyName", "Gleiche Nummer GmbH", "firstName", "Test",
+                "lastName", "Gleich", "commissionPercent", 10,
+                "address", Map.of("street", "Weg 1", "postalCode", "1010", "city", "Wien",
                         "country", "Österreich"),
                 "taxIdentifier", Map.of("country", "AT", "type", "VAT_ID", "value", "ATU44444444"));
         long id = given().auth().oauth2(zwei).contentType(ContentType.JSON).body(partner)

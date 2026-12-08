@@ -58,7 +58,7 @@ class BusinessTaxIdentifierMigrationTest {
             if (unknown != null) {
                 unknown.partnerNumber = "P-1003";
             }
-            partner("PARTNER-DEMO").name = "Huemer GmbH";
+            partner("PARTNER-DEMO").companyName = "Huemer GmbH";
             setIdentifier("PARTNER-DEMO", "ATU12345678");
             setIdentifier("P-1002", "ATU23456789");
             setIdentifier("P-1003", "ATU34567890");
@@ -96,7 +96,7 @@ class BusinessTaxIdentifierMigrationTest {
         QuarkusTransaction.requiringNew().run(() -> {
             dropNotNullConstraints();
             Partner legacyDemo = partner("PARTNER-DEMO");
-            legacyDemo.name = "Elektro Huber GmbH";
+            legacyDemo.companyName = "Elektro Huber GmbH";
             legacyDemo.taxIdentifier = null;
             detachTenancy();
             CompanyProfile.deleteAll();
@@ -105,7 +105,7 @@ class BusinessTaxIdentifierMigrationTest {
         migrationService.migrate(true);
 
         QuarkusTransaction.requiringNew().run(() -> {
-            assertEquals("Elektro Huber GmbH", partner("PARTNER-DEMO").name);
+            assertEquals("Elektro Huber GmbH", partner("PARTNER-DEMO").companyName);
             assertEquals("ATU12345678", partner("PARTNER-DEMO").taxIdentifier.value);
             assertEquals(1, CompanyProfile.count());
         });
@@ -137,7 +137,7 @@ class BusinessTaxIdentifierMigrationTest {
     void lookalikePartnerNumberIsNeverBackfilled() {
         QuarkusTransaction.requiringNew().run(() -> {
             dropNotNullConstraints();
-            partner("P-1002").name = "Echter Betrieb GmbH";
+            partner("P-1002").companyName = "Echter Betrieb GmbH";
             partner("P-1002").taxIdentifier = null;
         });
 
@@ -145,7 +145,7 @@ class BusinessTaxIdentifierMigrationTest {
 
         QuarkusTransaction.requiringNew().run(() -> {
             assertEquals(null, partner("P-1002").taxIdentifier);
-            partner("P-1002").name = "Sanitär Bauer KG";
+            partner("P-1002").companyName = "Sanitär Bauer KG";
         });
     }
 
