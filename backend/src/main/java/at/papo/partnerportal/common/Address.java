@@ -9,7 +9,8 @@ import jakarta.persistence.Embeddable;
 @Embeddable
 public class Address {
 
-    @Column(nullable = false)
+    // 512 so joined legacy values (255 + house number) always fit; input stays limited to 255.
+    @Column(nullable = false, length = 512)
     public String street;
 
     @Column(nullable = false)

@@ -36,6 +36,9 @@ class PartnerMasterDataMigrationTest {
                     + " housenumber = '5' where id = ?1").setParameter(1, partner.id).executeUpdate();
             entityManager.createNativeQuery("update kunde set street = 'Lindengasse', housenumber = '8' where id = ?1")
                     .setParameter(1, kunde.id).executeUpdate();
+            // Legacy street at the old 255 limit plus a house number must still be joined.
+            entityManager.createNativeQuery("alter table shop_customer_account alter column street type varchar(255)")
+                    .executeUpdate();
             return new Long[] { partner.id, kunde.id };
         });
 

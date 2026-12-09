@@ -34,7 +34,9 @@ Rows written by an older image after a rollback are picked up by the same statem
 
 ## Risks / Trade-offs
 
-- [Rollback] An older image expects `houseNumber` NOT NULL in its entity and reads it as empty for migrated rows; address lines then show the full street plus an empty number. Accepted for demo data; next deploy rejoins.
+- [Rollback] An older image requires a house number and a partner name when saving. Mitigation (Codex review 09.12.2026): rollback SQL in `docs/DEPLOYMENT.md` sets the placeholder `-` and fills missing names; the migration drops `-` instead of joining it on re-upgrade. Rehearsed.
+- [Long legacy streets] Joined values can exceed 255 characters; the street columns are widened to 512 before joining, input stays limited to 255.
+- [Open checkout tabs during deploy] Requests may still send `houseNumber`; portal addresses, shop checkout and shop profile append it to the street during the rollout.
 - [Older image creates partners] It writes only `name`; the next start copies it to last name (D4 step 2).
 - [Overlap with Tobias' 2T] 2T changes end-customer fields on top of this; merge this first or rebase 2T.
 - [Search by first/last name] Small table (~100–200 partners); no index needed.

@@ -84,6 +84,12 @@ public class PartnerImportDefinition implements ImportDefinition {
         if (isBlank(mappedValues.get("street"))) {
             errors.add("Straße und Hausnummer fehlt.");
         }
+        tooLong(mappedValues, "titlePrefix", "Titel vorne", 50, errors);
+        tooLong(mappedValues, "titleSuffix", "Titel hinten", 50, errors);
+        tooLong(mappedValues, "firstName", "Vorname", 255, errors);
+        tooLong(mappedValues, "lastName", "Nachname", 255, errors);
+        tooLong(mappedValues, "companyName", "Firmenname", 255, errors);
+        tooLong(mappedValues, "street", "Straße und Hausnummer", 255, errors);
         if (isBlank(mappedValues.get("postalCode"))) {
             errors.add("PLZ fehlt.");
         }
@@ -169,5 +175,12 @@ public class PartnerImportDefinition implements ImportDefinition {
         Boolean active = parseBoolean(mappedValues.get("active"));
         partner.active = active == null || active;
         partner.persist();
+    }
+
+    private static void tooLong(Map<String, String> values, String key, String label, int max, List<String> errors) {
+        String value = values.get(key);
+        if (value != null && value.strip().length() > max) {
+            errors.add(label + " darf höchstens " + max + " Zeichen lang sein.");
+        }
     }
 }

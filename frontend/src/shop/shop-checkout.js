@@ -196,7 +196,7 @@ function announce(section, text) {
 export const FIELDS = [
   { name: "firstName", label: "Vorname", optional: true, autocomplete: "given-name", max: 120 },
   { name: "lastName", label: "Nachname", autocomplete: "family-name", max: 120, missing: "Bitte einen Nachnamen angeben." },
-  { name: "street", label: "Straße und Hausnummer", autocomplete: "address-line1", max: 120, missing: "Bitte Straße und Hausnummer angeben.", wide: true },
+  { name: "street", label: "Straße und Hausnummer", autocomplete: "address-line1", max: 255, missing: "Bitte Straße und Hausnummer angeben.", wide: true },
   { name: "postalCode", label: "PLZ", autocomplete: "postal-code", max: 120, inputmode: "numeric", missing: "Bitte eine Postleitzahl angeben.", narrow: true },
   { name: "city", label: "Ort", autocomplete: "address-level2", max: 120, missing: "Bitte einen Ort angeben.", wide: true },
   { name: "country", label: "Land", autocomplete: "country-name", max: 120, value: "Österreich", missing: "Bitte ein Land angeben." },

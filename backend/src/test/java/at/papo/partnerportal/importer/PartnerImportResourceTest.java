@@ -249,4 +249,21 @@ class PartnerImportResourceTest {
                 .body("find { it.partnerNumber == 'P-9301' }.name", is("Anna Berger"))
                 .body("find { it.partnerNumber == 'P-9301' }.address.street", is("Lindengasse 8"));
     }
+
+    @Test
+    void tooLongTitleIsARowErrorAndSiblingImports() {
+        String token = tokens.tokenFor("company-demo", "company-demo");
+        String csvText = "Nr,Titel,Vorname,Nachname,Strasse,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
+                + "P-9311,Mag.,Ok,Zeile,Weg 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678921,5\n"
+                + "P-9312," + "T".repeat(51) + ",Zu,Lang,Weg 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678922,5\n";
+        String mapping = "{\"partnerNumber\":\"Nr\",\"titlePrefix\":\"Titel\",\"firstName\":\"Vorname\","
+                + "\"lastName\":\"Nachname\"," + ADDRESS_MAPPING + "," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
+        given().auth().oauth2(token)
+                .multiPart("file", "partner.csv", csvText.getBytes(StandardCharsets.UTF_8), "text/csv")
+                .multiPart("mapping", mapping)
+                .when().post("/api/company/import/partners/commit")
+                .then().statusCode(200)
+                .body("acceptedCount", is(1))
+                .body("rows[1].errors[0]", is("Titel vorne darf höchstens 50 Zeichen lang sein."));
+    }
 }

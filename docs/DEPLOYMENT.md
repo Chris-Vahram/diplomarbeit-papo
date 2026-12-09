@@ -328,6 +328,23 @@ update product p set category = c.name from article_categories c where c.id = p.
 update product set category = null where article_category_id is null;
 ```
 
+## Rollback nach `extend-partner-master-data`
+
+Ab diesem Release gibt es keine eigene Hausnummer mehr (Straße und Hausnummer in `street`) und
+Partner können ohne Firmennamen angelegt sein. Ältere Releases verlangen beim Speichern beides.
+Vor einem Rollback einmal ausführen, damit bestehende Datensätze dort speicherbar bleiben:
+
+```sql
+update partner set housenumber = '-' where housenumber is null;
+update kunde set housenumber = '-' where housenumber is null and street is not null;
+update shop_customer_account set housenumber = '-' where housenumber is null and street is not null;
+update partner set name = concat_ws(' ', first_name, last_name) where name is null;
+```
+
+`-` ist ein Platzhalter: Die alte Version zeigt ihn als Hausnummer, die Straße enthält die echte.
+Beim erneuten Upgrade verwirft `PartnerMasterDataMigrationService` den Platzhalter, statt ihn
+anzuhängen. Ein so ergänzter Name bleibt danach als Firmenname stehen (Anzeige unverändert).
+
 ## Demo-Daten (`SEED_DEMO_DATA`)
 
 Der `%prod`-Profil-Container läuft standardmäßig als `LaunchMode.NORMAL` und seedet nie

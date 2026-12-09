@@ -106,7 +106,6 @@ class ShopCustomerAccountTest {
         Map<String, Object> customer = new HashMap<>();
         customer.put("lastName", lastName);
         customer.put("street", "Hauptplatz");
-        customer.put("houseNumber", "1");
         customer.put("postalCode", "4020");
         customer.put("city", "Linz");
         customer.put("email", "kundin@example.test");
@@ -196,7 +195,8 @@ class ShopCustomerAccountTest {
         customer(token).body(profile).when().put("/api/shop-customer/profile").then().statusCode(200)
                 .body("lastName", is("Muster")).body("email", is("kontakt@example.test")).body("loginEmail", is(email));
         customer(token).when().get("/api/shop-customer/profile").then().statusCode(200)
-                .body("city", is("Linz")).body("phone", is("+43 732 123"));
+                .body("city", is("Linz")).body("phone", is("+43 732 123"))
+                .body("street", is("Landstraße 5"));
 
         profile.put("email", "kein-mail");
         customer(token).body(profile).when().put("/api/shop-customer/profile").then().statusCode(400)

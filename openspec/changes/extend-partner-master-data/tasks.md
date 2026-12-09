@@ -16,6 +16,9 @@
   `name` und `housenumber` nullable; 21 Bestellungen Σ 3931,20 / netto 3276,00 unverändert. Zweiter Start ohne Fehler.
   Schreibt eine alte Version danach einen Endkunden mit Hausnummer („Altweg“/„7“) und einen Partner ohne Nachnamen,
   führt der nächste Start zu „Altweg 7“ bzw. Nachname = Firmenname.
+  Nach Codex-Review: Altstraße mit 255 Zeichen + „12“ → 258 Zeichen, Start ohne Fehler. Rollback-SQL aus
+  `docs/DEPLOYMENT.md` → alte Version startet, Partner haben Hausnummer „-“ und Namen; erneutes Upgrade verwirft „-“,
+  Personen-Partner behält Vor-/Nachname, keine Straße endet auf „ -“.
 
 ## 3. Frontend — essential
 
@@ -25,7 +28,7 @@
 ## 4. Documentation and completion — essential
 
 - [x] 4.1 `docs/DATA_MODEL.md`, `CLAUDE.md` key decision (partner = person fields + optional company name; one-line street), short note to Tobias about the address change for 2T.
-- [ ] 4.2 Full check: `./mvnw package -Dquarkus.http.test-port=8091`, `node --check` on changed JS, `openspec validate extend-partner-master-data --strict`, `git diff --check`, partnerportal-quality and Codex review; fix findings.
+- [x] 4.2 Full check: `./mvnw package -Dquarkus.http.test-port=8091`, `node --check` on changed JS, `openspec validate extend-partner-master-data --strict`, `git diff --check`, partnerportal-quality and Codex review; fix findings.
 
 ## Workflow follow-up
 

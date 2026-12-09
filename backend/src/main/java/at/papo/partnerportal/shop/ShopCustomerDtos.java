@@ -28,7 +28,7 @@ public final class ShopCustomerDtos {
         }
     }
 
-    public record ProfileRequest(String lastName, String firstName, String street,
+    public record ProfileRequest(String lastName, String firstName, String street, String houseNumber,
                                  String postalCode, String city, String country, String email, String phone) {
     }
 

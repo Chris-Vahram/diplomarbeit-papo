@@ -63,8 +63,7 @@ class ShopOrderResourceTest {
         Map<String, Object> customer = new HashMap<>();
         customer.put("lastName", lastName);
         customer.put("firstName", "Erika");
-        customer.put("street", "Hauptplatz");
-        customer.put("houseNumber", "1");
+        customer.put("street", "Hauptplatz 1");
         customer.put("postalCode", "4020");
         customer.put("city", "Linz");
         customer.put("country", "Österreich");
@@ -135,6 +134,30 @@ class ShopOrderResourceTest {
         // Partner of another company never sees the shop customer.
         given().auth().oauth2(tokens.tokenFor("partner-zwei", "partner-zwei")).when().get("/api/partner/customers")
                 .then().statusCode(200).body("lastName", not(hasItem(lastName)));
+    }
+
+    // postal-address: a checkout tab opened before the one-line street still sends houseNumber.
+    @Test
+    void legacyHouseNumberIsAppendedAndLongStreetsFit() {
+        String kennung = demoShop();
+        String legacy = "Altform-" + UUID.randomUUID();
+        Map<String, Object> body = checkout(legacy, List.of(line("Akkuschrauber 18V Set", 1)));
+        @SuppressWarnings("unchecked") Map<String, Object> customer = (Map<String, Object>) body.get("customer");
+        customer.put("street", "Hauptplatz");
+        customer.put("houseNumber", "1");
+        visitor().body(body).when().post("/api/shop/" + kennung + "/orders").then().statusCode(201);
+        assertEquals("Hauptplatz 1", QuarkusTransaction.requiringNew().call(
+                () -> Kunde.<Kunde>find("lastName", legacy).firstResult().address.street));
+
+        String longName = "Lang-" + UUID.randomUUID();
+        Map<String, Object> longBody = checkout(longName, List.of(line("Akkuschrauber 18V Set", 1)));
+        @SuppressWarnings("unchecked") Map<String, Object> longCustomer = (Map<String, Object>) longBody.get("customer");
+        longCustomer.put("street", "S".repeat(200) + " 1");
+        visitor().body(longBody).when().post("/api/shop/" + kennung + "/orders").then().statusCode(201);
+        longCustomer.put("street", "S".repeat(256));
+        longBody.put("idempotencyKey", UUID.randomUUID().toString());
+        visitor().body(longBody).when().post("/api/shop/" + kennung + "/orders").then().statusCode(400)
+                .body("message", is("Straße und Hausnummer darf höchstens 255 Zeichen lang sein."));
     }
 
     @Test
