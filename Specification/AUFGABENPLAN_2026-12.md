@@ -23,7 +23,7 @@ Erledigt: DOI mit Ermächtigung (Punkt 3), durchsichtiger Dialog (Punkt 2), 0C.1
 | 1C | Artikelstamm (BMD-Nr., PP, QP, Preiszonen AT/DE, MwSt je Land, Produktgruppe, Fachbereich, Snapshot) | Punkt 5; §5.1, §5.2 | L | Chris | — | erledigt (PR #89) |
 | 1T | Bestätigung vor dem Absenden (3 Pflicht-Checkboxen, Protokolltabelle, Mails) | Punkt 6; §7.2.1 | M | Tobias | 0T | offen |
 | 2C.1 | Partner-Stammdaten (Anrede, Titel, Vor-/Nachname, Straße+Hausnummer in einem Feld) | Punkt 9 | M | Chris | 1C | erledigt (PR #91) |
-| 2C.2 | **Nachweise durch die Firma hochladen und einem Partner zuordnen** (Erweiterung Gewerbenachweis-Modul) | Punkt 12 | S | Chris | 2C.1 | **nächste Aufgabe** |
+| 2C.2 | **Nachweise durch die Firma hochladen und einem Partner zuordnen** (Erweiterung Gewerbenachweis-Modul) | Punkt 12 | S | Chris | 2C.1 | PR offen (`add-company-trade-proof-upload`, 10.12.) |
 | 2T | Kunden-Mindestdaten + Kundentyp Privat/Firma; schließt A-02 | §8.3, Punkt 16 | M | Tobias | 1T | offen; baut auf einzeiliger Adresse auf |
 | 3C | Import-Musterdatei + Datenexport (Partner, Artikel, Endkunden) | Punkt 13 | S–M | Chris | 1C, 2C.1, **2T** | blockiert durch 2T |
 | 3T | Endkunden-Übersicht für die Firma | Punkt 4 | M | Tobias | 2T | offen |
