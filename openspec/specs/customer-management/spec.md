@@ -2,7 +2,9 @@
 
 ## Purpose
 Partner-scoped end customers: overview with last order date and dormancy marker, creation from the overview with safe submission and clear feedback.
+
 ## Requirements
+
 ### Requirement: Last order date per end customer
 The partner's end-customer list (`GET /api/partner/customers`) SHALL include, per Endkunde, the date of that Endkunde's most recent order as a nullable `lastOrderDate`. An Endkunde with no orders SHALL have `lastOrderDate = null`. The value SHALL be produced by a single bounded, partner-scoped query with no per-Endkunde lookups (no N+1), and the endpoint SHALL continue to resolve the calling partner server-side (`CurrentPartner.resolve()`), never from a client-supplied partner id. (The specific query shape is a design/implementation detail — see design.md.)
 
@@ -68,7 +70,7 @@ The partner-only page "Meine Endkunden" SHALL provide an action to create an end
 - **THEN** creation succeeds without creating an order, and that customer can be selected for a later order once it is confirmed
 
 #### Scenario: Complete address validation
-- **WHEN** last name, e-mail, street, house number, postal code, city or country is missing or blank in a direct creation request
+- **WHEN** last name, e-mail, „Straße und Hausnummer“, postal code, city or country is missing or blank in a direct creation request
 - **THEN** the API rejects it with status 400 and no new customer is persisted
 
 #### Scenario: Wrong role or inactive partner
@@ -230,4 +232,3 @@ The page "Meine Endkunden" SHALL offer a delete action for each own end customer
 - **WHEN** a partner requests the deletion of another partner's customer
 - **THEN** the API answers 404 and nothing is deleted
 - **AND** a company user gets 403 and an unauthenticated request 401
-
