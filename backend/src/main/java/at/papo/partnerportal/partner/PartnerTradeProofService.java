@@ -96,6 +96,9 @@ public class PartnerTradeProofService {
     /** Download; when {@code expectedVersion} is given, it must still be the current version. */
     @Transactional
     public PartnerTradeProofDownload download(Partner owner, String expectedVersion) {
+        // Shared lock on the partner row: replace() takes the write lock, so version check and the
+        // lazy file read below see the same proof (no replacement can commit in between).
+        entityManager.find(Partner.class, owner.id, LockModeType.PESSIMISTIC_READ);
         PartnerTradeProof proof = find(owner);
         if (proof == null) {
             throw new ApiException(404, "Nachweis nicht gefunden.");

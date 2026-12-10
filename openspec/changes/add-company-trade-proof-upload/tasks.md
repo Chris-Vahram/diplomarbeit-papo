@@ -23,4 +23,11 @@
   der Spalte ohne Fehler; Ersatz durch alten Code (neue Version, Spalte unberührt) → neues JAR: alle drei „Partner“,
   keine falsche Zuordnung. Kein ERROR in 5 Startprotokollen. Firmen-Upload über die API ist durch
   `CompanyTradeProofUploadTest` und den Browser-Check abgedeckt, nicht Teil der Probe.
+- [x] 3.3 Codex code review (10.12.2026) eingearbeitet: versionsgebundener Download liest Version und Datei unter
+  gemeinsamer Sperre der Partnerzeile (kein Ersatz dazwischen); Dialog leert Metadaten je Sitzung, `[hidden]` gilt im
+  ganzen Nachweisdialog, Partnername steht im Dialog; Prüfung/Upload-Sperren und Folgeaktionen sind an die
+  Dialogsitzung gebunden, Schließen beendet die Sitzung. Browser: Partner mit Nachweis → Partner ohne Nachweis zeigt
+  keine alten Metadaten. Offen gelassen: Download einer älteren Sitzung wird nach Partnerwechsel noch gespeichert
+  (es ist die angeforderte Datei des ersten Partners); echter Parallel-Test gleicher Version nicht automatisiert
+  (Serialisierung über dieselbe Zeilensperre wie bisher).
 - [x] 3.2 `docs/DEPLOYMENT.md` rollback note; deviation list checked; spec validated.

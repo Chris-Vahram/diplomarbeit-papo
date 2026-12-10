@@ -98,6 +98,7 @@ class CompanyPartnerListPage extends HTMLElement {
       </modal-dialog>
       <modal-dialog id="proof-modal" title="Gewerbeberechtigungsnachweis">
         <div id="proof-content">
+          <p id="proof-partner" class="page-intro"></p>
           <p id="proof-status" aria-live="polite">Nachweis wird geladen …</p>
           <p id="proof-error" class="trade-proof-card__error" role="alert" hidden></p>
           <button type="button" id="proof-retry" hidden>Erneut laden</button>
@@ -234,6 +235,8 @@ class CompanyPartnerListPage extends HTMLElement {
     this.proofReviewForm.addEventListener("submit", (event) => this.reviewProof(event));
     this.proofUploadForm = this.querySelector("#proof-upload-form");
     this.proofUploadForm.addEventListener("submit", (event) => this.uploadProof(event));
+    // Closing ends the dialog session: late responses can no longer act on a reopened dialog.
+    this.proofModal.addEventListener("modal-close", () => { this.proofSession = (this.proofSession ?? 0) + 1; });
     this.shopModal = this.querySelector("#shop-modal");
     this.shopKennungForm = this.querySelector("#shop-kennung-form");
     this.shopTakedownForm = this.querySelector("#shop-takedown-form");
@@ -337,6 +340,8 @@ class CompanyPartnerListPage extends HTMLElement {
     this.proofPartnerId = partnerId;
     this.proofVersion = undefined;
     this.proofUploadForm.reset();
+    const partner = this.partners?.find((p) => String(p.id) === String(partnerId));
+    this.querySelector("#proof-partner").textContent = partner ? `Partner: ${partner.name} (${partner.partnerNumber})` : "";
     this.proofModal.open();
     await this.loadProof();
   }
@@ -347,6 +352,7 @@ class CompanyPartnerListPage extends HTMLElement {
     this.proofError.hidden = true;
     this.proofRetry.hidden = true;
     this.proofMetadata.hidden = true;
+    this.proofMetadata.innerHTML = "";
     this.proofDownload.hidden = true;
     this.proofReviewForm.hidden = true;
     this.proofUploadForm.hidden = true;
@@ -406,8 +412,8 @@ class CompanyPartnerListPage extends HTMLElement {
 
   async uploadProof(event) {
     event.preventDefault();
-    if (this.proofUploading || !this.proofVersion) return;
     const session = this.proofSession;
+    if (this.proofUploading === session || !this.proofVersion) return;
     const partnerId = this.proofPartnerId;
     const file = this.proofUploadForm.elements.proofFile.files[0];
     if (!file) return;
@@ -418,26 +424,29 @@ class CompanyPartnerListPage extends HTMLElement {
     formData.append("registerType", identifier.type);
     formData.append("registerValue", identifier.value);
     formData.append("file", file);
-    this.proofUploading = true;
+    this.proofUploading = session;
     try {
       await apiFetchForm(`/company/partners/${partnerId}/trade-proof`, formData);
-      if (session !== this.proofSession) return;
       showToast("Nachweis hochgeladen. Bitte jetzt prüfen.", "success");
-      this.proofUploadForm.reset();
-      await Promise.all([this.loadProof(), this.load()]);
+      if (session === this.proofSession) {
+        this.proofUploadForm.reset();
+        await this.loadProof();
+      }
+      await this.load();
     } catch (error) {
       if (session !== this.proofSession) return;
       this.proofError.textContent = error.message;
       this.proofError.hidden = false;
     } finally {
-      this.proofUploading = false;
+      if (this.proofUploading === session) this.proofUploading = undefined;
     }
   }
 
   async reviewProof(event) {
     event.preventDefault();
-    if (this.proofReviewing) return;
-    this.proofReviewing = true;
+    const session = this.proofSession;
+    if (this.proofReviewing === session) return;
+    this.proofReviewing = session;
     const formData = new FormData(this.proofReviewForm);
     try {
       await apiFetch(`/company/partners/${this.proofPartnerId}/trade-proof/review`, {
@@ -449,13 +458,14 @@ class CompanyPartnerListPage extends HTMLElement {
         }),
       });
       showToast("Prüfung gespeichert.", "success");
-      this.proofModal.close();
+      if (session === this.proofSession) this.proofModal.close();
       await this.load();
     } catch (error) {
+      if (session !== this.proofSession) return;
       this.proofError.textContent = error.message;
       this.proofError.hidden = false;
     } finally {
-      this.proofReviewing = false;
+      if (this.proofReviewing === session) this.proofReviewing = undefined;
     }
   }
 
