@@ -63,6 +63,6 @@ export function doiBadgeHtml(kunde) {
     ? `<span class="doi-badge doi-badge--expired">Daten unvollständig</span>`
     : "";
   return `<span class="doi-status"><span class="doi-status__badges"><span class="doi-badge ${BADGE_CLASS[kunde.doiStatus]}">${escapeHtml(label)}</span>${incomplete}</span>`
-    + (detail ? `<span class="doi-status__detail">${escapeHtml(detail)}</span>` : "")
+    + (detail ? `<span class="doi-status__detail" title="${escapeHtml(detail)}">${escapeHtml(detail)}</span>` : "")
     + `</span>`;
 }

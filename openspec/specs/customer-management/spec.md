@@ -40,15 +40,19 @@ The portal SHALL provide a partner-only page "Meine Endkunden" (route `#/partner
 - **THEN** the router redirects them away, consistent with the existing role-based route protection
 
 ### Requirement: Dormant end-customer filter and marker
-The "Meine Endkunden" page SHALL let the partner filter to Endkunden without a recent order: an Endkunde counts as dormant when its last order is strictly older than a fixed client-side threshold (default 60 days) or when it has no orders at all. Dormancy SHALL be computed on whole calendar days (date-only), not elapsed milliseconds, so boundary dates are not misclassified by timezone/DST. Dormant rows SHALL additionally carry a subtle visual marker (badge "Inaktiv" and row highlight) that uses the same threshold and computation as the filter.
+The "Meine Endkunden" page SHALL let the partner filter to Endkunden without a recent order: an Endkunde counts as dormant when its last order is strictly older than a fixed client-side threshold (default 60 days) or when it has no orders at all. Dormancy SHALL be computed on whole calendar days (date-only), not elapsed milliseconds, so boundary dates are not misclassified by timezone/DST. Dormant rows of Endkunden with at least one order SHALL additionally carry a subtle visual marker (badge "Inaktiv" and row highlight) that uses the same threshold and computation as the filter. Endkunden without any order SHALL show only "Noch keine Bestellung" and no marker.
 
 #### Scenario: Filter shows dormant Endkunden
 - **WHEN** the partner activates the dormant filter ("Länger keine Bestellung")
 - **THEN** only Endkunden whose last order is older than the threshold, plus Endkunden with no orders at all, remain visible
 
 #### Scenario: Dormant marker matches the filter
-- **WHEN** an Endkunde is dormant per the threshold
+- **WHEN** an Endkunde with at least one order is dormant per the threshold
 - **THEN** its row shows the "Inaktiv" badge and the dormant row highlight, and it appears in the dormant filter result; a non-dormant Endkunde shows neither
+
+#### Scenario: No marker without orders
+- **WHEN** an Endkunde has no orders yet
+- **THEN** its "Letzte Bestellung" cell shows only "Noch keine Bestellung" without the "Inaktiv" badge, and it still appears in the dormant filter result
 
 ### Requirement: Partner can create an end customer from the overview
 The partner-only page "Meine Endkunden" SHALL provide an action to create an end customer independently of an order. The form SHALL require a last name, a complete address and an e-mail address, SHALL accept optional first name and telephone number, and SHALL require the four checkboxes defined in `customer-double-opt-in`. A submitted form SHALL create the end customer for the authenticated partner only with status `DOI_OFFEN` and SHALL show the new entry in the overview without requiring a page reload.

@@ -149,3 +149,37 @@ Steuermatrix und die übrigen genannten Felder fehlen. Bestehende Artikel erhalt
 Einschulungsfelder gehören zu 4T.1 und 4C, die übrigen Felder sind in der Aufgabenliste unter „Später“ geplant.
 Ohne BMD-Beispieldatei ist das Format der Artikelnummer eine Annahme (Buchstaben, Ziffern, `-`, `.`, `/`,
 höchstens 30 Zeichen).
+
+---
+
+## A-05 — UID optional, eine Steueridentifikation bleibt Pflicht
+
+| | |
+|---|---|
+| **Bezug** | Test- und Änderungsliste vom 03.11.2026, Punkt 10 (UID bei Partneranlage optional) |
+| **Datum** | 04.12.2026 |
+| **Status** | mit Firma abzustimmen |
+| **Change** | `quick-fixes` (umgesetzt 04.12.2026) |
+
+**Vorgabe der Firma:** Die UID soll bei der Partneranlage optional sein, weil nicht jeder Partner eine UID hat.
+
+**Umsetzung:** Die UID ist optional: Statt der UID kann die Steuernummer des Finanzamts angegeben werden
+(Steuerart „Steuernummer (Finanzamt)“). Das Formular für Partner und Firmenprofil zeigt dazu den Hinweis
+„Keine UID (z. B. Kleinunternehmer)? Steuernummer des Finanzamts wählen.“
+
+**Was abweicht:** Eine der beiden Angaben – UID oder Steuernummer – bleibt Pflicht. Ein Partner ganz ohne
+Steueridentifikation kann nicht angelegt werden (Formular, Backend-Prüfung und Import).
+
+**Begründung:**
+
+- Der Change `add-business-tax-identifiers` (15.09.2026) hat für Firma und Partner eine einheitliche,
+  verpflichtende Steueridentifikation eingeführt. Er geht bewusst nicht davon aus, dass jedes österreichische
+  Unternehmen eine UID hat, und erlaubt deshalb schon damals die Steuernummer als eigene Steuerart. Dem Wunsch
+  der Firma ist damit inhaltlich entsprochen; neu ist nur, dass das Formular diesen Weg sichtbar erklärt.
+- Eine ganz leere Angabe würde Backend-Prüfung, Datenbank-Pflichtfelder, Startmigration und Import betreffen.
+  Das wäre ein eigener, größerer Change und soll nur auf ausdrücklichen Wunsch der Firma erfolgen.
+- Die Aussage „Kleinunternehmer haben meist keine UID“ ist allgemeines Wissen und keine Steuerberatung; sie steht
+  in der Oberfläche nur als Beispiel.
+
+**Rückfrage an die Firma:** Reicht es, dass statt der UID die Steuernummer angegeben werden kann? Falls auch
+Partner ganz ohne Steueridentifikation angelegt werden sollen, wird das in einem eigenen Change umgesetzt.
