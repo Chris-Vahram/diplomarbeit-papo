@@ -1,15 +1,15 @@
 ## 1. Backend
 
-- [ ] 1.1 `PartnerTradeProofSource` enum, nullable `uploaded_by` column, DTO field `uploadedBy` (null → `PARTNER`).
+- [ ] 1.1 `PartnerTradeProofSource` enum, nullable `company_upload_version` column, DTO field `uploadedBy` derived from it (D3).
 - [ ] 1.2 `PartnerTradeProofService.replace` with uploader and version guard (D1, D2); partner path unchanged.
-- [ ] 1.3 Company `POST /api/company/partners/{partnerId}/trade-proof` multipart; shared parsing helper (D5).
-- [ ] 1.4 Tests: first upload, replacement, stale version 409, invalid file keeps proof, other company 404, inactive partner, partner role 403, partner sees `COMPANY`, legacy null → `PARTNER`.
+- [ ] 1.3 Company `POST /api/company/partners/{partnerId}/trade-proof` multipart; shared parsing helper (D5); version-pinned company download (D6).
+- [ ] 1.4 Tests: first upload, replacement, stale version 409, missing precondition 400, empty slot taken 409, two company writers, invalid file keeps proof, other company 404 with its proof unchanged, inactive partner, partner role 403, partner sees `COMPANY`, partner replacement → `PARTNER`, legacy null → `PARTNER`, pinned download 409.
 
 ## 2. Frontend
 
-- [ ] 2.1 Company proof dialog with upload/replace form and uploader/date metadata (D6).
+- [ ] 2.1 Company proof dialog with upload/replace form, uploader/date metadata, session isolation and pinned download (D7).
 - [ ] 2.2 Partner profile status text shows company upload.
-- [ ] 2.3 Browser check 1280 px and 390 px with `company-demo` and `partner-demo`.
+- [ ] 2.3 Browser check 1280 px and 390 px with `company-demo` and `partner-demo`, including close and reopen for another partner.
 
 ## 3. Release
 
