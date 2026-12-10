@@ -1,11 +1,48 @@
 # PAPO – Next-Session-Context
 
-**Stand:** 23.11.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
+**Stand:** 10.12.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
 Stabile Regeln stehen in `AGENTS.md` und `CLAUDE.md`. Der beschlossene/noch zu
 beschließende Ausbau ist in [PRODUCT_COMPLETION_PLAN.md](PRODUCT_COMPLETION_PLAN.md)
 geordnet. Dieses Dokument bleibt der einzige operative Session-Handoff.
 
-## Stand 23.11.2026 — hier einsteigen (Firmen-Rückmeldung ausgewertet)
+## Stand 10.12.2026 — hier einsteigen (1C und 2C.1 live)
+
+**Nächste Aufgabe:** 2C.2 „Nachweise durch die Firma hochladen und einem Partner zuordnen“ (Punkt 12),
+danach 4C nur planen. Reihenfolge, Status und Abhängigkeiten: [AUFGABENPLAN_2026-12.md](AUFGABENPLAN_2026-12.md).
+Arbeitsweise wie bei 1C/2C.1: OpenSpec planen → Codex adversarial-review (Plan) → umsetzen → Tests →
+Generalprobe Upgrade/Rollback bei Schemaänderung → Codex-Review (Code) → archivieren → PR. Mergen nur auf Ansage.
+
+**Seit 23.11. live auf paportal.at (alle VM-geprüft, Summen/Provisionen vorher = nachher):**
+- PR #86 Präsentation überarbeitet (Feedback 16.11.); Stoppuhr-Probe noch offen.
+- PR #89 `extend-article-master` (1C): Netto-Stammwert mit 4 Nachkommastellen, Brutto abgeleitet; Preiszone AT
+  Pflicht, DE optional (19/7/0), Bestellungen immer AT; BMD-Artikelnummer (eindeutig je Firma, vorläufig `PAPO-<id>`);
+  PP/QP, Produktgruppe A–E, Fachbereich-Katalog unter „Kategorien verwalten“; Summen bleiben aus Brutto abgeleitet.
+  Abweichung A-04. Auf der VM: 10 Artikel mit `PAPO-`-Nummern, noch keine Fachbereiche.
+- PR #90 (Tobias) Quick-Fixes inkl. Partnerdialog in Schritten.
+- PR #91 `extend-partner-master-data` (2C.1): Partner = Anrede, Titel vorne/hinten, Vor-/Nachname (Pflicht) +
+  optionaler Firmenname; ein Anzeigename überall; **alle Adressen mit einem Feld „Straße und Hausnummer“** (Partner,
+  Endkunden, Shop-Kasse, Shop-Konto). Bestehende Partner: Firmenname = Nachname bis zur Bearbeitung (Vorname fehlt,
+  wird beim Speichern verlangt). Rollback-SQL in `docs/DEPLOYMENT.md`. Tobias über Adressänderung für 2T informieren.
+
+**Lokale Umgebung / Stolpersteine:**
+- Tests immer `cd backend && ./mvnw package -Dquarkus.http.test-port=8091` (8081 belegt der lokale Keycloak;
+  sonst 401-Fehler). Stand: 390/390 grün.
+- Lokaler Keycloak (Container `papo-keycloak`) braucht ggf. `kcadm … update realms/<realm> -s sslRequired=NONE`
+  für `master`, `partnerportal`, `papo-shop` (am 04.12. gesetzt).
+- Generalprobe: Skripte lagen im Session-Scratchpad; Vorgehen in den archivierten Changes
+  (`2026-12-04-extend-article-master/design.md` D10, `2026-12-10-extend-partner-master-data/tasks.md` 2.3).
+- CI-Image-Build kann am Maven-Download scheitern → `gh run rerun <id> --failed` (10.12. so passiert).
+
+**Offene OpenSpec-Changes:** `add-public-landing-page` 27/29 (9.2 optional), `send-order-emails` 5/6 (echte
+Empfänger), `decouple-partner-number-from-login` 0/4 (BMD-Daten), `complete-thesis-documentation` 4/6.
+
+**Lokal nicht committet (Chris):** `git stash list` → `stash@{0}` „lokal: .agents + prompt-register vor Merge #91“
+(eigene Fassungen von `.agents/skills/*` und `prompt-register.md`; `main` hat inzwischen andere `.agents/skills`).
+Ungetrackt: `output/playwright/*`, `offeneFragen.txt.save`.
+
+**Vor echten Daten** zusätzlich: `PAPO-`-Artikelnummern durch BMD-Nummern ersetzen; Vornamen der migrierten Partner nachtragen.
+
+## Stand 23.11.2026 — vorheriger Stand (Firmen-Rückmeldung ausgewertet)
 
 **Lokale Umgebung ist komplett heruntergefahren** (Chris braucht CPU für anderes): alle
 Docker-Container gestoppt, Docker Desktop beendet, kein Backend/Frontend-Server läuft. Vor jeder
