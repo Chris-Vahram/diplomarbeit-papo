@@ -22,6 +22,6 @@ Not in this change: several documents per partner or document types (the current
 
 ## Impact
 
-- Backend: `PartnerTradeProof` (nullable column `company_upload_version`), new enum `PartnerTradeProofSource`, `PartnerTradeProofService.replace`, `PartnerTradeProofDto`, `CompanyPartnerTradeProofResource`, shared multipart parsing in `PartnerTradeProofResource`.
+- Backend: `PartnerTradeProof` (nullable column `companyuploadversion`), new enum `PartnerTradeProofSource`, `PartnerTradeProofService.replace`, `PartnerTradeProofDto`, `CompanyPartnerTradeProofResource`, shared multipart parsing in `PartnerTradeProofResource`.
 - Frontend: `company-partner-list-page.js` (proof dialog), `partner-profile-page.js` (status text).
 - Schema: one nullable column; rows without value count as partner uploads. Old versions ignore the column (rollback without SQL).

@@ -21,9 +21,29 @@ public class PartnerTradeProofService {
     @Inject
     TradeRegisterIdentifierValidator registerIdentifierValidator;
 
+    public static final String NO_PROOF_VERSION = "NONE";
+
     @Transactional
     public PartnerTradeProofDto replace(Partner owner, TradeRegisterIdentifierRequest registerRequest,
             byte[] data, String filename, String declaredContentType) {
+        return replace(owner, registerRequest, data, filename, declaredContentType,
+                PartnerTradeProofSource.PARTNER, null);
+    }
+
+    /** Company upload: allowed for inactive partners, guarded by the version the company saw. */
+    @Transactional
+    public PartnerTradeProofDto replaceByCompany(Partner owner, TradeRegisterIdentifierRequest registerRequest,
+            byte[] data, String filename, String declaredContentType, String expectedVersion) {
+        if (expectedVersion == null || expectedVersion.isBlank()) {
+            throw new ApiException(400, "Erwartete Nachweisversion fehlt. Bitte den Nachweis neu laden.");
+        }
+        return replace(owner, registerRequest, data, filename, declaredContentType,
+                PartnerTradeProofSource.COMPANY, expectedVersion.trim());
+    }
+
+    private PartnerTradeProofDto replace(Partner owner, TradeRegisterIdentifierRequest registerRequest,
+            byte[] data, String filename, String declaredContentType, PartnerTradeProofSource source,
+            String expectedVersion) {
         String contentType = PartnerTradeProofValidator.validate(data, filename, declaredContentType);
         var registerIdentifier = registerIdentifierValidator.normalize(registerRequest);
 
@@ -31,10 +51,14 @@ public class PartnerTradeProofService {
         if (lockedOwner == null) {
             throw new ApiException(404, "Partner nicht gefunden.");
         }
-        if (!lockedOwner.active) {
+        if (source == PartnerTradeProofSource.PARTNER && !lockedOwner.active) {
             throw new ApiException(403, "Ihr Zugang wurde deaktiviert. Bitte wenden Sie sich an die Firma.");
         }
         PartnerTradeProof proof = PartnerTradeProof.find("partner", lockedOwner).firstResult();
+        if (expectedVersion != null
+                && !expectedVersion.equals(proof == null ? NO_PROOF_VERSION : proof.version)) {
+            throw new ApiException(409, "Der Nachweis wurde inzwischen geändert. Bitte erneut laden.");
+        }
         if (proof == null) {
             proof = new PartnerTradeProof();
             proof.partner = lockedOwner;
@@ -49,6 +73,7 @@ public class PartnerTradeProofService {
         proof.status = PartnerTradeProofStatus.PENDING;
         proof.reviewedAt = null;
         proof.rejectionReason = null;
+        proof.companyUploadVersion = source == PartnerTradeProofSource.COMPANY ? proof.version : null;
         if (proof.id == null) {
             proof.persist();
         }
@@ -65,9 +90,18 @@ public class PartnerTradeProofService {
 
     @Transactional
     public PartnerTradeProofDownload download(Partner owner) {
+        return download(owner, null);
+    }
+
+    /** Download; when {@code expectedVersion} is given, it must still be the current version. */
+    @Transactional
+    public PartnerTradeProofDownload download(Partner owner, String expectedVersion) {
         PartnerTradeProof proof = find(owner);
         if (proof == null) {
             throw new ApiException(404, "Nachweis nicht gefunden.");
+        }
+        if (expectedVersion != null && !expectedVersion.isBlank() && !expectedVersion.equals(proof.version)) {
+            throw new ApiException(409, "Der Nachweis wurde inzwischen ersetzt. Bitte erneut laden.");
         }
         return new PartnerTradeProofDownload(proof.data, proof.contentType, proof.filename);
     }

@@ -17,7 +17,7 @@
 Multipart field `expectedVersion` is required: `NONE` means "no proof exists", otherwise it must equal the current version. Missing or blank → 400. Mismatch (including `NONE` while a proof exists) → 409 „Der Nachweis wurde inzwischen geändert. Bitte erneut laden.“ The check runs after the pessimistic partner row lock that every replace takes, so a partner first upload and two company writers with the same version serialize; the loser gets 409. The company dialog sends the version it loaded.
 
 ### D3 Uploader bound to the version (Codex plan review)
-Column `partner_trade_proof.company_upload_version` varchar(36), nullable. A company upload stores the new version UUID there; a partner upload sets it to `null`. The DTO shows `uploadedBy = COMPANY` only while `company_upload_version` equals the current `version`, otherwise `PARTNER`. Existing proofs have `null` → `PARTNER`. An old image that replaces the proof writes a new UUID and leaves the column untouched, so after re-upgrade the mismatch shows `PARTNER` correctly — no false attribution after rollback. No migration service needed. Alternative (enum column `uploaded_by`) rejected: stale after rollback.
+Column `partner_trade_proof.companyuploadversion` varchar(36), nullable. A company upload stores the new version UUID there; a partner upload sets it to `null`. The DTO shows `uploadedBy = COMPANY` only while `companyuploadversion` equals the current `version`, otherwise `PARTNER`. Existing proofs have `null` → `PARTNER`. An old image that replaces the proof writes a new UUID and leaves the column untouched, so after re-upgrade the mismatch shows `PARTNER` correctly — no false attribution after rollback. No migration service needed. Alternative (enum column `uploaded_by`) rejected: stale after rollback.
 
 ### D4 Status after a company upload
 `PENDING`, like every new proof; the company accepts it with the existing review form in the same dialog. Keeps one review path and one audit point (`reviewedAt`).
@@ -35,12 +35,12 @@ Company proof dialog: upload form (register fields from `trade-register-fields.j
 
 - [Company replaces a proof the partner just uploaded] → D2 rejects stale uploads.
 - [Partner later replaces a company upload] → allowed, same as today; the partner owns the current-document slot. Visible through `uploadedBy`.
-- [Rollback] → old image ignores `company_upload_version`; company proofs stay valid proofs. A partner replacement under the old image gets a new UUID, so D3 shows `PARTNER` after re-upgrade.
+- [Rollback] → old image ignores `companyuploadversion`; company proofs stay valid proofs. A partner replacement under the old image gets a new UUID, so D3 shows `PARTNER` after re-upgrade.
 - [Wrong partner in the dialog] → D7 session isolation; browser check with close and reopen.
 
 ## Migration Plan
 
-1. Pre-merge rehearsal on local PostgreSQL (prod schema `update`): `main` JAR with a partner proof → new JAR adds `company_upload_version`, existing proof reads `PARTNER`, company upload for a second partner reads `COMPANY` → restart without errors → `main` JAR starts, downloads the company proof, partner replaces that company proof → new JAR again: replaced proof reads `PARTNER`, untouched company proof still `COMPANY`.
+1. Pre-merge rehearsal on local PostgreSQL (prod schema `update`): `main` JAR with a partner proof → new JAR adds `companyuploadversion`, existing proof reads `PARTNER`, company upload for a second partner reads `COMPANY` → restart without errors → `main` JAR starts, downloads the company proof, partner replaces that company proof → new JAR again: replaced proof reads `PARTNER`, untouched company proof still `COMPANY`.
 2. Deploy: Hibernate adds the column. Verify: existing proofs unchanged, partner list status unchanged.
 3. Rollback: previous image, no SQL needed.
 
