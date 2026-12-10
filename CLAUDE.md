@@ -1,6 +1,10 @@
 # CLAUDE.md – Partnerportal (Diplomarbeit)
 
-### Vorrangiger Next-Session-Orchesterstand — 23.11.2026
+### Vorrangiger Next-Session-Orchesterstand — 10.12.2026
+
+- Einstieg: `Specification/CONTINUATION_PROMPT.md`, Abschnitt „Stand 10.12.2026 — hier einsteigen“. 1C (`extend-article-master`, PR #89) und 2C.1 (`extend-partner-master-data`, PR #91) sind live und VM-geprüft. Nächste Aufgabe: 2C.2 (Nachweise durch die Firma), dann 4C planen — Plan und Status in `Specification/AUFGABENPLAN_2026-12.md`. Tests mit `-Dquarkus.http.test-port=8091`.
+
+### Vorheriger Orchesterstand — 23.11.2026
 
 - Einstieg: `Specification/CONTINUATION_PROMPT.md`, Abschnitt „Stand 23.11.2026 — hier einsteigen“. **Lokale Umgebung ist heruntergefahren** (Docker Desktop aus): vor lokaler Arbeit Docker starten, `docker compose up -d`, `./mvnw quarkus:dev`, `python3 tools/dev_frontend_server.py`. Firmen-Rückmeldung vom 03.11. ausgewertet in `Specification/FIRMENFEEDBACK_2026-11-03.md` (Originale nur lokal in `private/`, Repo ist öffentlich). Firmen-Priorität: DOI, Artikelstammdaten, Provisionsgrundlagen; gesperrte Provisions-/Kundenfeld-Entscheidungen sind dadurch neu zu beschließen.
 
@@ -35,8 +39,8 @@ der Handoff trennt davon menschliche Thesis-/UI-Abnahme und die SSH-Negativmatri
 
 ## Aktueller Orchesterstatus — 25.09.2026
 
-Aktive OpenSpec-Changes (Stand 23.11.2026; `add-article-tax-rate` und Tobias' Shop-Changes am 02./03.11. archiviert): `add-public-landing-page` 27/29, `send-order-emails` 5/6 (wartet auf echte Empfänger),
-`complete-thesis-documentation` 4/6, `decouple-partner-number-from-login` 0/4, `add-unique-bmd-article-number` 0/6.
+Aktive OpenSpec-Changes (Stand 10.12.2026; `extend-article-master` und `extend-partner-master-data` archiviert, `add-unique-bmd-article-number` darin aufgegangen): `add-public-landing-page` 27/29, `send-order-emails` 5/6 (wartet auf echte Empfänger),
+`complete-thesis-documentation` 4/6, `decouple-partner-number-from-login` 0/4.
 `harden-tax-identifier-rollout` ist vollständig und archiviert. Die vollständige offene Liste, Protokollauswertung und der Startprompt stehen in
 `Specification/CONTINUATION_PROMPT.md`. Chris hat Push auf `main` samt Deploy für
 den geprüften Stand erlaubt. VM-Demo-Status ist geklärt; kein echter
