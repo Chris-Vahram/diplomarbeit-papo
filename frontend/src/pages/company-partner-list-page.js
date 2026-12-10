@@ -34,7 +34,19 @@ class CompanyPartnerListPage extends HTMLElement {
           <ol class="form-steps"></ol>
           ${formStep("general", "Stammdaten", `
             <form-field label="Partnernummer" name="partnerNumber" required></form-field>
-            <form-field label="Name" name="name" required></form-field>
+            <form-field label="Anrede" name="salutation">
+              <select name="salutation">
+                <option value="">Keine Angabe</option>
+                <option value="HERR">Herr</option>
+                <option value="FRAU">Frau</option>
+                <option value="DIVERS">Divers</option>
+              </select>
+            </form-field>
+            <form-field label="Titel vorne" name="titlePrefix" maxlength="50"></form-field>
+            <form-field label="Vorname" name="firstName" required></form-field>
+            <form-field label="Nachname" name="lastName" required></form-field>
+            <form-field label="Titel hinten" name="titleSuffix" maxlength="50"></form-field>
+            <form-field label="Firmenname (optional)" name="companyName"></form-field>
             <form-field label="E-Mail" name="email" type="email"></form-field>
             <form-field label="Telefon" name="phone"></form-field>
             <p class="partner-form__hint" id="partner-number-hint" hidden>
@@ -168,7 +180,7 @@ class CompanyPartnerListPage extends HTMLElement {
     ];
     this.table.emptyMessage = "Noch keine Partner angelegt.";
     this.table.retry = () => this.load();
-    this.table.searchKeys = ["name", "partnerNumber"];
+    this.table.searchKeys = ["name", "firstName", "lastName", "partnerNumber"];
     this.table.pageSize = 20;
     this.table.filters = [
       {
@@ -282,6 +294,8 @@ class CompanyPartnerListPage extends HTMLElement {
       this.table.rows = this.partners.map((p) => ({
         partnerNumber: p.partnerNumber,
         name: p.name,
+        firstName: p.firstName ?? "",
+        lastName: p.lastName ?? "",
         commissionLabel: `${p.commissionPercent}%`,
         activeLabel: p.active ? "active" : "inactive",
         statusBadge: `<status-badge status="${p.active ? "active" : "inactive"}"></status-badge>`,
@@ -499,7 +513,13 @@ class CompanyPartnerListPage extends HTMLElement {
     if (!partner) return;
     this.form.elements.id.value = partner.id;
     this.form.elements.partnerNumber.value = partner.partnerNumber;
-    this.form.elements.name.value = partner.name;
+    const el = this.form.elements;
+    el.salutation.value = partner.salutation ?? "";
+    el.titlePrefix.value = partner.titlePrefix ?? "";
+    el.firstName.value = partner.firstName ?? "";
+    el.lastName.value = partner.lastName ?? "";
+    el.titleSuffix.value = partner.titleSuffix ?? "";
+    el.companyName.value = partner.companyName ?? "";
     fillAddress(this.form, "address", partner.address);
     fillTaxIdentifier(this.form, partner.taxIdentifier);
     this.form.elements.email.value = partner.email ?? "";
@@ -631,7 +651,12 @@ class CompanyPartnerListPage extends HTMLElement {
 
     const payload = {
       partnerNumber: data.get("partnerNumber"),
-      name: data.get("name"),
+      salutation: data.get("salutation") || null,
+      titlePrefix: data.get("titlePrefix") || null,
+      firstName: data.get("firstName"),
+      lastName: data.get("lastName"),
+      titleSuffix: data.get("titleSuffix") || null,
+      companyName: data.get("companyName") || null,
       address: readAddress(this.form, "address"),
       taxIdentifier: readTaxIdentifier(this.form),
       email: data.get("email") || null,

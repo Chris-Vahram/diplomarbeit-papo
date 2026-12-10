@@ -203,7 +203,6 @@ class ShopStatisticsResourceTest {
         Map<String, Object> customer = new HashMap<>();
         customer.put("lastName", "Statistik-" + UUID.randomUUID());
         customer.put("street", "Hauptplatz");
-        customer.put("houseNumber", "1");
         customer.put("postalCode", "4020");
         customer.put("city", "Linz");
         customer.put("country", "Österreich");

@@ -37,14 +37,14 @@ public record ShopOrderConfirmationDto(
     public record TaxLine(BigDecimal ratePercent, BigDecimal net, BigDecimal tax) {
     }
 
-    public record Customer(String firstName, String lastName, String street, String houseNumber, String postalCode,
+    public record Customer(String firstName, String lastName, String street, String postalCode,
                            String city, String country, String email, String phone) {
     }
 
     public record Seller(String name, String taxIdentifier) {
     }
 
-    public record Contact(String name, String street, String houseNumber, String postalCode, String city,
+    public record Contact(String name, String street, String postalCode, String city,
                           String country, String email, String phone) {
     }
 
@@ -65,7 +65,7 @@ public record ShopOrderConfirmationDto(
                 })
                 .toList();
         var kunde = order.kunde;
-        Customer customer = new Customer(kunde.firstName, kunde.lastName, kunde.address.street, kunde.address.houseNumber,
+        Customer customer = new Customer(kunde.firstName, kunde.lastName, kunde.address.street,
                 kunde.address.postalCode, kunde.address.city, kunde.address.country, kunde.email, kunde.phone);
         return new ShopOrderConfirmationDto(order.id, order.orderDate, lines, order.orderValue, order.netValue,
                 order.taxValue, taxes, customer, seller(order.partner.company), contact(order.partner),
@@ -81,8 +81,8 @@ public record ShopOrderConfirmationDto(
 
     private static Contact contact(Partner partner) {
         var address = partner.address;
-        return new Contact(partner.name,
-                address == null ? null : address.street, address == null ? null : address.houseNumber,
+        return new Contact(partner.displayName(),
+                address == null ? null : address.street,
                 address == null ? null : address.postalCode, address == null ? null : address.city,
                 address == null ? null : address.country, partner.email, partner.phone);
     }

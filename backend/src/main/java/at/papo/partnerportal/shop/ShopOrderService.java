@@ -34,6 +34,7 @@ public class ShopOrderService {
     static final Duration KEY_LIFETIME = Duration.ofHours(24);
     static final int MAX_LINES = 50;
     static final int TEXT_MAX = 120;
+    static final int STREET_MAX = 255;
     static final int EMAIL_MAX = 254;
     static final int PHONE_MAX = 40;
 
@@ -146,15 +147,18 @@ public class ShopOrderService {
             throw new ApiException(400, RETRY);
         }
         String lastName = required(customer.lastName(), "Bitte einen Nachnamen angeben.");
-        String street = required(customer.street(), "Bitte eine Straße angeben.");
-        String houseNumber = required(customer.houseNumber(), "Bitte eine Hausnummer angeben.");
+        String street = AddressRequest.joinLegacyHouseNumber(
+                required(customer.street(), "Bitte Straße und Hausnummer angeben."), customer.houseNumber());
+        if (street.length() > STREET_MAX) {
+            throw new ApiException(400, "Straße und Hausnummer darf höchstens " + STREET_MAX + " Zeichen lang sein.");
+        }
         String postalCode = required(customer.postalCode(), "Bitte eine Postleitzahl angeben.");
         String city = required(customer.city(), "Bitte einen Ort angeben.");
         String country = clean(customer.country());
         String email = required(customer.email(), "Bitte eine E-Mail-Adresse angeben.");
         String firstName = clean(customer.firstName());
         String phone = clean(customer.phone());
-        for (String value : new String[] {lastName, street, houseNumber, postalCode, city, country, firstName}) {
+        for (String value : new String[] {lastName, postalCode, city, country, firstName}) {
             if (value != null && value.length() > TEXT_MAX) {
                 throw new ApiException(400, "Eine Angabe ist zu lang (maximal " + TEXT_MAX + " Zeichen).");
             }
@@ -166,7 +170,7 @@ public class ShopOrderService {
             throw new ApiException(400, "Die Telefonnummer ist ungültig.");
         }
         return new KundeRequest(lastName,
-                new AddressRequest(street, houseNumber, postalCode, city, country == null ? "Österreich" : country),
+                new AddressRequest(street, postalCode, city, country == null ? "Österreich" : country),
                 firstName, email, phone);
     }
 

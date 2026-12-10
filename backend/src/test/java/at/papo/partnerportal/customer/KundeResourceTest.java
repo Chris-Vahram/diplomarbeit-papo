@@ -26,7 +26,7 @@ class KundeResourceTest {
     @Inject
     KundeService kundeService;
 
-    private static final String VALID_ADDRESS = "{\"street\":\"Musterweg\",\"houseNumber\":\"3\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}";
+    private static final String VALID_ADDRESS = "{\"street\":\"Musterweg\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}";
     // E-mail and the four checkboxes are mandatory on creation (add-customer-double-opt-in).
     private static final String MAIL_AND_AUTH = ",\"email\":\"kunde@example.at\",\"authorization\":{\"authorization\":true,"
             + "\"privacy\":true,\"withdrawal\":true,\"terms\":true}";
@@ -45,8 +45,7 @@ class KundeResourceTest {
     }
 
     private String invalidAddress(String blankField) {
-        return "{\"street\":\"" + (blankField.equals("street") ? " " : "Musterweg")
-                + "\",\"houseNumber\":\"" + (blankField.equals("houseNumber") ? " " : "3")
+        return "{\"street\":\"" + (blankField.equals("street") ? " " : "Musterweg 3")
                 + "\",\"postalCode\":\"" + (blankField.equals("postalCode") ? " " : "4020")
                 + "\",\"city\":\"" + (blankField.equals("city") ? " " : "Linz")
                 + "\",\"country\":\"" + (blankField.equals("country") ? " " : "Österreich") + "\"}";
@@ -57,7 +56,7 @@ class KundeResourceTest {
         String token = tokens.tokenFor("partner-demo", "partner-demo");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"lastName\":\"Gruber\",\"address\":{\"street\":\"Musterweg\",\"houseNumber\":\"3\","
+                .body("{\"lastName\":\"Gruber\",\"address\":{\"street\":\"Musterweg\","
                         + "\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}" + MAIL_AND_AUTH + "}")
                 .when().post("/api/partner/customers")
                 .then().statusCode(200)
@@ -74,7 +73,7 @@ class KundeResourceTest {
         String token = tokens.tokenFor("partner-demo", "partner-demo");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"lastName\":\"Ohne Bestellung\",\"address\":{\"street\":\"Musterweg\",\"houseNumber\":\"1\","
+                .body("{\"lastName\":\"Ohne Bestellung\",\"address\":{\"street\":\"Musterweg\","
                         + "\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}" + MAIL_AND_AUTH + "}")
                 .when().post("/api/partner/customers")
                 .then().statusCode(200)
@@ -92,7 +91,7 @@ class KundeResourceTest {
         long productId = Product.<Product>find("name", "Akkuschrauber 18V Set").firstResult().id;
 
         Number kundeId = given().auth().oauth2(token).contentType("application/json")
-                .body("{\"lastName\":\"Mit Bestellung\",\"address\":{\"street\":\"Musterweg\",\"houseNumber\":\"1\","
+                .body("{\"lastName\":\"Mit Bestellung\",\"address\":{\"street\":\"Musterweg\","
                         + "\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}" + MAIL_AND_AUTH + "}")
                 .when().post("/api/partner/customers")
                 .then().statusCode(200)
@@ -115,7 +114,7 @@ class KundeResourceTest {
         String token = tokens.tokenFor("partner-demo", "partner-demo");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"address\":{\"street\":\"Musterweg\",\"houseNumber\":\"3\",\"postalCode\":\"4020\","
+                .body("{\"address\":{\"street\":\"Musterweg\",\"postalCode\":\"4020\","
                         + "\"city\":\"Linz\",\"country\":\"Österreich\"}}")
                 .when().post("/api/partner/customers")
                 .then().statusCode(400);
@@ -128,7 +127,7 @@ class KundeResourceTest {
             Kunde foreign = new Kunde();
             foreign.ownerPartner = partner("P-1002");
             foreign.lastName = "P1002-Nur-Test";
-            foreign.address = new at.papo.partnerportal.common.Address("Testweg", "1", "4020", "Linz", "Österreich");
+            foreign.address = new at.papo.partnerportal.common.Address("Testweg 1", "4020", "Linz", "Österreich");
             foreign.persist();
             return foreign.id;
         });
@@ -171,7 +170,7 @@ class KundeResourceTest {
                 given().auth().oauth2(companyToken).contentType("application/json").body("{\"lastName\":\"Test\",\"address\":" + VALID_ADDRESS + MAIL_AND_AUTH + "}").when().post("/api/partner/customers").then().statusCode(403);
             }
         }
-        for (String field : new String[] { "street", "houseNumber", "postalCode", "city", "country" }) {
+        for (String field : new String[] { "street", "postalCode", "city", "country" }) {
             long before = customerCount();
             given().auth().oauth2(partnerToken).contentType("application/json")
                     .body("{\"lastName\":\"Test\",\"address\":" + invalidAddress(field) + MAIL_AND_AUTH + "}")
@@ -211,7 +210,7 @@ class KundeResourceTest {
                 .when().post("/api/partner/orders").then().statusCode(200);
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"lastName\":\"Größbacher\",\"address\":{\"street\":\"Hauptstraße\",\"houseNumber\":\"7a\","
+                .body("{\"lastName\":\"Größbacher\",\"address\":{\"street\":\"Hauptstraße\","
                         + "\"postalCode\":\"8010\",\"city\":\"Graz\",\"country\":\"Österreich\"},"
                         + "\"email\":\"eva@example.at\"}")
                 .when().put("/api/partner/customers/" + id)
@@ -258,7 +257,7 @@ class KundeResourceTest {
             Kunde foreign = new Kunde();
             foreign.ownerPartner = partner("P-1002");
             foreign.lastName = "Fremd";
-            foreign.address = new at.papo.partnerportal.common.Address("Testweg", "1", "4020", "Linz", "Österreich");
+            foreign.address = new at.papo.partnerportal.common.Address("Testweg 1", "4020", "Linz", "Österreich");
             foreign.persist();
             return foreign.id;
         });

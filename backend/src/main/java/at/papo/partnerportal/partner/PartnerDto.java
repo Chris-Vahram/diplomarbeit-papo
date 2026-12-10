@@ -15,7 +15,7 @@ public record PartnerDto(
         boolean active
 ) {
     public static PartnerDto from(Partner partner) {
-        return new PartnerDto(partner.id, partner.partnerNumber, partner.name, AddressRequest.from(partner.address),
+        return new PartnerDto(partner.id, partner.partnerNumber, partner.displayName(), AddressRequest.from(partner.address),
                 partner.email, partner.phone, partner.commissionPercent, partner.active);
     }
 }

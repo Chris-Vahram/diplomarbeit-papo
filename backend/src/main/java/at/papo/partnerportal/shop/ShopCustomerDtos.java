@@ -16,14 +16,14 @@ public final class ShopCustomerDtos {
     }
 
     // loginEmail is the verified address from the token and cannot be changed here.
-    public record Profile(String loginEmail, String lastName, String firstName, String street, String houseNumber,
+    public record Profile(String loginEmail, String lastName, String firstName, String street,
                           String postalCode, String city, String country, String email, String phone) {
 
         static Profile of(String loginEmail, ShopCustomerAccount account) {
             if (account == null) {
-                return new Profile(loginEmail, null, null, null, null, null, null, null, loginEmail, null);
+                return new Profile(loginEmail, null, null, null, null, null, null, loginEmail, null);
             }
-            return new Profile(loginEmail, account.lastName, account.firstName, account.street, account.houseNumber,
+            return new Profile(loginEmail, account.lastName, account.firstName, account.street,
                     account.postalCode, account.city, account.country, account.email, account.phone);
         }
     }
@@ -35,13 +35,13 @@ public final class ShopCustomerDtos {
     public record OrderLine(String name, int quantity, BigDecimal unitGross, BigDecimal lineGross) {
     }
 
-    public record Address(String firstName, String lastName, String street, String houseNumber, String postalCode,
+    public record Address(String firstName, String lastName, String street, String postalCode,
                           String city, String country, String email, String phone) {
 
         static Address of(Kunde kunde) {
             var address = kunde.address;
             return new Address(kunde.firstName, kunde.lastName,
-                    address == null ? null : address.street, address == null ? null : address.houseNumber,
+                    address == null ? null : address.street,
                     address == null ? null : address.postalCode, address == null ? null : address.city,
                     address == null ? null : address.country, kunde.email, kunde.phone);
         }
@@ -57,7 +57,7 @@ public final class ShopCustomerDtos {
                             item.unitPriceSnapshot.multiply(BigDecimal.valueOf(item.quantity))))
                     .toList();
             return new CustomerOrder(order.id, order.orderDate, order.status.name(), order.orderValue, lines,
-                    Address.of(order.kunde), order.partner.name);
+                    Address.of(order.kunde), order.partner.displayName());
         }
     }
 

@@ -53,7 +53,7 @@ public class CsvExportService {
                     CommissionRecord commission = commissionsByOrderId.get(order.id);
                     return new String[] {
                             formatDate(order.orderDate),
-                            sanitizeFormula(order.partner.name),
+                            sanitizeFormula(order.partner.displayName()),
                             sanitizeFormula(kundeName(order)),
                             formatMoney(order.orderValue),
                             formatMoney(order.netValue),
@@ -73,7 +73,7 @@ public class CsvExportService {
         return writeCsv(new String[] { "Partner", "Bestell-Nr", "Wert brutto", "Netto", "USt", "Basiswert",
                         "Provision %", "Provision" },
                 records, record -> new String[] {
-                        sanitizeFormula(record.partner.name),
+                        sanitizeFormula(record.partner.displayName()),
                         String.valueOf(record.order.id),
                         formatMoney(record.order.orderValue),
                         formatMoney(record.order.netValue),

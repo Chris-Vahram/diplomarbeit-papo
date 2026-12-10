@@ -27,7 +27,7 @@ class PartnerImportResourceTest {
     // decoded as UTF-8, so a non-ASCII value like "Straße" wouldn't round-trip
     // and would break these commit-flow tests for a reason unrelated to what
     // they check (address umlaut decoding is covered by commitDecodesIso88591FileWithUmlauts).
-    private static final String ADDRESS_MAPPING = "\"street\":\"Strasse\",\"houseNumber\":\"Hausnummer\","
+    private static final String ADDRESS_MAPPING = "\"street\":\"Strasse\","
             + "\"postalCode\":\"PLZ\",\"city\":\"Ort\",\"country\":\"Land\"";
     private static final String TAX_MAPPING = "\"taxCountry\":\"Steuerland\",\"taxIdentifierType\":\"Steuerart\","
             + "\"taxIdentifierValue\":\"Steuernummer\"";
@@ -35,8 +35,8 @@ class PartnerImportResourceTest {
     @Test
     void previewSuggestsMappingFromKnownHeaderNames() {
         String token = tokens.tokenFor("company-demo", "company-demo");
-        byte[] csv = ("Partnernummer,Firma,Straße,Hausnummer,PLZ,Ort,Land,Provision\n"
-                + "P-9001,Testfirma,Teststr.,1,4020,Linz,Österreich,7.5\n")
+        byte[] csv = ("Partnernummer,Vorname,Nachname,Firma,Straße und Hausnummer,PLZ,Ort,Land,Provision\n"
+                + "P-9001,Anna,Berger,Testfirma,Teststr. 1,4020,Linz,Österreich,7.5\n")
                 .getBytes(StandardCharsets.UTF_8);
 
         given().auth().oauth2(token)
@@ -44,9 +44,10 @@ class PartnerImportResourceTest {
                 .when().post("/api/company/import/partners/preview")
                 .then().statusCode(200)
                 .body("suggestedMapping.partnerNumber", is("Partnernummer"))
-                .body("suggestedMapping.name", is("Firma"))
-                .body("suggestedMapping.street", is("Straße"))
-                .body("suggestedMapping.houseNumber", is("Hausnummer"))
+                .body("suggestedMapping.companyName", is("Firma"))
+                .body("suggestedMapping.firstName", is("Vorname"))
+                .body("suggestedMapping.lastName", is("Nachname"))
+                .body("suggestedMapping.street", is("Straße und Hausnummer"))
                 .body("suggestedMapping.postalCode", is("PLZ"))
                 .body("suggestedMapping.city", is("Ort"))
                 .body("suggestedMapping.country", is("Land"))
@@ -57,12 +58,12 @@ class PartnerImportResourceTest {
     void commitAcceptsValidRowsRejectsInvalidAndDuplicateRows() {
         String token = tokens.tokenFor("company-demo", "company-demo");
         // Row 1: valid new partner. Row 2: missing name. Row 3: duplicate of seeded PARTNER-DEMO.
-        String csvText = "Nr,Name,Strasse,Hausnummer,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
-                + "P-9002,Neupartner,Teststraße,1,4020,Linz,Österreich,AT,VAT_ID,ATU45678901,8\n"
-                + ",Ohne Nummer,Teststraße,1,4020,Linz,Österreich,AT,VAT_ID,ATU45678902,5\n"
-                + "PARTNER-DEMO,Duplikat,Teststraße,1,4020,Linz,Österreich,AT,VAT_ID,ATU45678903,10\n";
+        String csvText = "Nr,Name,Strasse,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
+                + "P-9002,Neupartner,Teststraße 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678901,8\n"
+                + ",Ohne Nummer,Teststraße 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678902,5\n"
+                + "PARTNER-DEMO,Duplikat,Teststraße 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678903,10\n";
         byte[] csv = csvText.getBytes(StandardCharsets.UTF_8);
-        String mapping = "{\"partnerNumber\":\"Nr\",\"name\":\"Name\"," + ADDRESS_MAPPING
+        String mapping = "{\"partnerNumber\":\"Nr\",\"companyName\":\"Name\",\"firstName\":\"Name\",\"lastName\":\"Name\"," + ADDRESS_MAPPING
                 + "," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
 
         given().auth().oauth2(token)
@@ -86,10 +87,10 @@ class PartnerImportResourceTest {
         String token = tokens.tokenFor("company-demo", "company-demo");
         // Seeded demo partner's canonical number is "PARTNER-DEMO" — mixed-case
         // "partner-demo" must still be caught as a duplicate after canonicalization.
-        String csvText = "Nr,Name,Strasse,Hausnummer,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
-                + "partner-demo,Kleinschreibung,Teststraße,1,4020,Linz,Österreich,AT,VAT_ID,ATU45678904,5\n";
+        String csvText = "Nr,Name,Strasse,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
+                + "partner-demo,Kleinschreibung,Teststraße 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678904,5\n";
         byte[] csv = csvText.getBytes(StandardCharsets.UTF_8);
-        String mapping = "{\"partnerNumber\":\"Nr\",\"name\":\"Name\"," + ADDRESS_MAPPING
+        String mapping = "{\"partnerNumber\":\"Nr\",\"companyName\":\"Name\",\"firstName\":\"Name\",\"lastName\":\"Name\"," + ADDRESS_MAPPING
                 + "," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
 
         given().auth().oauth2(token)
@@ -105,11 +106,11 @@ class PartnerImportResourceTest {
     @Test
     void commitRejectsInvalidAndPartialTaxIdentifiersPerRow() {
         String token = tokens.tokenFor("company-demo", "company-demo");
-        String csvText = "Nr,Name,Strasse,Hausnummer,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
-                + "P-9010,Ungültig,Teststraße,1,4020,Linz,Österreich,AT,NATIONAL_TAX_ID,12345678,5\n"
-                + "P-9011,Unvollständig,Teststraße,1,4020,Linz,Österreich,AT,,ATU12345678,5\n";
-        String mapping = "{\"partnerNumber\":\"Nr\",\"name\":\"Name\",\"street\":\"Strasse\","
-                + "\"houseNumber\":\"Hausnummer\",\"postalCode\":\"PLZ\",\"city\":\"Ort\","
+        String csvText = "Nr,Name,Strasse,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
+                + "P-9010,Ungültig,Teststraße 1,4020,Linz,Österreich,AT,NATIONAL_TAX_ID,12345678,5\n"
+                + "P-9011,Unvollständig,Teststraße 1,4020,Linz,Österreich,AT,,ATU12345678,5\n";
+        String mapping = "{\"partnerNumber\":\"Nr\",\"companyName\":\"Name\",\"firstName\":\"Name\",\"lastName\":\"Name\",\"street\":\"Strasse\","
+                + "\"postalCode\":\"PLZ\",\"city\":\"Ort\","
                 + "\"country\":\"Land\"," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
 
         given().auth().oauth2(token)
@@ -141,10 +142,10 @@ class PartnerImportResourceTest {
     void commitDecodesIso88591FileWithUmlauts() {
         String token = tokens.tokenFor("company-demo", "company-demo");
         // File encoded as ISO-8859-1 (German-locale Excel default), not UTF-8.
-        String csvText = "Nr,Name,Strasse,Hausnummer,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
-                + "P-9004,Müller & Söhne,Teststraße,1,4020,Linz,Österreich,AT,VAT_ID,ATU45678905,5\n";
+        String csvText = "Nr,Name,Strasse,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
+                + "P-9004,Müller & Söhne,Teststraße 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678905,5\n";
         byte[] csv = csvText.getBytes(StandardCharsets.ISO_8859_1);
-        String mapping = "{\"partnerNumber\":\"Nr\",\"name\":\"Name\"," + ADDRESS_MAPPING
+        String mapping = "{\"partnerNumber\":\"Nr\",\"companyName\":\"Name\",\"firstName\":\"Name\",\"lastName\":\"Name\"," + ADDRESS_MAPPING
                 + "," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
 
         given().auth().oauth2(token)
@@ -225,5 +226,44 @@ class PartnerImportResourceTest {
                 .multiPart("mapping", "{}")
                 .when().post("/api/company/import/partners/commit")
                 .then().statusCode(413);
+    }
+
+    @Test
+    void personRowsAreImportedAndValidated() {
+        String token = tokens.tokenFor("company-demo", "company-demo");
+        String csvText = "Nr,Anrede,Vorname,Nachname,Strasse,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
+                + "P-9301,Frau,Anna,Berger,Lindengasse 8,4020,Linz,Österreich,AT,VAT_ID,ATU45678911,5\n"
+                + "P-9302,,Ohne,,Lindengasse 8,4020,Linz,Österreich,AT,VAT_ID,ATU45678912,5\n"
+                + "P-9303,Dr.,Max,Muster,Lindengasse 8,4020,Linz,Österreich,AT,VAT_ID,ATU45678913,5\n";
+        String mapping = "{\"partnerNumber\":\"Nr\",\"salutation\":\"Anrede\",\"firstName\":\"Vorname\","
+                + "\"lastName\":\"Nachname\"," + ADDRESS_MAPPING + "," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
+        given().auth().oauth2(token)
+                .multiPart("file", "partner.csv", csvText.getBytes(StandardCharsets.UTF_8), "text/csv")
+                .multiPart("mapping", mapping)
+                .when().post("/api/company/import/partners/commit")
+                .then().statusCode(200)
+                .body("acceptedCount", is(1))
+                .body("rows[1].errors[0]", is("Nachname fehlt."))
+                .body("rows[2].errors[0]", is("Bitte eine gültige Anrede wählen."));
+        given().auth().oauth2(token).when().get("/api/company/partners").then().statusCode(200)
+                .body("find { it.partnerNumber == 'P-9301' }.name", is("Anna Berger"))
+                .body("find { it.partnerNumber == 'P-9301' }.address.street", is("Lindengasse 8"));
+    }
+
+    @Test
+    void tooLongTitleIsARowErrorAndSiblingImports() {
+        String token = tokens.tokenFor("company-demo", "company-demo");
+        String csvText = "Nr,Titel,Vorname,Nachname,Strasse,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
+                + "P-9311,Mag.,Ok,Zeile,Weg 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678921,5\n"
+                + "P-9312," + "T".repeat(51) + ",Zu,Lang,Weg 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678922,5\n";
+        String mapping = "{\"partnerNumber\":\"Nr\",\"titlePrefix\":\"Titel\",\"firstName\":\"Vorname\","
+                + "\"lastName\":\"Nachname\"," + ADDRESS_MAPPING + "," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
+        given().auth().oauth2(token)
+                .multiPart("file", "partner.csv", csvText.getBytes(StandardCharsets.UTF_8), "text/csv")
+                .multiPart("mapping", mapping)
+                .when().post("/api/company/import/partners/commit")
+                .then().statusCode(200)
+                .body("acceptedCount", is(1))
+                .body("rows[1].errors[0]", is("Titel vorne darf höchstens 50 Zeichen lang sein."));
     }
 }

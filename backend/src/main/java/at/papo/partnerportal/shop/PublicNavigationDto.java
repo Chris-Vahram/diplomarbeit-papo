@@ -29,7 +29,7 @@ public record PublicNavigationDto(List<Item> items, List<Item> legal, String sel
                 pageService.legalPages(shop).stream().map(Item::from).toList(),
                 seller == null ? null : seller.businessName,
                 pageService.inquiryPage(shop).map(page -> Item.from(page).path()).orElse(null),
-                new Contact(shop.partner.name, blankToNull(shop.partner.email), blankToNull(shop.partner.phone)));
+                new Contact(shop.partner.displayName(), blankToNull(shop.partner.email), blankToNull(shop.partner.phone)));
     }
 
     private static String blankToNull(String value) {

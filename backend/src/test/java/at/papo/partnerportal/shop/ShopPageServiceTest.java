@@ -35,9 +35,9 @@ class ShopPageServiceTest {
             Partner partner = new Partner();
             partner.company = TestCompanies.one();
             partner.partnerNumber = "PAGE-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-            partner.name = "Seiten Test " + partner.partnerNumber;
+            partner.companyName = "Seiten Test " + partner.partnerNumber;
             partner.commissionPercent = new BigDecimal("10.00");
-            partner.address = new Address("Teststraße", "1", "4020", "Linz", "Österreich");
+            partner.address = new Address("Teststraße 1", "4020", "Linz", "Österreich");
             partner.taxIdentifier = new BusinessTaxIdentifier("AT", BusinessTaxIdentifierType.VAT_ID, "ATU12345675");
             partner.persist();
             return partner.id;

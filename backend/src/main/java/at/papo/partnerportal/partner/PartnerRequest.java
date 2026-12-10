@@ -17,8 +17,24 @@ import java.math.BigDecimal;
 public class PartnerRequest {
     @NotBlank(message = "Partnernummer ist erforderlich.")
     private String partnerNumber;
-    @NotBlank(message = "Name ist erforderlich.")
-    private String name;
+    @Size(max = 255, message = "Firmenname darf höchstens 255 Zeichen lang sein.")
+    private String companyName;
+
+    private String salutation;
+
+    @Size(max = 50, message = "Titel darf höchstens 50 Zeichen lang sein.")
+    private String titlePrefix;
+
+    @NotBlank(message = "Vorname ist erforderlich.")
+    @Size(max = 255, message = "Vorname darf höchstens 255 Zeichen lang sein.")
+    private String firstName;
+
+    @NotBlank(message = "Nachname ist erforderlich.")
+    @Size(max = 255, message = "Nachname darf höchstens 255 Zeichen lang sein.")
+    private String lastName;
+
+    @Size(max = 50, message = "Titel darf höchstens 50 Zeichen lang sein.")
+    private String titleSuffix;
     @NotNull(message = "Adresse ist erforderlich.")
     @Valid
     private AddressRequest address;
@@ -43,8 +59,28 @@ public class PartnerRequest {
         return partnerNumber;
     }
 
-    public String name() {
-        return name;
+    public String companyName() {
+        return companyName;
+    }
+
+    public String salutation() {
+        return salutation;
+    }
+
+    public String titlePrefix() {
+        return titlePrefix;
+    }
+
+    public String firstName() {
+        return firstName;
+    }
+
+    public String lastName() {
+        return lastName;
+    }
+
+    public String titleSuffix() {
+        return titleSuffix;
     }
 
     public AddressRequest address() {
@@ -83,8 +119,28 @@ public class PartnerRequest {
         this.partnerNumber = partnerNumber;
     }
 
-    public void setName(String name) {
-        this.name = name;
+    public void setCompanyName(String companyName) {
+        this.companyName = companyName;
+    }
+
+    public void setSalutation(String salutation) {
+        this.salutation = salutation;
+    }
+
+    public void setTitlePrefix(String titlePrefix) {
+        this.titlePrefix = titlePrefix;
+    }
+
+    public void setFirstName(String firstName) {
+        this.firstName = firstName;
+    }
+
+    public void setLastName(String lastName) {
+        this.lastName = lastName;
+    }
+
+    public void setTitleSuffix(String titleSuffix) {
+        this.titleSuffix = titleSuffix;
     }
 
     public void setAddress(AddressRequest address) {

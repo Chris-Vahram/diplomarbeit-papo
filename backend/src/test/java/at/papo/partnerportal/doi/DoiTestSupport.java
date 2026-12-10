@@ -16,7 +16,7 @@ import static io.restassured.RestAssured.given;
 // Shared steps of the DOI tests (add-customer-double-opt-in).
 public final class DoiTestSupport {
 
-    public static final String ADDRESS = "{\"street\":\"Hauptstraße\",\"houseNumber\":\"1\",\"postalCode\":\"4020\","
+    public static final String ADDRESS = "{\"street\":\"Hauptstraße\",\"postalCode\":\"4020\","
             + "\"city\":\"Linz\",\"country\":\"Österreich\"}";
     public static final String ALL_CHECKED = "{\"authorization\":true,\"privacy\":true,\"withdrawal\":true,\"terms\":true}";
 

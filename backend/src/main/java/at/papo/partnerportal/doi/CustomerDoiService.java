@@ -92,7 +92,7 @@ public class CustomerDoiService {
         String privacy = company == null || company.legalDatenschutz == null || company.legalDatenschutz.isBlank()
                 ? null : company.legalDatenschutz;
         return new DoiPreviewDto(company == null ? "PAPO Partnerportal" : company.businessName,
-                kunde.ownerPartner.name, privacy);
+                kunde.ownerPartner.displayName(), privacy);
     }
 
     @Transactional

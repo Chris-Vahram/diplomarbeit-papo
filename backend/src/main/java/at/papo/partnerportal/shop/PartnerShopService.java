@@ -75,7 +75,7 @@ public class PartnerShopService {
         Partner partner = Partner.findById(partnerId);
         PartnerShop shop = new PartnerShop();
         shop.partner = partner;
-        shop.kennung = ShopKennung.suggest(partner.name, this::isTaken);
+        shop.kennung = ShopKennung.suggest(partner.displayName(), this::isTaken);
         shop.createdAt = Instant.now();
         shop.persist();
         pageService.ensureDefaults(shop);

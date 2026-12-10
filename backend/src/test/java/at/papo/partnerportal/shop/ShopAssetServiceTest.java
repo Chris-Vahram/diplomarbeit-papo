@@ -50,9 +50,9 @@ class ShopAssetServiceTest {
             Partner partner = new Partner();
             partner.company = TestCompanies.one();
             partner.partnerNumber = "ASSET-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-            partner.name = "Bilder Test " + partner.partnerNumber;
+            partner.companyName = "Bilder Test " + partner.partnerNumber;
             partner.commissionPercent = new BigDecimal("10.00");
-            partner.address = new Address("Teststraße", "1", "4020", "Linz", "Österreich");
+            partner.address = new Address("Teststraße 1", "4020", "Linz", "Österreich");
             partner.taxIdentifier = new BusinessTaxIdentifier("AT", BusinessTaxIdentifierType.VAT_ID, "ATU12345675");
             partner.persist();
             for (String productName : enabledProducts) {

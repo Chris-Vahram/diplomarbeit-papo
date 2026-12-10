@@ -31,7 +31,7 @@ class ArticleTaxMigrationTest {
             Kunde kunde = new Kunde();
             kunde.ownerPartner = partner;
             kunde.lastName = "Migrationstest";
-            kunde.address = new Address("Teststr.", "1", "4020", "Linz", "Österreich");
+            kunde.address = new Address("Teststr. 1", "4020", "Linz", "Österreich");
             kunde.persist();
             Order order = new Order();
             order.partner = partner;

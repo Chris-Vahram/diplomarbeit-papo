@@ -43,7 +43,7 @@ public final class TestCustomers {
         kunde.lastName = lastName;
         kunde.firstName = "Jürgen";
         kunde.email = email;
-        kunde.address = new Address("Teststr.", "1", "4020", "Linz", "Österreich");
+        kunde.address = new Address("Teststr. 1", "4020", "Linz", "Österreich");
         kunde.doiStatus = DoiStatus.BESTAETIGT;
         kunde.doiConfirmedAt = Instant.now();
         kunde.persist();

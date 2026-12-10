@@ -39,9 +39,9 @@ class ShopEditorServiceTest {
             Partner partner = new Partner();
             partner.company = TestCompanies.one();
             partner.partnerNumber = "EDIT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-            partner.name = "Editor Test " + partner.partnerNumber;
+            partner.companyName = "Editor Test " + partner.partnerNumber;
             partner.commissionPercent = new BigDecimal("10.00");
-            partner.address = new Address("Teststraße", "1", "4020", "Linz", "Österreich");
+            partner.address = new Address("Teststraße 1", "4020", "Linz", "Österreich");
             partner.taxIdentifier = new BusinessTaxIdentifier("AT", BusinessTaxIdentifierType.VAT_ID, "ATU12345675");
             partner.persist();
             return partner.id;

@@ -24,9 +24,8 @@ public class ShopCustomerAccount extends PanacheEntity {
 
     public String firstName;
 
+    @jakarta.persistence.Column(length = 512)
     public String street;
-
-    public String houseNumber;
 
     public String postalCode;
 

@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 @QuarkusTest
 class OrderResourceTest {
 
-    private static final String ADDRESS_JSON = "{\"street\":\"Teststr.\",\"houseNumber\":\"1\","
+    private static final String ADDRESS_JSON = "{\"street\":\"Teststr.\","
             + "\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}";
 
     @Inject
@@ -465,7 +465,9 @@ class OrderResourceTest {
 
         java.util.Map<String, Object> updateBody = new java.util.HashMap<>();
         updateBody.put("partnerNumber", current.getString("partnerNumber"));
-        updateBody.put("name", current.getString("name"));
+        updateBody.put("companyName", current.getString("companyName"));
+        updateBody.put("firstName", current.getString("firstName"));
+        updateBody.put("lastName", current.getString("lastName"));
         updateBody.put("address", current.getMap("address"));
         updateBody.put("email", current.getString("email"));
         updateBody.put("phone", current.getString("phone"));

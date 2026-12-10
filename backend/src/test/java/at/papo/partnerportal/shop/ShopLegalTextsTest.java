@@ -39,11 +39,11 @@ class ShopLegalTextsTest {
             Partner partner = new Partner();
             partner.company = TestCompanies.one();
             partner.partnerNumber = "LEG-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
-            partner.name = "Recht " + partner.partnerNumber;
+            partner.companyName = "Recht " + partner.partnerNumber;
             partner.email = email;
             partner.phone = "+43 732 1234";
             partner.commissionPercent = new BigDecimal("10.00");
-            partner.address = new Address("Teststraße", "1", "4020", "Linz", "Österreich");
+            partner.address = new Address("Teststraße 1", "4020", "Linz", "Österreich");
             partner.taxIdentifier = new BusinessTaxIdentifier("AT", BusinessTaxIdentifierType.VAT_ID, "ATU12345675");
             partner.persist();
             ProductEnablement enablement = new ProductEnablement();

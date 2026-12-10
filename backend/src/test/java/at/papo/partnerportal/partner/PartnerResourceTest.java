@@ -16,7 +16,7 @@ import static org.hamcrest.Matchers.not;
 @QuarkusTest
 class PartnerResourceTest {
 
-    private static final String SAMPLE_ADDRESS_JSON = "{\"street\":\"Teststraße\",\"houseNumber\":\"1\","
+    private static final String SAMPLE_ADDRESS_JSON = "{\"street\":\"Teststraße\","
             + "\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}";
     private static final String SAMPLE_TAX_JSON = "{\"country\":\"AT\",\"type\":\"VAT_ID\",\"value\":\"ATU12345678\"}";
 
@@ -38,7 +38,7 @@ class PartnerResourceTest {
         String token = tokens.tokenFor("company-demo", "company-demo");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"partnerNumber\":\"PARTNER-DEMO\",\"name\":\"Duplikat\",\"address\":" + SAMPLE_ADDRESS_JSON
+                .body("{\"partnerNumber\":\"PARTNER-DEMO\",\"firstName\":\"Test\",\"lastName\":\"Duplikat\",\"address\":" + SAMPLE_ADDRESS_JSON
                         + ",\"commissionPercent\":5,\"taxIdentifier\":" + SAMPLE_TAX_JSON + "}")
                 .when().post("/api/company/partners")
                 .then().statusCode(409);
@@ -49,7 +49,7 @@ class PartnerResourceTest {
         String token = tokens.tokenFor("company-demo", "company-demo");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"partnerNumber\":\"partner-demo\",\"name\":\"Duplikat Kleinschreibung\",\"address\":"
+                .body("{\"partnerNumber\":\"partner-demo\",\"firstName\":\"Test\",\"lastName\":\"Duplikat Kleinschreibung\",\"address\":"
                         + SAMPLE_ADDRESS_JSON + ",\"commissionPercent\":5,\"taxIdentifier\":" + SAMPLE_TAX_JSON + "}")
                 .when().post("/api/company/partners")
                 .then().statusCode(409);
@@ -62,7 +62,7 @@ class PartnerResourceTest {
         String token = tokens.tokenFor("company-demo", "company-demo");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"partnerNumber\":\"p-9104\",\"name\":\"Kleinschreibung\",\"address\":" + SAMPLE_ADDRESS_JSON
+                .body("{\"partnerNumber\":\"p-9104\",\"firstName\":\"Test\",\"lastName\":\"Kleinschreibung\",\"address\":" + SAMPLE_ADDRESS_JSON
                         + ",\"commissionPercent\":5,\"taxIdentifier\":" + SAMPLE_TAX_JSON + ",\"internalNote\":\"Erstnotiz\"}")
                 .when().post("/api/company/partners")
                 .then().statusCode(200)
@@ -70,7 +70,7 @@ class PartnerResourceTest {
                 .body("internalNote", is("Erstnotiz"));
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"partnerNumber\":\"P-9104\",\"name\":\"Zweiter Versuch\",\"address\":" + SAMPLE_ADDRESS_JSON
+                .body("{\"partnerNumber\":\"P-9104\",\"firstName\":\"Test\",\"lastName\":\"Zweiter Versuch\",\"address\":" + SAMPLE_ADDRESS_JSON
                         + ",\"commissionPercent\":5,\"taxIdentifier\":" + SAMPLE_TAX_JSON + "}")
                 .when().post("/api/company/partners")
                 .then().statusCode(409);
@@ -84,13 +84,13 @@ class PartnerResourceTest {
         String token = tokens.tokenFor("company-demo", "company-demo");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"partnerNumber\":\"P-9105\",\"name\":\"Original\",\"address\":" + SAMPLE_ADDRESS_JSON
+                .body("{\"partnerNumber\":\"P-9105\",\"firstName\":\"Test\",\"lastName\":\"Original\",\"address\":" + SAMPLE_ADDRESS_JSON
                         + ",\"commissionPercent\":5,\"taxIdentifier\":" + SAMPLE_TAX_JSON + "}")
                 .when().post("/api/company/partners")
                 .then().statusCode(200);
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"partnerNumber\":\"  P-9105  \",\"name\":\"Duplikat mit Leerzeichen\",\"address\":"
+                .body("{\"partnerNumber\":\"  P-9105  \",\"firstName\":\"Test\",\"lastName\":\"Duplikat mit Leerzeichen\",\"address\":"
                         + SAMPLE_ADDRESS_JSON + ",\"commissionPercent\":5,\"taxIdentifier\":" + SAMPLE_TAX_JSON + "}")
                 .when().post("/api/company/partners")
                 .then().statusCode(409)
@@ -102,7 +102,7 @@ class PartnerResourceTest {
         String token = tokens.tokenFor("company-demo", "company-demo");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"partnerNumber\":\"P-9101\",\"name\":\"Zu hohe Provision\",\"address\":"
+                .body("{\"partnerNumber\":\"P-9101\",\"firstName\":\"Test\",\"lastName\":\"Zu hohe Provision\",\"address\":"
                         + SAMPLE_ADDRESS_JSON + ",\"commissionPercent\":150}")
                 .when().post("/api/company/partners")
                 .then().statusCode(400);
@@ -113,12 +113,12 @@ class PartnerResourceTest {
         String token = tokens.tokenFor("company-demo", "company-demo");
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Ohne Nummer\",\"commissionPercent\":5}")
+                .body("{\"firstName\":\"Test\",\"lastName\":\"Ohne Nummer\",\"commissionPercent\":5}")
                 .when().post("/api/company/partners")
                 .then().statusCode(400);
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"partnerNumber\":\"P-9999\",\"name\":\"Ohne Provision\"}")
+                .body("{\"partnerNumber\":\"P-9999\",\"firstName\":\"Test\",\"lastName\":\"Ohne Provision\"}")
                 .when().post("/api/company/partners")
                 .then().statusCode(400);
     }
@@ -228,16 +228,17 @@ class PartnerResourceTest {
     private void setActive(String companyToken, long partnerId, String currentStateJson, boolean active) {
         io.restassured.path.json.JsonPath current = io.restassured.path.json.JsonPath.from(currentStateJson);
         String addressJson = String.format(
-                "{\"street\":\"%s\",\"houseNumber\":\"%s\",\"postalCode\":\"%s\",\"city\":\"%s\",\"country\":\"%s\"}",
-                current.getString("address.street"), current.getString("address.houseNumber"),
+                "{\"street\":\"%s\",\"postalCode\":\"%s\",\"city\":\"%s\",\"country\":\"%s\"}",
+                current.getString("address.street"),
                 current.getString("address.postalCode"), current.getString("address.city"),
                 current.getString("address.country"));
         // PUT is a full replace - every field the DTO carries must be round-tripped here,
         // or this restore-after-toggle helper silently wipes it.
         String body = String.format(
-                "{\"partnerNumber\":\"%s\",\"name\":\"%s\",\"address\":%s,\"email\":%s,\"phone\":%s,"
+                "{\"partnerNumber\":\"%s\",\"companyName\":%s,\"firstName\":%s,\"lastName\":%s,\"address\":%s,\"email\":%s,\"phone\":%s,"
                         + "\"commissionPercent\":%s,\"taxIdentifier\":" + SAMPLE_TAX_JSON + ",\"internalNote\":%s,\"active\":%s}",
-                current.getString("partnerNumber"), current.getString("name"),
+                current.getString("partnerNumber"), quoteOrNull(current.getString("companyName")),
+                quoteOrNull(current.getString("firstName")), quoteOrNull(current.getString("lastName")),
                 addressJson, quoteOrNull(current.getString("email")),
                 quoteOrNull(current.getString("phone")), current.getString("commissionPercent"),
                 quoteOrNull(current.getString("internalNote")), active);
@@ -258,14 +259,15 @@ class PartnerResourceTest {
             String currentStateJson, String internalNote) {
         io.restassured.path.json.JsonPath current = io.restassured.path.json.JsonPath.from(currentStateJson);
         String addressJson = String.format(
-                "{\"street\":\"%s\",\"houseNumber\":\"%s\",\"postalCode\":\"%s\",\"city\":\"%s\",\"country\":\"%s\"}",
-                current.getString("address.street"), current.getString("address.houseNumber"),
+                "{\"street\":\"%s\",\"postalCode\":\"%s\",\"city\":\"%s\",\"country\":\"%s\"}",
+                current.getString("address.street"),
                 current.getString("address.postalCode"), current.getString("address.city"),
                 current.getString("address.country"));
         String body = String.format(
-                "{\"partnerNumber\":\"%s\",\"name\":\"%s\",\"address\":%s,\"email\":%s,\"phone\":%s,"
+                "{\"partnerNumber\":\"%s\",\"companyName\":%s,\"firstName\":%s,\"lastName\":%s,\"address\":%s,\"email\":%s,\"phone\":%s,"
                         + "\"commissionPercent\":%s,\"taxIdentifier\":" + SAMPLE_TAX_JSON + ",\"internalNote\":%s,\"active\":%s}",
-                current.getString("partnerNumber"), current.getString("name"), addressJson,
+                current.getString("partnerNumber"), quoteOrNull(current.getString("companyName")),
+                quoteOrNull(current.getString("firstName")), quoteOrNull(current.getString("lastName")), addressJson,
                 quoteOrNull(current.getString("email")), quoteOrNull(current.getString("phone")),
                 current.getString("commissionPercent"), quoteOrNull(internalNote), current.getBoolean("active"));
 
@@ -278,14 +280,15 @@ class PartnerResourceTest {
     private String legacyPartnerUpdateBody(String currentStateJson) {
         io.restassured.path.json.JsonPath current = io.restassured.path.json.JsonPath.from(currentStateJson);
         String addressJson = String.format(
-                "{\"street\":\"%s\",\"houseNumber\":\"%s\",\"postalCode\":\"%s\",\"city\":\"%s\",\"country\":\"%s\"}",
-                current.getString("address.street"), current.getString("address.houseNumber"),
+                "{\"street\":\"%s\",\"postalCode\":\"%s\",\"city\":\"%s\",\"country\":\"%s\"}",
+                current.getString("address.street"),
                 current.getString("address.postalCode"), current.getString("address.city"),
                 current.getString("address.country"));
         return String.format(
-                "{\"partnerNumber\":\"%s\",\"name\":\"%s\",\"address\":%s,\"email\":%s,\"phone\":%s,"
+                "{\"partnerNumber\":\"%s\",\"companyName\":%s,\"firstName\":%s,\"lastName\":%s,\"address\":%s,\"email\":%s,\"phone\":%s,"
                         + "\"commissionPercent\":%s,\"taxIdentifier\":" + SAMPLE_TAX_JSON + ",\"active\":%s}",
-                current.getString("partnerNumber"), current.getString("name"), addressJson,
+                current.getString("partnerNumber"), quoteOrNull(current.getString("companyName")),
+                quoteOrNull(current.getString("firstName")), quoteOrNull(current.getString("lastName")), addressJson,
                 quoteOrNull(current.getString("email")), quoteOrNull(current.getString("phone")),
                 current.getString("commissionPercent"), current.getBoolean("active"));
     }
@@ -301,12 +304,11 @@ class PartnerResourceTest {
     private String partnerContactBody(String currentStateJson, String internalNote) {
         io.restassured.path.json.JsonPath current = io.restassured.path.json.JsonPath.from(currentStateJson);
         return String.format(
-                "{\"name\":\"%s\",\"address\":{\"street\":\"%s\",\"houseNumber\":\"%s\","
+                "{\"address\":{\"street\":\"%s\","
                         + "\"postalCode\":\"%s\",\"city\":\"%s\",\"country\":\"%s\"},"
                         + "\"email\":%s,\"phone\":%s,\"internalNote\":%s,"
                         + "\"taxIdentifier\":{\"country\":\"AT\",\"type\":\"VAT_ID\",\"value\":\"ATU00000000\"}}",
-                current.getString("name"), current.getString("address.street"),
-                current.getString("address.houseNumber"), current.getString("address.postalCode"),
+                current.getString("address.street"), current.getString("address.postalCode"),
                 current.getString("address.city"), current.getString("address.country"),
                 quoteOrNull(current.getString("email")), quoteOrNull(current.getString("phone")),
                 quoteOrNull(internalNote));
@@ -349,12 +351,53 @@ class PartnerResourceTest {
                 .body("commissionPercent", is(10.0f));
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"name\":\"Huemer GmbH\",\"address\":{\"street\":\"Neue Adresse\","
-                        + "\"houseNumber\":\"1\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"},"
+                .body("{\"address\":{\"street\":\"Neue Adresse\","
+                        + "\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"},"
                         + "\"email\":\"partner-demo@example.at\",\"phone\":\"+43 660 1234567\"}")
                 .when().put("/api/partner/profile")
                 .then().statusCode(200)
                 .body("address.street", is("Neue Adresse"))
                 .body("commissionPercent", is(10.0f));
+    }
+
+    // extend-partner-master-data: person fields and display name.
+    @Test
+    void companyCreatesPartnerAsPersonWithDisplayName() {
+        String token = tokens.tokenFor("company-demo", "company-demo");
+        given().auth().oauth2(token).contentType("application/json")
+                .body("{\"partnerNumber\":\"P-9201\",\"salutation\":\"FRAU\",\"titlePrefix\":\"Dr.\",\"firstName\":\"Eva\","
+                        + "\"lastName\":\"Moser\",\"titleSuffix\":\"MSc\",\"address\":" + SAMPLE_ADDRESS_JSON
+                        + ",\"commissionPercent\":5,\"taxIdentifier\":" + SAMPLE_TAX_JSON + "}")
+                .when().post("/api/company/partners")
+                .then().statusCode(200)
+                .body("name", is("Dr. Eva Moser, MSc"))
+                .body("salutation", is("FRAU"))
+                .body("companyName", is((Object) null));
+    }
+
+    @Test
+    void missingNamesAndInvalidSalutationAreRejected() {
+        String token = tokens.tokenFor("company-demo", "company-demo");
+        String rest = "\"address\":" + SAMPLE_ADDRESS_JSON + ",\"commissionPercent\":5,\"taxIdentifier\":" + SAMPLE_TAX_JSON + "}";
+        given().auth().oauth2(token).contentType("application/json")
+                .body("{\"partnerNumber\":\"P-9202\",\"lastName\":\"Ohne Vorname\"," + rest)
+                .when().post("/api/company/partners").then().statusCode(400);
+        given().auth().oauth2(token).contentType("application/json")
+                .body("{\"partnerNumber\":\"P-9203\",\"firstName\":\"Ohne\"," + rest)
+                .when().post("/api/company/partners").then().statusCode(400);
+        given().auth().oauth2(token).contentType("application/json")
+                .body("{\"partnerNumber\":\"P-9204\",\"salutation\":\"Dr.\",\"firstName\":\"A\",\"lastName\":\"B\"," + rest)
+                .when().post("/api/company/partners").then().statusCode(400)
+                .body("message", is("Bitte eine gültige Anrede wählen."));
+    }
+
+    @Test
+    void addressWithoutStreetIsRejected() {
+        String token = tokens.tokenFor("company-demo", "company-demo");
+        given().auth().oauth2(token).contentType("application/json")
+                .body("{\"partnerNumber\":\"P-9205\",\"firstName\":\"A\",\"lastName\":\"B\",\"address\":{\"street\":\" \","
+                        + "\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"},\"commissionPercent\":5,"
+                        + "\"taxIdentifier\":" + SAMPLE_TAX_JSON + "}")
+                .when().post("/api/company/partners").then().statusCode(400);
     }
 }

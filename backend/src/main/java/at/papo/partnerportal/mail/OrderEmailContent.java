@@ -35,11 +35,11 @@ final class OrderEmailContent {
             case ORDER_CONFIRMATION -> {
                 subject = "Ihre Bestellung Nr. " + order.id + " ist eingegangen";
                 body.append("Guten Tag ").append(customerName(order.kunde)).append(",\n\n")
-                        .append("vielen Dank für Ihre Bestellung bei ").append(order.partner.name)
+                        .append("vielen Dank für Ihre Bestellung bei ").append(order.partner.displayName())
                         .append(". Folgende Artikel haben wir erhalten:\n\n");
                 appendItems(body, order, false);
                 appendDelivery(body, order);
-                body.append("\nBei Fragen wenden Sie sich bitte an ").append(order.partner.name).append(".\n");
+                body.append("\nBei Fragen wenden Sie sich bitte an ").append(order.partner.displayName()).append(".\n");
             }
             case SHIPPING_CONFIRMATION -> {
                 subject = "Ihre Bestellung Nr. " + order.id + " wurde abgeschlossen";
@@ -48,18 +48,18 @@ final class OrderEmailContent {
                         .append(order.orderDate.format(DATE)).append(" wurde abgeschlossen:\n\n");
                 appendItems(body, order, false);
                 appendDelivery(body, order);
-                body.append("\nBei Fragen wenden Sie sich bitte an ").append(order.partner.name).append(".\n");
+                body.append("\nBei Fragen wenden Sie sich bitte an ").append(order.partner.displayName()).append(".\n");
             }
             case ORDER_NOTICE_PARTNER -> {
                 subject = "Neue Bestellung Nr. " + order.id + " für " + customerName(order.kunde);
-                body.append("Guten Tag,\n\nfür Ihre Partnerfirma ").append(order.partner.name)
+                body.append("Guten Tag,\n\nfür Ihre Partnerfirma ").append(order.partner.displayName())
                         .append(" wurde eine neue Bestellung erfasst.\n\n");
                 appendBusiness(body, order);
             }
             case ORDER_NOTICE_COMPANY -> {
-                subject = "Neue Bestellung Nr. " + order.id + " von " + order.partner.name;
+                subject = "Neue Bestellung Nr. " + order.id + " von " + order.partner.displayName();
                 body.append("Guten Tag,\n\nim Partnerportal ist eine neue Bestellung eingegangen.\n\n")
-                        .append("Partner: ").append(order.partner.name).append(" (").append(order.partner.partnerNumber).append(")\n");
+                        .append("Partner: ").append(order.partner.displayName()).append(" (").append(order.partner.partnerNumber).append(")\n");
                 appendBusiness(body, order);
             }
             default -> throw new IllegalStateException("Unbekannter E-Mail-Typ");
@@ -100,7 +100,7 @@ final class OrderEmailContent {
             return;
         }
         body.append("\nLieferadresse:\n").append(customerName(order.kunde)).append("\n")
-                .append(a.street).append(" ").append(a.houseNumber).append("\n")
+                .append(a.street).append("\n")
                 .append(a.postalCode).append(" ").append(a.city).append("\n")
                 .append(a.country).append("\n");
     }

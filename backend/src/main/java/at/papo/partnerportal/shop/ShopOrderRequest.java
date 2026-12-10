@@ -15,6 +15,7 @@ public record ShopOrderRequest(
             String lastName,
             String firstName,
             String street,
+            // Legacy field of checkout tabs opened before the one-line street; appended to street.
             String houseNumber,
             String postalCode,
             String city,

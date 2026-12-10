@@ -155,7 +155,7 @@ class CustomerDoiCreationTest {
     void shopCustomerHasNoDoi() {
         long id = QuarkusTransaction.requiringNew().call(() -> kundeService.createEntity(
                 Partner.find("partnerNumber", "PARTNER-DEMO").firstResult(),
-                new KundeRequest("Shopkunde", new AddressRequest("Weg", "1", "4020", "Linz", "Österreich"),
+                new KundeRequest("Shopkunde", new AddressRequest("Weg 1", "4020", "Linz", "Österreich"),
                         null, "shop@example.at", null),
                 KundeOrigin.SHOP).id);
         QuarkusTransaction.requiringNew().run(() -> {

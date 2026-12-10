@@ -1,5 +1,6 @@
 package at.papo.partnerportal.shop;
 
+import at.papo.partnerportal.common.AddressRequest;
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.order.Order;
@@ -35,7 +36,11 @@ public class ShopCustomerService {
         }
         String email = clean(request.email());
         String phone = clean(request.phone());
-        String[] texts = {request.lastName(), request.firstName(), request.street(), request.houseNumber(),
+        String street = clean(AddressRequest.joinLegacyHouseNumber(request.street(), request.houseNumber()));
+        if (street != null && street.length() > ShopOrderService.STREET_MAX) {
+            throw new ApiException(400, "Straße und Hausnummer darf höchstens " + ShopOrderService.STREET_MAX + " Zeichen lang sein.");
+        }
+        String[] texts = {request.lastName(), request.firstName(),
                 request.postalCode(), request.city(), request.country()};
         for (String value : texts) {
             String cleaned = clean(value);
@@ -58,8 +63,7 @@ public class ShopCustomerService {
         }
         account.lastName = clean(request.lastName());
         account.firstName = clean(request.firstName());
-        account.street = clean(request.street());
-        account.houseNumber = clean(request.houseNumber());
+        account.street = street;
         account.postalCode = clean(request.postalCode());
         account.city = clean(request.city());
         account.country = clean(request.country());

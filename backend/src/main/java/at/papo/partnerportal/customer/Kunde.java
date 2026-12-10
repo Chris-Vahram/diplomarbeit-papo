@@ -27,8 +27,7 @@ public class Kunde extends PanacheEntity {
     // name and e-mail stay. Requests still require a complete address.
     @Embedded
     @AttributeOverrides({
-            @AttributeOverride(name = "street", column = @Column(name = "street")),
-            @AttributeOverride(name = "houseNumber", column = @Column(name = "houseNumber")),
+            @AttributeOverride(name = "street", column = @Column(name = "street", length = 512)),
             @AttributeOverride(name = "postalCode", column = @Column(name = "postalCode")),
             @AttributeOverride(name = "city", column = @Column(name = "city")),
             @AttributeOverride(name = "country", column = @Column(name = "country"))

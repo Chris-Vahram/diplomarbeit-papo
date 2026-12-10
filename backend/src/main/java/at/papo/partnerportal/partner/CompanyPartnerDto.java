@@ -8,7 +8,14 @@ import java.math.BigDecimal;
 public record CompanyPartnerDto(
         Long id,
         String partnerNumber,
+        // name = display name; the separate fields feed the company partner form.
         String name,
+        String companyName,
+        Salutation salutation,
+        String titlePrefix,
+        String firstName,
+        String lastName,
+        String titleSuffix,
         AddressRequest address,
         String email,
         String phone,
@@ -24,7 +31,9 @@ public record CompanyPartnerDto(
     }
 
     public static CompanyPartnerDto from(Partner partner, PartnerTradeProofDto tradeProof) {
-        return new CompanyPartnerDto(partner.id, partner.partnerNumber, partner.name,
+        return new CompanyPartnerDto(partner.id, partner.partnerNumber, partner.displayName(),
+                partner.companyName, partner.salutation, partner.titlePrefix, partner.firstName,
+                partner.lastName, partner.titleSuffix,
                 AddressRequest.from(partner.address), partner.email, partner.phone,
                 partner.internalNote, partner.commissionPercent, partner.active,
                 BusinessTaxIdentifierDto.from(partner.taxIdentifier),
