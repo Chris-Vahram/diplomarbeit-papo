@@ -1,4 +1,4 @@
-import { apiFetch, apiDownload } from "../lib/api.js";
+import { apiFetch, apiDownload, apiFetchForm } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { formatDate } from "../lib/format.js";
 import { priceStackHtml } from "../lib/price.js";
@@ -6,6 +6,7 @@ import { escapeHtml } from "../lib/html.js";
 import { addressFieldsHtml, readAddress, fillAddress } from "../lib/address-fields.js";
 import { taxIdentifierFieldsHtml, readTaxIdentifier, fillTaxIdentifier } from "../lib/tax-identifier-fields.js";
 import { createFormSteps } from "../lib/form-steps.js";
+import { tradeRegisterIdentifierFieldsHtml, readTradeRegisterIdentifier, fillTradeRegisterIdentifier } from "../lib/trade-register-fields.js";
 import { renderShopStatus, shopActionButton } from "../lib/shop-status.js";
 
 // Commission dropdown presets per FSD FR-19/partner-management spec: 5/10/15 or a custom value.
@@ -95,8 +96,9 @@ class CompanyPartnerListPage extends HTMLElement {
       <modal-dialog id="enablement-modal" title="Artikel freischalten">
         <data-table id="enablement-table"></data-table>
       </modal-dialog>
-      <modal-dialog id="proof-modal" title="Gewerbeberechtigungsnachweis prüfen">
+      <modal-dialog id="proof-modal" title="Gewerbeberechtigungsnachweis">
         <div id="proof-content">
+          <p id="proof-partner" class="page-intro"></p>
           <p id="proof-status" aria-live="polite">Nachweis wird geladen …</p>
           <p id="proof-error" class="trade-proof-card__error" role="alert" hidden></p>
           <button type="button" id="proof-retry" hidden>Erneut laden</button>
@@ -117,6 +119,18 @@ class CompanyPartnerListPage extends HTMLElement {
             </form-field>
             <div class="entity-form__actions">
               <button type="submit">Prüfung speichern</button>
+            </div>
+          </form>
+          <form id="proof-upload-form" class="entity-form entity-form--grid" hidden>
+            <h3 class="form-field--wide">Nachweis für diesen Partner hochladen</h3>
+            <p class="form-field--wide page-intro">Zum Beispiel, wenn der Nachweis per E-Mail eingegangen ist. Ein vorhandener Nachweis wird ersetzt.</p>
+            ${tradeRegisterIdentifierFieldsHtml("proofRegister")}
+            <label class="form-field form-field--wide">
+              <span class="form-field__label">Datei (PDF, JPEG oder PNG; maximal 10 MiB) *</span>
+              <input type="file" name="proofFile" accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png" required />
+            </label>
+            <div class="entity-form__actions">
+              <button type="submit" id="proof-upload-submit">Nachweis hochladen</button>
             </div>
           </form>
         </div>
@@ -219,6 +233,10 @@ class CompanyPartnerListPage extends HTMLElement {
     this.proofRetry.addEventListener("click", () => this.loadProof());
     this.proofDownload.addEventListener("click", () => this.downloadProof());
     this.proofReviewForm.addEventListener("submit", (event) => this.reviewProof(event));
+    this.proofUploadForm = this.querySelector("#proof-upload-form");
+    this.proofUploadForm.addEventListener("submit", (event) => this.uploadProof(event));
+    // Closing ends the dialog session: late responses can no longer act on a reopened dialog.
+    this.proofModal.addEventListener("modal-close", () => { this.proofSession = (this.proofSession ?? 0) + 1; });
     this.shopModal = this.querySelector("#shop-modal");
     this.shopKennungForm = this.querySelector("#shop-kennung-form");
     this.shopTakedownForm = this.querySelector("#shop-takedown-form");
@@ -316,27 +334,47 @@ class CompanyPartnerListPage extends HTMLElement {
   }
 
   async openProof(partnerId) {
+    // New dialog session: clears the upload form and ignores responses for a previously opened
+    // partner, so a file chosen for one partner can never be sent for another.
+    this.proofSession = (this.proofSession ?? 0) + 1;
     this.proofPartnerId = partnerId;
+    this.proofVersion = undefined;
+    this.proofUploadForm.reset();
+    const partner = this.partners?.find((p) => String(p.id) === String(partnerId));
+    this.querySelector("#proof-partner").textContent = partner ? `Partner: ${partner.name} (${partner.partnerNumber})` : "";
     this.proofModal.open();
     await this.loadProof();
   }
 
   async loadProof() {
+    const session = this.proofSession;
     this.proofStatus.textContent = "Nachweis wird geladen …";
     this.proofError.hidden = true;
     this.proofRetry.hidden = true;
     this.proofMetadata.hidden = true;
+    this.proofMetadata.innerHTML = "";
     this.proofDownload.hidden = true;
     this.proofReviewForm.hidden = true;
+    this.proofUploadForm.hidden = true;
     try {
       const proof = await apiFetch(`/company/partners/${this.proofPartnerId}/trade-proof`);
+      if (session !== this.proofSession) return;
+      this.proofVersion = proof.present ? proof.version : "NONE";
+      fillTradeRegisterIdentifier(this.proofUploadForm, proof.registerIdentifier, "proofRegister");
+      this.querySelector("#proof-upload-submit").textContent = proof.present ? "Nachweis ersetzen" : "Nachweis hochladen";
+      this.proofUploadForm.hidden = false;
       if (!proof.present) {
         this.proofStatus.textContent = "Für diesen Partner ist noch kein Nachweis hinterlegt.";
         return;
       }
       this.proofStatus.textContent = this.proofStatusLabel(proof);
       this.proofMetadata.innerHTML = "";
-      for (const [label, value] of [["Datei", proof.filename], ["Register", `${proof.registerIdentifier.country} / ${proof.registerIdentifier.type}`], ["Kennzeichen", proof.registerIdentifier.value]]) {
+      for (const [label, value] of [
+        ["Datei", proof.filename],
+        ["Hochgeladen", `${formatDate(proof.uploadedAt.slice(0, 10))} von ${proof.uploadedBy === "COMPANY" ? "der Firma" : "dem Partner"}`],
+        ["Register", `${proof.registerIdentifier.country} / ${proof.registerIdentifier.type}`],
+        ["Kennzeichen", proof.registerIdentifier.value],
+      ]) {
         const term = document.createElement("dt");
         term.textContent = label;
         const description = document.createElement("dd");
@@ -347,9 +385,11 @@ class CompanyPartnerListPage extends HTMLElement {
       this.proofDownload.hidden = false;
       this.proofReviewForm.hidden = false;
       this.proofReviewForm.elements.version.value = proof.version;
+      this.proofFilename = proof.filename;
       this.proofReviewForm.elements.status.value = proof.status === "REJECTED" ? "REJECTED" : "ACCEPTED";
       this.proofReviewForm.elements.rejectionReason.value = proof.rejectionReason ?? "";
     } catch (error) {
+      if (session !== this.proofSession) return;
       this.proofStatus.textContent = "Nachweis konnte nicht geladen werden.";
       this.proofError.textContent = error.message;
       this.proofError.hidden = false;
@@ -359,18 +399,54 @@ class CompanyPartnerListPage extends HTMLElement {
 
   async downloadProof() {
     try {
-      const proof = await apiFetch(`/company/partners/${this.proofPartnerId}/trade-proof`);
-      await apiDownload(`/company/partners/${this.proofPartnerId}/trade-proof/download`, proof.filename);
+      // Pinned to the loaded version: a replaced proof is rejected (409) instead of
+      // downloading bytes that differ from the version under review.
+      const version = encodeURIComponent(this.proofReviewForm.elements.version.value);
+      await apiDownload(`/company/partners/${this.proofPartnerId}/trade-proof/download?version=${version}`,
+        this.proofFilename);
     } catch (error) {
       this.proofError.textContent = error.message;
       this.proofError.hidden = false;
     }
   }
 
+  async uploadProof(event) {
+    event.preventDefault();
+    const session = this.proofSession;
+    if (this.proofUploading === session || !this.proofVersion) return;
+    const partnerId = this.proofPartnerId;
+    const file = this.proofUploadForm.elements.proofFile.files[0];
+    if (!file) return;
+    const identifier = readTradeRegisterIdentifier(this.proofUploadForm, "proofRegister");
+    const formData = new FormData();
+    formData.append("expectedVersion", this.proofVersion);
+    formData.append("registerCountry", identifier.country);
+    formData.append("registerType", identifier.type);
+    formData.append("registerValue", identifier.value);
+    formData.append("file", file);
+    this.proofUploading = session;
+    try {
+      await apiFetchForm(`/company/partners/${partnerId}/trade-proof`, formData);
+      showToast("Nachweis hochgeladen. Bitte jetzt prüfen.", "success");
+      if (session === this.proofSession) {
+        this.proofUploadForm.reset();
+        await this.loadProof();
+      }
+      await this.load();
+    } catch (error) {
+      if (session !== this.proofSession) return;
+      this.proofError.textContent = error.message;
+      this.proofError.hidden = false;
+    } finally {
+      if (this.proofUploading === session) this.proofUploading = undefined;
+    }
+  }
+
   async reviewProof(event) {
     event.preventDefault();
-    if (this.proofReviewing) return;
-    this.proofReviewing = true;
+    const session = this.proofSession;
+    if (this.proofReviewing === session) return;
+    this.proofReviewing = session;
     const formData = new FormData(this.proofReviewForm);
     try {
       await apiFetch(`/company/partners/${this.proofPartnerId}/trade-proof/review`, {
@@ -382,13 +458,14 @@ class CompanyPartnerListPage extends HTMLElement {
         }),
       });
       showToast("Prüfung gespeichert.", "success");
-      this.proofModal.close();
+      if (session === this.proofSession) this.proofModal.close();
       await this.load();
     } catch (error) {
+      if (session !== this.proofSession) return;
       this.proofError.textContent = error.message;
       this.proofError.hidden = false;
     } finally {
-      this.proofReviewing = false;
+      if (this.proofReviewing === session) this.proofReviewing = undefined;
     }
   }
 

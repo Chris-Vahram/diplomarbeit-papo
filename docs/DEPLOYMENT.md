@@ -396,6 +396,13 @@ bisherigen Nachweis; eine Historie oder OCR-Auswertung gibt es nicht. Erlaubt si
 JPEG und PNG bis maximal 10 MiB. Dateityp und Dateisignatur werden geprüft, eine
 Malware-Freiheit kann PAPO ohne Virenscanner nicht garantieren.
 
+Seit `add-company-trade-proof-upload` kann auch die Firma den Nachweis für einen eigenen
+Partner hochladen (Dialog „Nachweis“ in der Partnerverwaltung, auch für deaktivierte Partner).
+Die Spalte `companyuploadversion` merkt sich die Version, die die Firma hochgeladen hat;
+„von der Firma hochgeladen“ gilt nur, solange diese Version aktuell ist. Rollback ohne SQL:
+ältere Releases ignorieren die Spalte; ersetzt ein Partner dort den Nachweis, zeigt die neue
+Version danach korrekt „Partner“.
+
 Die Datei liegt als Teil des Partnerdatensatzes in PostgreSQL und ist nur über die
 geschützten Partner-/Firmen-Endpunkte mit `private, no-store` abrufbar. Die regulären
 PostgreSQL-Backups enthalten daher ebenfalls den aktuellen Nachweis. Ein separates

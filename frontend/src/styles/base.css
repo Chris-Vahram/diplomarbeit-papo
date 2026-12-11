@@ -2806,7 +2806,7 @@ form-field {
 .trade-proof-card h2 { margin-top: 0; }
 .trade-proof-card__status { font-weight: var(--font-weight-semibold); }
 .trade-proof-card__error { color: var(--color-error-700); }
-#proof-review-form[hidden] { display: none !important; }
+#proof-modal [hidden] { display: none !important; }
 
 /* Company profile: shop legal texts (add-shop-legal-consent). */
 .legal-texts {
