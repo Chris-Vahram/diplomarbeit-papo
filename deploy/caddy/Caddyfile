@@ -56,6 +56,11 @@
 		header @bestaetigen X-Robots-Tag noindex
 		header @bestaetigen Referrer-Policy no-referrer
 		rewrite /bestaetigen /bestaetigen.html
+		# Legal text versions linked from order confirmations (order-confirmation-with-legal-consent D6).
+		@rechtstexte path /rechtstexte/*
+		header @rechtstexte X-Robots-Tag noindex
+		header @rechtstexte Referrer-Policy no-referrer
+		rewrite @rechtstexte /rechtstexte.html
 		try_files {path}
 		file_server
 	}
