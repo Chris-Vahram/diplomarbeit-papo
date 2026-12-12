@@ -16,6 +16,7 @@ import at.papo.partnerportal.customer.DoiStatus;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.doi.CustomerDoiMigrationService;
 import at.papo.partnerportal.enablement.ProductEnablement;
+import at.papo.partnerportal.legal.LegalTextArchive;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.order.OrderItem;
 import at.papo.partnerportal.order.OrderStatus;
@@ -95,6 +96,9 @@ public class DemoDataSeeder {
     CustomerDoiMigrationService customerDoiMigrationService;
 
     @Inject
+    LegalTextArchive legalTextArchive;
+
+    @Inject
     ShopPageService shopPageService;
 
     // Company 1 of the current seed run (set by seedCompanyProfile).
@@ -146,6 +150,7 @@ public class DemoDataSeeder {
         partnerMasterDataMigrationService.migrate();
         originMigrationService.migrate();
         customerDoiMigrationService.migrate();
+        legalTextArchive.migrate();
     }
 
     static boolean shouldSeed(LaunchMode launchMode, long partnerCount) {

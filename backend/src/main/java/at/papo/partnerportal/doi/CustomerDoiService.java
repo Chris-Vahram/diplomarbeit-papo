@@ -6,6 +6,7 @@ import at.papo.partnerportal.customer.CustomerAuthorizationRequest;
 import at.papo.partnerportal.customer.DoiStatus;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.mail.CustomerEmail;
+import at.papo.partnerportal.legal.LegalTextArchive;
 import at.papo.partnerportal.mail.CustomerEmailService;
 import io.quarkus.logging.Log;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -36,6 +37,9 @@ public class CustomerDoiService {
     @Inject
     CustomerEmailService customerEmailService;
 
+    @Inject
+    LegalTextArchive legalTextArchive;
+
     public static void requireAuthorization(CustomerAuthorizationRequest authorization) {
         if (authorization == null || !authorization.allConfirmed()) {
             throw new ApiException(400, "Bitte alle vier Bestätigungen ankreuzen.");
@@ -57,6 +61,7 @@ public class CustomerDoiService {
         record.withdrawalVersion = LegalVersions.of(company == null ? null : company.legalWiderruf);
         record.termsVersion = LegalVersions.of(company == null ? null : company.legalAgb);
         record.persist();
+        legalTextArchive.storeCurrent(company);
         restart(kunde);
     }
 

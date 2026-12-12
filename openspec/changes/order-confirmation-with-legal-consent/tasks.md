@@ -1,9 +1,9 @@
 ## 1. Rechtstext-Versionen
 
-- [ ] 1.1 Tests zuerst: Speichern eines geänderten Rechtstexts legt eine Fassung an, alte bleibt unverändert; erneutes Speichern desselben Texts legt nichts an; Start-Migration legt aktuelle Texte aller Firmen an (idempotent); fehlender Text legt nichts an.
-- [ ] 1.2 Entität `LegalTextVersion` (`kind`, `version`, `text`, `firstSeenAt`, eindeutig auf `kind`+`version`), Dienst „insert if absent“ in `LegalVersions`-Nähe, Aufruf in `CompanyProfileService` und bei der DOI-Zustimmung, Migrations-Service beim Start (D5). 1.1 grün.
-- [ ] 1.3 Tests zuerst: `GET /api/public/legal-texts/{kind}/{version}` liefert Fassung mit Datum ohne Login; unbekannt → 404; `PLATZHALTER` → Platzhalter-Kennzeichen; Rate-Limit greift; Shop-Kill-Switch ohne Einfluss.
-- [ ] 1.4 Öffentliche Resource mit `@PublicShopEndpoint`, Permission-Pfad `policy=permit` (D6). 1.3 grün.
+- [x] 1.1 Tests zuerst: Speichern eines geänderten Rechtstexts legt eine Fassung an, alte bleibt unverändert; erneutes Speichern desselben Texts legt nichts an; Start-Migration legt aktuelle Texte aller Firmen an (idempotent); fehlender Text legt nichts an.
+- [x] 1.2 Entität `LegalTextVersion` (`kind`, `version`, `text`, `firstSeenAt`, eindeutig auf `kind`+`version`), Dienst „insert if absent“ in `LegalVersions`-Nähe, Aufruf in `CompanyProfileService` und bei der DOI-Zustimmung, Migrations-Service beim Start (D5). 1.1 grün.
+- [x] 1.3 Tests zuerst: `GET /api/public/legal-texts/{kind}/{version}` liefert Fassung mit Datum ohne Login; unbekannt → 404; `PLATZHALTER` → Platzhalter-Kennzeichen; Rate-Limit greift; Shop-Kill-Switch ohne Einfluss.
+- [x] 1.4 Öffentliche Resource mit `@PublicShopEndpoint`, Permission-Pfad `policy=permit` (D6). 1.3 grün.
 - [ ] 1.5 Statische Seite `rechtstexte.html` (Art, „Fassung vom …“, escaped Markdown, Drucken/Als PDF speichern, Herunterladen als `.txt`, Druck-CSS, Platzhalter- und Nicht-gefunden-Text); Rewrite `/rechtstexte/*` in `deploy/caddy/Caddyfile` (mit `noindex`, `no-referrer`) und `tools/dev_frontend_server.py`.
 
 ## 2. Bestätigung im Backend
