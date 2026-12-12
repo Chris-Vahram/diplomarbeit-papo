@@ -53,6 +53,20 @@ class OrderEmailLegalTest {
         mailbox.clear();
     }
 
+    // The outbox sends at most 20 rows per run; rows of earlier test classes may still be waiting.
+    private void sendUntilSent(long... orderIds) {
+        for (int i = 0; i < 50; i++) {
+            boolean pending = false;
+            for (long id : orderIds) {
+                pending |= OrderEmailTestSupport.rows(id).stream().anyMatch(r -> r.status == OutboxEmail.Status.PENDING);
+            }
+            if (!pending) {
+                return;
+            }
+            sender.sendDue();
+        }
+    }
+
     private static String[] saved() {
         return QuarkusTransaction.requiringNew().call(() -> {
             CompanyProfile one = TestCompanies.one();
@@ -78,10 +92,11 @@ class OrderEmailLegalTest {
         String later = "Spätere AGB " + UUID.randomUUID();
         try {
             setTexts(agb, null);
-            OrderEmailTestSupport.order(partnerToken, "Rechtstext", "rechtstext@example.at").then().statusCode(200);
+            long id = OrderEmailTestSupport.order(partnerToken, "Rechtstext", "rechtstext@example.at")
+                    .then().statusCode(200).extract().jsonPath().getLong("id");
             // The company changes its AGB before the confirmation is sent.
             setTexts(later, null);
-            sender.sendDue();
+            sendUntilSent(id);
 
             Mail customer = mailbox.getMailsSentTo("rechtstext@example.at").get(0);
             String text = customer.getText();
@@ -98,13 +113,14 @@ class OrderEmailLegalTest {
 
     @Test
     void partnerNoticeNamesTheConfirmationTime() {
-        OrderEmailTestSupport.order(partnerToken, "Partnerhinweis", null).then().statusCode(200);
-        given().auth().oauth2(companyToken).contentType("application/json")
+        long ownId = OrderEmailTestSupport.order(partnerToken, "Partnerhinweis", null)
+                .then().statusCode(200).extract().jsonPath().getLong("id");
+        long byCompanyId = given().auth().oauth2(companyToken).contentType("application/json")
                 .body(OrderConfirmations.confirm(companyToken, "{\"partnerId\":" + OrderEmailTestSupport.partnerDemoId()
                         + ",\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Firmenhinweis") + ","
                         + "\"items\":[{\"productId\":" + OrderEmailTestSupport.productId() + ",\"quantity\":1}]}"))
-                .when().post("/api/company/orders").then().statusCode(200);
-        sender.sendDue();
+                .when().post("/api/company/orders").then().statusCode(200).extract().jsonPath().getLong("id");
+        sendUntilSent(ownId, byCompanyId);
 
         List<Mail> notices = mailbox.getMailsSentTo("partner-demo@example.at");
         Mail own = notices.stream().filter(m -> m.getSubject().contains("Partnerhinweis")).findFirst().orElseThrow();
