@@ -14,7 +14,15 @@ import {
   readItemsPayload,
   renderOrderConfirmationHtml,
   renderOrderSummaryHtml,
+  kundeDetailsHtml,
 } from "../lib/order-form.js";
+import {
+  loadConfirmationTexts,
+  confirmationBlockHtml,
+  wireConfirmation,
+  confirmationPayload,
+  isLegalTextsChanged,
+} from "../lib/order-confirmation.js";
 
 const STATUSES = ["SUBMITTED", "REVIEWED", "FULFILLED"];
 const STATUS_LABELS = { SUBMITTED: "Eingereicht", REVIEWED: "Geprüft", FULFILLED: "Abgeschlossen" };
@@ -156,7 +164,7 @@ class CompanyOrderListPage extends HTMLElement {
     const order = this.orders.find((o) => String(o.id) === String(id));
     if (!order) return;
     this.detailsModal.setAttribute("title", `Bestellung Nr. ${order.id}`);
-    this.detailsContent.innerHTML = `${renderOrderDetailsHtml(order, { showPartner: true })}
+    this.detailsContent.innerHTML = `${renderOrderDetailsHtml(order, { showPartner: true, showConfirmation: true })}
       <section class="email-status"><h3>E-Mails</h3><div data-email-status><p>Lade E-Mail-Status…</p></div></section>`;
     this.detailsModal.open();
     this.loadEmailStatus(order.id);
@@ -244,10 +252,12 @@ class CompanyOrderListPage extends HTMLElement {
   async loadPartnerOrderForm(partnerId, container) {
     container.innerHTML = `<p>Lade…</p>`;
     try {
-      const [enablement, customers] = await Promise.all([
+      const [enablement, customers, confirmationTexts] = await Promise.all([
         apiFetch(`/company/partners/${partnerId}/products`),
         apiFetch(`/company/partners/${partnerId}/customers`),
+        loadConfirmationTexts(),
       ]);
+      this.confirmationTexts = confirmationTexts;
       const products = enablement
         .filter((p) => p.enabled)
         .map((p) => ({
@@ -270,21 +280,31 @@ class CompanyOrderListPage extends HTMLElement {
       // Stacked, not side-by-side: the modal panel (42.5rem, shared by every modal
       // in the app) isn't wide enough for a 2-column layout without widening it for
       // unrelated modals too.
+      // Address and cart directly above the three confirmations (order-legal-confirmation spec).
       container.innerHTML = `
         <form id="manual-order-form" class="entity-form">
           ${kundePickerHtml(customers)}
           ${articleLinesHtml()}
+          <div class="form-field--wide" id="manual-order-address"></div>
+          <div class="form-field--wide" id="manual-order-summary"></div>
+          <div class="form-field--wide" id="manual-order-confirmation">${confirmationBlockHtml(this.confirmationTexts)}</div>
           <div class="entity-form__actions">
             <button type="submit">Bestellung anlegen</button>
           </div>
         </form>
-        <div id="manual-order-summary"></div>
       `;
       const form = container.querySelector("#manual-order-form");
       const summaryEl = container.querySelector("#manual-order-summary");
+      const addressEl = container.querySelector("#manual-order-address");
       const renderSummary = ({ items }) => {
         summaryEl.innerHTML = renderOrderSummaryHtml({ items, commissionPercent: partner?.commissionPercent ?? null });
       };
+      const renderAddress = () => {
+        const kunde = customers.find((c) => c.id === readKundePayload(form).kundeId);
+        addressEl.innerHTML = kunde ? kundeDetailsHtml(kunde, { heading: "Rechnungs- und Lieferadresse" }) : "";
+      };
+      form.elements.kundeId.addEventListener("change", renderAddress);
+      wireConfirmation(form, form.querySelector('button[type="submit"]'));
       wireKundePicker(form);
       wireArticleLines(form, products, renderSummary);
       renderSummary({ items: [] });
@@ -296,7 +316,12 @@ class CompanyOrderListPage extends HTMLElement {
 
   async handleManualSubmit(event, partnerId, form) {
     event.preventDefault();
-    const payload = { partnerId: Number(partnerId), ...readKundePayload(form), items: readItemsPayload(form) };
+    const payload = {
+      partnerId: Number(partnerId),
+      ...readKundePayload(form),
+      items: readItemsPayload(form),
+      confirmation: confirmationPayload(form, this.confirmationTexts),
+    };
 
     // Guard against a double-click firing two requests while the first is in flight.
     const submitButton = form.querySelector('button[type="submit"]');
@@ -323,7 +348,17 @@ class CompanyOrderListPage extends HTMLElement {
       });
     } catch (error) {
       showToast(error.message, "error");
-      submitButton.disabled = false;
+      if (isLegalTextsChanged(error)) {
+        // New links; address, cart and the first tick stay, ticks 2 and 3 must be set again.
+        const foreignAddress = form.querySelector('[data-order-confirmation] input[name="foreignAddress"]').checked;
+        try {
+          this.confirmationTexts = await loadConfirmationTexts();
+        } catch (reloadError) {
+          showToast(reloadError.message, "error");
+        }
+        form.querySelector("#manual-order-confirmation").innerHTML = confirmationBlockHtml(this.confirmationTexts, { foreignAddress });
+      }
+      wireConfirmation(form, submitButton);
     }
   }
 

@@ -7,7 +7,25 @@ import { itemsTableFragment } from "./order-form.js";
 import { orderTotalsHtml } from "./price.js";
 import { ORIGIN_LABELS } from "./origin.js";
 
-export function renderOrderDetailsHtml(order, { showPartner = false } = {}) {
+const ACTOR_LABELS = { PARTNER: "Partner", COMPANY: "Firma" };
+
+function versionLink(kind, version, label) {
+  return `<a href="/rechtstexte/${kind}/${encodeURIComponent(version)}" target="_blank" rel="noopener">${label} ${escapeHtml(version)}</a>`;
+}
+
+// Company only (order-legal-confirmation spec): portal orders show their confirmation record or
+// that they predate it; shop orders show nothing.
+function confirmationHtml(order) {
+  if (order.origin === "SHOP") return "";
+  const c = order.confirmation;
+  if (!c) return `<dt>Bestätigung</dt><dd>Keine Bestätigung (vor Einführung)</dd>`;
+  const at = new Date(c.confirmedAt);
+  const when = `${at.toLocaleDateString("de-AT", { day: "2-digit", month: "2-digit", year: "numeric" })} ${at.toLocaleTimeString("de-AT", { hour: "2-digit", minute: "2-digit" })}`;
+  return `<dt>Bestätigung</dt><dd>Bestätigt am ${escapeHtml(when)} durch ${ACTOR_LABELS[c.actorRole] ?? escapeHtml(c.actorRole)} (${escapeHtml(c.login)})
+    · ${versionLink("agb", c.termsVersion, "AGB-Fassung")} · ${versionLink("widerruf", c.withdrawalVersion, "Widerruf-Fassung")}</dd>`;
+}
+
+export function renderOrderDetailsHtml(order, { showPartner = false, showConfirmation = false } = {}) {
   const kundeName = `${order.kunde.firstName ? escapeHtml(order.kunde.firstName) + " " : ""}${escapeHtml(order.kunde.lastName)}`;
   const items = order.items.map((item) => ({
     name: item.productName,
@@ -36,6 +54,7 @@ export function renderOrderDetailsHtml(order, { showPartner = false } = {}) {
           <dt>Endkunde</dt><dd>${kundeName}, ${escapeHtml(formatAddress(order.kunde.address))}</dd>
           <dt>Herkunft</dt><dd>${ORIGIN_LABELS[order.origin] ?? "Portal"}${order.origin === "SHOP" ? " (Bestellung im Webshop)" : ""}</dd>
           <dt>Status</dt><dd><status-badge status="${order.status.toLowerCase()}"></status-badge></dd>
+          ${showConfirmation ? confirmationHtml(order) : ""}
           ${order.commissionValue != null ? `<dt>Provision</dt><dd>${formatNumber(order.commissionPercentUsed)}% (${formatEuro(order.commissionValue)})</dd>` : ""}
         </dl>
         ${itemsTableFragment(items)}

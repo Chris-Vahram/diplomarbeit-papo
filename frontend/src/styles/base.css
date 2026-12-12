@@ -6063,3 +6063,16 @@ shop-design-panel .assistant-inline { margin: var(--spacing-1) 0 0; padding: var
   .stat-chart__bar { animation: none; }
   .stat-body > * { transition: none; }
 }
+
+/* Legal confirmation before submitting an order (order-confirmation-with-legal-consent). */
+.order-confirmation { margin-top: var(--spacing-4); }
+.order-confirmation__notice { margin: 0; }
+.order-confirmation__placeholder {
+  margin: 0;
+  padding: var(--spacing-3);
+  border-radius: var(--radius-md);
+  background: var(--color-neutral-100);
+  font-weight: var(--font-weight-semibold);
+}
+.order-confirmation__missing { margin: 0; color: var(--text-secondary); }
+.order-confirmation__missing:empty { display: none; }

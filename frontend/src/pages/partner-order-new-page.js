@@ -12,6 +12,13 @@ import {
   wireCartSummaryThumbs,
 } from "../lib/order-cart.js";
 import { escapeHtml } from "../lib/html.js";
+import {
+  loadConfirmationTexts,
+  confirmationBlockHtml,
+  wireConfirmation,
+  confirmationPayload,
+  isLegalTextsChanged,
+} from "../lib/order-confirmation.js";
 
 const STEPS = ["kunde", "produkte", "uebersicht", "erfolg"];
 const STEP_LABELS = {
@@ -64,11 +71,13 @@ class PartnerOrderNewPage extends HTMLElement {
   async load() {
     this.resetState();
     try {
-      const [products, customers, profile] = await Promise.all([
+      const [products, customers, profile, confirmationTexts] = await Promise.all([
         apiFetch("/partner/products"),
         apiFetch("/partner/customers"),
         apiFetch("/partner/profile"),
+        loadConfirmationTexts(),
       ]);
+      this.confirmationTexts = confirmationTexts;
       this.customers = customers;
       this.commissionPercent = profile.commissionPercent;
       if (products.length === 0) {
@@ -391,15 +400,20 @@ class PartnerOrderNewPage extends HTMLElement {
 
   // ---- Step: Übersicht ----
 
+  // Every render starts with three unticked boxes (also after going back and returning); only a
+  // 409 re-render keeps the first one (keepConfirmation, order-legal-confirmation spec).
   uebersichtStepHtml() {
     const kunde = this.selectedKunde();
+    const keep = this.keepConfirmation ?? {};
+    this.keepConfirmation = null;
     return `
       <div class="wizard-step--uebersicht">
         <p>Bitte Bestellung überprüfen und kostenpflichtig aufgeben</p>
         <div class="uebersicht-layout">
-          ${kunde ? kundeDetailsHtml(kunde) : "<div></div>"}
+          ${kunde ? kundeDetailsHtml(kunde, { heading: "Rechnungs- und Lieferadresse" }) : "<div></div>"}
           <div class="cart cart--summary" id="cart-step-root">${cartSummaryHtml(this.state.cart, this.commissionPercent, { showSubmit: false })}</div>
         </div>
+        ${confirmationBlockHtml(this.confirmationTexts, keep)}
         <div class="wizard-step__actions">
           <button type="button" class="button-secondary" id="wizard-prev-btn">Zurück</button>
           <button type="button" id="cart-submit-btn" class="button-primary">Bestellung aufgeben</button>
@@ -411,6 +425,7 @@ class PartnerOrderNewPage extends HTMLElement {
     // Read-only review - no quantity/remove wiring here (per the "don't edit in
     // place" change); changing anything means going back via the checkpoint bar.
     wireCartSummaryThumbs(this.content.querySelector("#cart-step-root"));
+    wireConfirmation(this.content, this.content.querySelector("#cart-submit-btn"));
     this.content.querySelector(".wizard-step--uebersicht").addEventListener("click", (event) => {
       if (event.target.closest("#cart-submit-btn")) this.handleSubmit();
     });
@@ -428,6 +443,7 @@ class PartnerOrderNewPage extends HTMLElement {
     const payload = {
       kundeId: this.state.kundeId,
       items: this.state.cart.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
+      confirmation: confirmationPayload(this.content, this.confirmationTexts),
     };
 
     try {
@@ -437,9 +453,19 @@ class PartnerOrderNewPage extends HTMLElement {
       this.advanceTo("erfolg");
     } catch (error) {
       showToast(error.message, "error");
-      if (submitBtn) {
-        submitBtn.disabled = false;
+      if (isLegalTextsChanged(error)) {
+        // New AGB/Widerruf links; the cart and the first tick stay, ticks 2 and 3 must be set again.
+        const foreignAddress = this.content.querySelector('[data-order-confirmation] input[name="foreignAddress"]')?.checked;
+        try {
+          this.confirmationTexts = await loadConfirmationTexts();
+        } catch (reloadError) {
+          showToast(reloadError.message, "error");
+        }
+        this.keepConfirmation = { foreignAddress };
+        this.renderStep();
+      } else if (submitBtn) {
         submitBtn.textContent = "Bestellung aufgeben";
+        wireConfirmation(this.content, submitBtn);
       }
     } finally {
       this.submitting = false;

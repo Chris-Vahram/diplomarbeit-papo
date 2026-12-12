@@ -21,10 +21,10 @@
 
 ## 4. Frontend
 
-- [ ] 4.1 Übersicht im Partner-Wizard: „Rechnungs- und Lieferadresse“, Warenkorb, Hinweistext, drei Checkboxen mit Links auf `/rechtstexte/...`, Platzhalter-Hinweis, Button erst nach drei Häkchen aktiv, Häkchen beim Zurückgehen zurücksetzen, 409 behandeln (Texte neu laden, Häkchen 2/3 zurück, Warenkorb bleibt).
-- [ ] 4.2 Firmen-Modal „Bestellung manuell anlegen“: Adresse und Warenkorb vor denselben drei Checkboxen, gleiche Sperr- und 409-Logik.
-- [ ] 4.3 Firmen-Bestelldetail (`lib/order-details.js`): Zeile „Bestätigt am … durch …“ mit verlinkten Versionen, „Keine Bestätigung (vor Einführung)“ für alte Portal-Bestellungen, nichts bei Shop-Bestellungen.
-- [ ] 4.4 Playwright Desktop/Mobile: Bestellung mit allen Häkchen, Versuch ohne Häkchen, Firmenbestellung, Rechtstext-Seite aus Mail-Link (Mailpit), Drucken/Herunterladen; `node --check` für geänderte JS-Dateien.
+- [x] 4.1 Übersicht im Partner-Wizard: „Rechnungs- und Lieferadresse“, Warenkorb, Hinweistext, drei Checkboxen mit Links auf `/rechtstexte/...`, Platzhalter-Hinweis, Button erst nach drei Häkchen aktiv, Häkchen beim Zurückgehen zurücksetzen, 409 behandeln (Texte neu laden, Häkchen 2/3 zurück, Warenkorb bleibt).
+- [x] 4.2 Firmen-Modal „Bestellung manuell anlegen“: Adresse und Warenkorb vor denselben drei Checkboxen, gleiche Sperr- und 409-Logik.
+- [x] 4.3 Firmen-Bestelldetail (`lib/order-details.js`): Zeile „Bestätigt am … durch …“ mit verlinkten Versionen, „Keine Bestätigung (vor Einführung)“ für alte Portal-Bestellungen, nichts bei Shop-Bestellungen.
+- [x] 4.4 Playwright Desktop/Mobile: Bestellung mit allen Häkchen, Versuch ohne Häkchen, Firmenbestellung, Rechtstext-Seite aus Mail-Link (Mailpit), Drucken/Herunterladen; `node --check` für geänderte JS-Dateien.
 
 ## 5. Dokumentation und Abschluss
 

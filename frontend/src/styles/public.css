@@ -1216,5 +1216,6 @@ html:has(> body.public) {
 @media print {
   body:has(.legal-version) :is(.public-header, .public-footer, .public-skip),
   .legal-version__actions { display: none !important; }
-  .legal-version { color: #000; }
+  /* base.css prints only #print-root (portal receipts); this page prints its own main. */
+  body > #inhalt.legal-version { display: block !important; color: #000; }
 }
