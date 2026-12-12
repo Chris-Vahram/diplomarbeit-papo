@@ -41,6 +41,8 @@ Empfänger), `decouple-partner-number-from-login` 0/4 (BMD-Daten), `complete-the
 Ungetrackt: `output/playwright/*`, `offeneFragen.txt.save`.
 
 **Vor echten Daten** zusätzlich: `PAPO-`-Artikelnummern durch BMD-Nummern ersetzen; Vornamen der migrierten Partner nachtragen.
+Echte AGB und Widerrufsbelehrung im Firmenprofil hinterlegen (sonst Platzhalter-Hinweis in Bestellübersicht,
+Rechtstext-Seite und Kundenmail; `order-confirmation-with-legal-consent`).
 
 ## Stand 23.11.2026 — vorheriger Stand (Firmen-Rückmeldung ausgewertet)
 

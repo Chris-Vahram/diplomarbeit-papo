@@ -21,7 +21,7 @@ Erledigt: DOI mit Ermächtigung (Punkt 3), durchsichtiger Dialog (Punkt 2), 0C.1
 | 0C.2 | Präsentation nach Feedback 16.11.; Probe mit Stoppuhr | Protokoll 16.11. | S | Chris | — | Folien erledigt (PR #86), Stoppuhr offen |
 | 0T | Quick-Fixes (Top-Endkunden-Zeitraum, UID optional, „Lizenzgeber“) | Punkt 7, 10 | XS | Tobias | — | erledigt (PR #90) |
 | 1C | Artikelstamm (BMD-Nr., PP, QP, Preiszonen AT/DE, MwSt je Land, Produktgruppe, Fachbereich, Snapshot) | Punkt 5; §5.1, §5.2 | L | Chris | — | erledigt (PR #89) |
-| 1T | Bestätigung vor dem Absenden (3 Pflicht-Checkboxen, Protokolltabelle, Mails) | Punkt 6; §7.2.1 | M | Tobias | 0T | offen |
+| 1T | Bestätigung vor dem Absenden (3 Pflicht-Checkboxen, Protokolltabelle, Mails) | Punkt 6; §7.2.1 | M | Tobias | 0T | umgesetzt, PR offen (`order-confirmation-with-legal-consent`, 12.12.; A-07, A-08) |
 | 2C.1 | Partner-Stammdaten (Anrede, Titel, Vor-/Nachname, Straße+Hausnummer in einem Feld) | Punkt 9 | M | Chris | 1C | erledigt (PR #91) |
 | 2C.2 | **Nachweise durch die Firma hochladen und einem Partner zuordnen** (Erweiterung Gewerbenachweis-Modul) | Punkt 12 | S | Chris | 2C.1 | PR offen (`add-company-trade-proof-upload`, 10.12.) |
 | 2T | Kunden-Mindestdaten + Kundentyp Privat/Firma; schließt A-02 | §8.3, Punkt 16 | M | Tobias | 1T | offen; baut auf einzeiliger Adresse auf |

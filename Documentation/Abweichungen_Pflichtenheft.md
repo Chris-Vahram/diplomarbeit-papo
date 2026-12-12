@@ -209,3 +209,65 @@ Dokument. Welche weiteren Nachweise es gibt und ob sie getrennt verwaltet werden
 
 **Rückfrage an die Firma:** Welche Nachweise neben dem Gewerbeschein braucht es, und müssen sie gleichzeitig
 gespeichert sein? Soll ein Nachweis, den die Firma selbst hochlädt, sofort als akzeptiert gelten?
+
+## A-07 — Bestätigung vor dem Absenden: Sie-Form und Wortlaut der Checkboxen 2 und 3
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft V1.2 §7.2 Schritt 9, §7.2.1, BR-36, T-25; Test- und Änderungsliste vom 03.11.2026, Punkt 6 |
+| **Datum** | 12.12.2026 |
+| **Status** | mit Firma abzustimmen |
+| **Change** | `order-confirmation-with-legal-consent` |
+
+**Vorgabe der Firma:** Vor jeder Bestellung eines Partners im Namen eines Endkunden bestätigt der Partner mit drei
+Pflicht-Checkboxen, dass er an eine fremde Adresse bestellen darf, dass der Endkunde über das Widerrufsrecht
+informiert wurde und dass der Endkunde die AGB akzeptiert hat. Der Wortlaut im Pflichtenheft ist in Du-Form gehalten.
+
+**Umsetzung:** Die Übersicht vor „Bestellung aufgeben“ und der Firmendialog „Bestellung manuell anlegen“ zeigen
+Rechnungs- und Lieferadresse, Warenkorb, Hinweistext und drei Checkboxen in Sie-Form:
+
+1. „Ich bestätige, dass ich zur Bestellung an eine fremde Adresse berechtigt bin.“
+2. „Der Endkunde wurde über die Widerrufsbelehrung informiert.“
+3. „Der Endkunde hat die AGB akzeptiert.“
+
+Erst nach allen drei Häkchen kann bestellt werden; der Server prüft das ebenfalls. Jede Bestellung erhält ein
+Bestätigungsprotokoll mit Rolle, Login, Zeitpunkt und den Fassungen von Hinweistext, AGB und Widerrufsbelehrung.
+
+**Was abweicht:** Die gesamte Oberfläche verwendet die Sie-Form; die Checkboxen 2 und 3 sind daher sprachlich an die
+übrige Oberfläche angepasst. Inhaltlich entsprechen sie der Vorgabe.
+
+**Begründung:** Einheitliche Ansprache im Portal. Der Wortlaut steht an einer Stelle im Code und hat eine eigene
+Versionskennung; eine Änderung ist ohne Umbau möglich.
+
+**Rückfrage an die Firma:** Passt der Wortlaut in Sie-Form, oder soll ein anderer Wortlaut verwendet werden?
+
+## A-08 — Rechtstexte in der Bestellbestätigung als Link statt als Anhang
+
+| | |
+|---|---|
+| **Bezug** | Test- und Änderungsliste vom 03.11.2026, Punkt 6 (Bestätigung „inkl. der geltenden AGB“) |
+| **Datum** | 12.12.2026 |
+| **Status** | mit Firma abzustimmen |
+| **Change** | `order-confirmation-with-legal-consent` |
+
+**Vorgabe der Firma:** Der Endkunde erhält nach Bestelleingang eine Bestätigung einschließlich der geltenden AGB.
+
+**Umsetzung:** Die Bestellbestätigung enthält den Abschnitt „Rechtstexte zu Ihrer Bestellung“ mit Links auf AGB und
+Widerrufsbelehrung genau in der Fassung, die bei der Bestellung galt. Jede Fassung wird unveränderlich gespeichert und
+ist ohne Login unter `/rechtstexte/<art>/<fassung>` abrufbar, mit „Drucken / Als PDF speichern“ und „Herunterladen“.
+Solange die Firma keinen Rechtstext hinterlegt hat, zeigen Übersicht, Rechtstext-Seite und Mail einen
+Platzhalter-Hinweis.
+
+**Was abweicht:**
+
+- Die Texte werden verlinkt und nicht als Anhang oder im Mailtext mitgeschickt. Ob ein Link als dauerhafter Datenträger
+  im Sinn des Fernabsatzrechts ausreicht, ist rechtlich nicht geklärt.
+- Fassungen, die schon vor dieser Umsetzung ersetzt waren (zum Beispiel aus Ermächtigungen bei der Endkunden-Anlage),
+  sind nicht gespeichert und daher nicht abrufbar.
+
+**Begründung:** Ein Link auf eine unveränderliche Fassung hält die Mail kurz und zeigt immer genau die bestätigte
+Fassung. Ein Anhang lässt sich später ohne Änderung des Datenmodells ergänzen, weil jede Fassung über ihre Kennung
+auffindbar ist.
+
+**Rückfrage an die Firma:** Reicht der Link auf die gespeicherte Fassung, oder sollen AGB und Widerrufsbelehrung als
+Anhang (Text oder PDF) mitgeschickt werden?

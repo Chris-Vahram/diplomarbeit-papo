@@ -28,6 +28,6 @@
 
 ## 5. Dokumentation und Abschluss
 
-- [ ] 5.1 `Documentation/Abweichungen_Pflichtenheft.md`: A-07 (Sie-Form, Wortlaut Checkboxen 2 und 3) und A-08 (Link statt Anhang/dauerhafter Datenträger, DOI-Versionen vor Einführung ohne Link) mit Rückfragen an die Firma.
-- [ ] 5.2 `Specification/AUFGABENPLAN_2026-12.md` (1T Status), Checkliste „Vor echten Daten“ im Handoff (echte AGB/Widerrufsbelehrung hinterlegen), FSD-Abschnitt Bestellabschluss nachziehen.
+- [x] 5.1 `Documentation/Abweichungen_Pflichtenheft.md`: A-07 (Sie-Form, Wortlaut Checkboxen 2 und 3) und A-08 (Link statt Anhang/dauerhafter Datenträger, DOI-Versionen vor Einführung ohne Link) mit Rückfragen an die Firma.
+- [x] 5.2 `Specification/AUFGABENPLAN_2026-12.md` (1T Status), Checkliste „Vor echten Daten“ im Handoff (echte AGB/Widerrufsbelehrung hinterlegen), FSD-Abschnitt Bestellabschluss nachziehen.
 - [ ] 5.3 Qualitätsprüfung (`partnerportal-quality`), `openspec validate --strict`, `git diff --check`; Change archivieren.
