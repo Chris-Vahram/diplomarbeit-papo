@@ -16,8 +16,8 @@
 
 ## 3. Mails
 
-- [ ] 3.1 Tests zuerst: Kundenbestätigung (Portal und Shop) enthält „Rechtstexte zu Ihrer Bestellung“ mit Links auf die am Auftrag gespeicherten Versionen, auch nach späterer AGB-Änderung; Platzhalter-Hinweis bei `PLATZHALTER`; Partner-Mail enthält Bestätigungssatz mit Datum/Uhrzeit (Partner- und Firmenvariante); keine Pflichtenheft-Verweise.
-- [ ] 3.2 `OrderEmailContent` erweitern, Basis-URL wie beim DOI-Link (D10). 3.1 grün.
+- [x] 3.1 Tests zuerst: Kundenbestätigung (Portal und Shop) enthält „Rechtstexte zu Ihrer Bestellung“ mit Links auf die am Auftrag gespeicherten Versionen, auch nach späterer AGB-Änderung; Platzhalter-Hinweis bei `PLATZHALTER`; Partner-Mail enthält Bestätigungssatz mit Datum/Uhrzeit (Partner- und Firmenvariante); keine Pflichtenheft-Verweise.
+- [x] 3.2 `OrderEmailContent` erweitern, Basis-URL wie beim DOI-Link (D10). 3.1 grün.
 
 ## 4. Frontend
 

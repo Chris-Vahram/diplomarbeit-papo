@@ -6,6 +6,7 @@ import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import java.time.Duration;
 
@@ -24,6 +25,10 @@ public class OrderEmailSender implements OutboxDelivery.Outbox<OrderEmail> {
 
     @Inject
     OrderEmailService orderEmailService;
+
+    // Public address of this deployment, as for the DOI link; used for the legal text links.
+    @ConfigProperty(name = "papo.public-base-url")
+    String baseUrl;
 
     void checkConfig(@Observes StartupEvent event) {
         String problem = MailConfig.startupProblem(config.enabled(), config.from(), config.redirectTo(),
@@ -59,6 +64,6 @@ public class OrderEmailSender implements OutboxDelivery.Outbox<OrderEmail> {
 
     @Override
     public Mail render(OrderEmail email, String to, boolean redirected) {
-        return OrderEmailContent.build(email, to, redirected);
+        return OrderEmailContent.build(email, to, redirected, baseUrl.replaceAll("/+$", ""));
     }
 }

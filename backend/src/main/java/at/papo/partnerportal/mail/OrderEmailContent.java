@@ -4,12 +4,15 @@ import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.commission.CommissionRecord;
 import at.papo.partnerportal.common.Address;
 import at.papo.partnerportal.customer.Kunde;
+import at.papo.partnerportal.doi.LegalVersions;
+import at.papo.partnerportal.legal.OrderConfirmation;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.order.OrderItem;
 import io.quarkus.mailer.Mail;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
+import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
@@ -19,11 +22,13 @@ final class OrderEmailContent {
 
     private static final Locale DE_AT = Locale.forLanguageTag("de-AT");
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy");
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm");
+    private static final ZoneId VIENNA = ZoneId.of("Europe/Vienna");
 
     private OrderEmailContent() {
     }
 
-    static Mail build(OrderEmail email, String to, boolean redirected) {
+    static Mail build(OrderEmail email, String to, boolean redirected, String baseUrl) {
         Order order = email.order;
         String sender = senderName(order.partner.company);
         String subject;
@@ -39,6 +44,7 @@ final class OrderEmailContent {
                         .append(". Folgende Artikel haben wir erhalten:\n\n");
                 appendItems(body, order, false);
                 appendDelivery(body, order);
+                appendLegalTexts(body, order, baseUrl);
                 body.append("\nBei Fragen wenden Sie sich bitte an ").append(order.partner.displayName()).append(".\n");
             }
             case SHIPPING_CONFIRMATION -> {
@@ -54,6 +60,7 @@ final class OrderEmailContent {
                 subject = "Neue Bestellung Nr. " + order.id + " für " + customerName(order.kunde);
                 body.append("Guten Tag,\n\nfür Ihre Partnerfirma ").append(order.partner.displayName())
                         .append(" wurde eine neue Bestellung erfasst.\n\n");
+                appendConfirmation(body, order);
                 appendBusiness(body, order);
             }
             case ORDER_NOTICE_COMPANY -> {
@@ -66,6 +73,38 @@ final class OrderEmailContent {
         }
         body.append("\nFreundliche Grüße\n").append(sender).append("\n");
         return Mail.withText(to, subject, body.toString());
+    }
+
+    // Links to the AGB and Widerrufsbelehrung versions stored on the order, never the current ones
+    // (order-confirmation-with-legal-consent D4/D10). Orders from before the change have none.
+    private static void appendLegalTexts(StringBuilder body, Order order, String baseUrl) {
+        if (order.termsVersion == null || order.withdrawalVersion == null) {
+            return;
+        }
+        body.append("\nRechtstexte zu Ihrer Bestellung:\n")
+                .append("AGB: ").append(baseUrl).append("/rechtstexte/agb/").append(order.termsVersion).append("\n")
+                .append("Widerrufsbelehrung: ").append(baseUrl).append("/rechtstexte/widerruf/")
+                .append(order.withdrawalVersion).append("\n");
+        if (LegalVersions.PLACEHOLDER.equals(order.termsVersion) || LegalVersions.PLACEHOLDER.equals(order.withdrawalVersion)) {
+            body.append(LegalVersions.PLACEHOLDER_NOTICE).append("\n");
+        }
+    }
+
+    // When the legal confirmation of a portal order was recorded (D10); shop orders have none.
+    private static void appendConfirmation(StringBuilder body, Order order) {
+        OrderConfirmation record = OrderConfirmation.find("orderId", order.id).firstResult();
+        if (record == null) {
+            return;
+        }
+        var at = record.confirmedAt.atZone(VIENNA);
+        String when = at.format(DATE) + " um " + at.format(TIME);
+        if (record.actorRole == OrderConfirmation.ActorRole.COMPANY) {
+            body.append("Die Bestellung wurde von ").append(senderName(order.partner.company))
+                    .append(" in Ihrem Namen erfasst und am ").append(when).append(" bestätigt.\n\n");
+        } else {
+            body.append("Sie haben am ").append(when).append(" bestätigt, dass Sie im Auftrag des Endkunden bestellen ")
+                    .append("und dieser über Widerrufsbelehrung und AGB informiert wurde.\n\n");
+        }
     }
 
     private static void appendBusiness(StringBuilder body, Order order) {
