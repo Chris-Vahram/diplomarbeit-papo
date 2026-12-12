@@ -25,7 +25,9 @@ public record OrderDto(
         OrderOrigin origin,
         // Only on create/status responses: what happened to the customer mail of this event
         // (order-emails spec); absent in lists.
-        @JsonInclude(JsonInclude.Include.NON_NULL) String customerEmailNotice
+        @JsonInclude(JsonInclude.Include.NON_NULL) String customerEmailNotice,
+        // Only in company responses and only for confirmed portal orders (order-confirmation-with-legal-consent D8).
+        @JsonInclude(JsonInclude.Include.NON_NULL) OrderConfirmationDto confirmation
 ) {
     public static OrderDto from(Order order, CommissionRecord commission) {
         return new OrderDto(order.id, order.orderDate, order.partner.id, order.partner.displayName(),
@@ -34,11 +36,16 @@ public record OrderDto(
                 order.items.stream().map(OrderItemDto::from).toList(),
                 commission != null ? commission.commissionPercentUsed : null,
                 commission != null ? commission.commissionValue : null,
-                order.seenByCompany, order.origin, null);
+                order.seenByCompany, order.origin, null, null);
     }
 
     public OrderDto withNotice(String notice) {
         return new OrderDto(id, orderDate, partnerId, partnerName, kunde, status, orderValue, netValue, taxValue, items,
-                commissionPercentUsed, commissionValue, seenByCompany, origin, notice);
+                commissionPercentUsed, commissionValue, seenByCompany, origin, notice, confirmation);
+    }
+
+    public OrderDto withConfirmation(OrderConfirmationDto value) {
+        return new OrderDto(id, orderDate, partnerId, partnerName, kunde, status, orderValue, netValue, taxValue, items,
+                commissionPercentUsed, commissionValue, seenByCompany, origin, customerEmailNotice, value);
     }
 }

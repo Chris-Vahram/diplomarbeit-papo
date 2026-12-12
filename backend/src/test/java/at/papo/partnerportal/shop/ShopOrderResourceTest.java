@@ -117,6 +117,10 @@ class ShopOrderResourceTest {
             assertEquals(order.partner.id, order.kunde.ownerPartner.id);
             CommissionRecord commission = CommissionRecord.find("order", order).firstResult();
             assertEquals(0, order.partner.commissionPercent.compareTo(commission.commissionPercentUsed));
+            // Shop orders carry the current legal text versions but no portal confirmation record.
+            assertEquals(at.papo.partnerportal.doi.LegalVersions.of(order.partner.company.legalAgb), order.termsVersion);
+            assertEquals(at.papo.partnerportal.doi.LegalVersions.of(order.partner.company.legalWiderruf), order.withdrawalVersion);
+            assertEquals(0, at.papo.partnerportal.legal.OrderConfirmation.count("orderId", order.id));
         });
 
         // Partner sees it as a shop order; the company can advance it like any other order.

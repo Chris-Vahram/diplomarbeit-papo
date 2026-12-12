@@ -8,11 +8,11 @@
 
 ## 2. Bestätigung im Backend
 
-- [ ] 2.1 Tests zuerst: Partner- und Firmenbestellung ohne `confirmation` oder mit einem fehlenden Häkchen → 400, keine Bestellung/Provision/Mail/Protokoll (T-25); abweichende AGB- oder Widerrufsversion → 409, nichts gespeichert; vollständige Bestätigung → genau ein Protokoll mit Rolle, Login, Zeitpunkt, drei Häkchen, drei Versionen; fehlgeschlagene Bestellung nach gültiger Bestätigung hinterlässt kein Protokoll; Platzhalter → Version `PLATZHALTER`; Shop-Bestellung ohne Protokoll, aber mit Versionen am Auftrag.
-- [ ] 2.2 Konstante `ORDER_NOTICE_TEXT_VERSION` und Texte (Hinweis, drei Checkboxen) in `LegalVersions`; `OrderConfirmationRequest`; Felder in `OrderRequest`/`CompanyOrderRequest`; Prüfung und Versionsabgleich in `OrderService.createForPartner` mit Rolle und Login aus beiden Resources (D1, D2).
-- [ ] 2.3 Entität `OrderConfirmation` (D3), `Order.termsVersion`/`withdrawalVersion` in `createOrder` für alle Herkünfte setzen (D4); Fassungen bei Zustimmung ablegen. 2.1 grün.
-- [ ] 2.4 Gemeinsame Testhilfe für vollständige Bestätigung; alle bestehenden Tests, die Portal-Bestellungen per API anlegen, umstellen. Gesamte Backend-Suite grün (`-Dquarkus.http.test-port=8091`).
-- [ ] 2.5 Tests zuerst, dann umsetzen: `GET /api/order-confirmation-texts` für `partner` und `company` (Texte, Versionen, Platzhalter-Kennzeichen, Firma aus Login) (D7); `OrderDto.confirmation` nur in Firmen-Antworten, Partner-Antworten ohne Feld (D8).
+- [x] 2.1 Tests zuerst: Partner- und Firmenbestellung ohne `confirmation` oder mit einem fehlenden Häkchen → 400, keine Bestellung/Provision/Mail/Protokoll (T-25); abweichende AGB- oder Widerrufsversion → 409, nichts gespeichert; vollständige Bestätigung → genau ein Protokoll mit Rolle, Login, Zeitpunkt, drei Häkchen, drei Versionen; fehlgeschlagene Bestellung nach gültiger Bestätigung hinterlässt kein Protokoll; Platzhalter → Version `PLATZHALTER`; Shop-Bestellung ohne Protokoll, aber mit Versionen am Auftrag.
+- [x] 2.2 Konstante `ORDER_NOTICE_TEXT_VERSION` und Texte (Hinweis, drei Checkboxen) in `LegalVersions`; `OrderConfirmationRequest`; Felder in `OrderRequest`/`CompanyOrderRequest`; Prüfung und Versionsabgleich in `OrderService.createForPartner` mit Rolle und Login aus beiden Resources (D1, D2).
+- [x] 2.3 Entität `OrderConfirmation` (D3), `Order.termsVersion`/`withdrawalVersion` in `createOrder` für alle Herkünfte setzen (D4); Fassungen bei Zustimmung ablegen. 2.1 grün.
+- [x] 2.4 Gemeinsame Testhilfe für vollständige Bestätigung; alle bestehenden Tests, die Portal-Bestellungen per API anlegen, umstellen. Gesamte Backend-Suite grün (`-Dquarkus.http.test-port=8091`).
+- [x] 2.5 Tests zuerst, dann umsetzen: `GET /api/order-confirmation-texts` für `partner` und `company` (Texte, Versionen, Platzhalter-Kennzeichen, Firma aus Login) (D7); `OrderDto.confirmation` nur in Firmen-Antworten, Partner-Antworten ohne Feld (D8).
 
 ## 3. Mails
 

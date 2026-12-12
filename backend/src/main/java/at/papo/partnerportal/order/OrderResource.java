@@ -1,5 +1,6 @@
 package at.papo.partnerportal.order;
 
+import at.papo.partnerportal.legal.OrderConfirmation;
 import at.papo.partnerportal.security.CurrentPartner;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -10,6 +11,7 @@ import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 
 import java.util.List;
 
@@ -27,6 +29,9 @@ public class OrderResource {
     @Inject
     OrderService orderService;
 
+    @Inject
+    JsonWebToken jwt;
+
     @GET
     public List<OrderDto> list() {
         return orderService.listForPartner(currentPartner.resolve());
@@ -34,6 +39,7 @@ public class OrderResource {
 
     @POST
     public OrderDto create(@Valid OrderRequest request) {
-        return orderService.createForPartner(currentPartner.resolve(), request);
+        return orderService.createForPartner(currentPartner.resolve(), request, new OrderService.Actor(
+                OrderConfirmation.ActorRole.PARTNER, jwt.getSubject(), jwt.getClaim("preferred_username")));
     }
 }

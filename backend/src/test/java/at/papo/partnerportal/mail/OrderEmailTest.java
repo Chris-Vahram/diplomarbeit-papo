@@ -5,6 +5,7 @@ import at.papo.partnerportal.mail.OutboxEmail.Status;
 import at.papo.partnerportal.mail.OrderEmail.Type;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.support.KeycloakTestTokens;
+import at.papo.partnerportal.support.OrderConfirmations;
 import at.papo.partnerportal.support.TestCustomers;
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.MockMailbox;
@@ -95,9 +96,9 @@ class OrderEmailTest {
     @Test
     void companyManualOrderQueuesMails() {
         long id = given().auth().oauth2(companyToken).contentType("application/json")
-                .body("{\"partnerId\":" + OrderEmailTestSupport.partnerDemoId() + ",\"kundeId\":"
+                .body(OrderConfirmations.confirm(companyToken, "{\"partnerId\":" + OrderEmailTestSupport.partnerDemoId() + ",\"kundeId\":"
                         + TestCustomers.confirmed("PARTNER-DEMO", "Manuell", "manuell@example.at") + ","
-                        + "\"items\":[{\"productId\":" + OrderEmailTestSupport.productId() + ",\"quantity\":1}]}")
+                        + "\"items\":[{\"productId\":" + OrderEmailTestSupport.productId() + ",\"quantity\":1}]}"))
                 .when().post("/api/company/orders")
                 .then().statusCode(200).body("customerEmailNotice", is("QUEUED")).extract().jsonPath().getLong("id");
         assertEquals(3, rows(id).size());
@@ -107,8 +108,8 @@ class OrderEmailTest {
     void rejectedOrderQueuesNothing() {
         long before = QuarkusTransaction.requiringNew().call(() -> OrderEmail.count());
         given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "X", "x@example.at")
-                        + ",\"items\":[{\"productId\":999999,\"quantity\":1}]}")
+                .body(OrderConfirmations.confirm(partnerToken, "{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "X", "x@example.at")
+                        + ",\"items\":[{\"productId\":999999,\"quantity\":1}]}"))
                 .when().post("/api/partner/orders").then().statusCode(404);
         long after = QuarkusTransaction.requiringNew().call(() -> OrderEmail.count());
         assertEquals(before, after);
@@ -122,7 +123,11 @@ class OrderEmailTest {
         org.junit.jupiter.api.Assertions.assertThrows(RuntimeException.class, () -> QuarkusTransaction.requiringNew().run(() -> {
             orderService.createForPartner(at.papo.partnerportal.partner.Partner.findById(OrderEmailTestSupport.partnerDemoId()),
                     new at.papo.partnerportal.order.OrderRequest(rollbackKunde,
-                            List.of(new at.papo.partnerportal.order.OrderItemRequest(OrderEmailTestSupport.productId(), 1))));
+                            List.of(new at.papo.partnerportal.order.OrderItemRequest(OrderEmailTestSupport.productId(), 1)),
+                            new at.papo.partnerportal.order.OrderConfirmationRequest(true, true, true,
+                                    at.papo.partnerportal.doi.LegalVersions.PLACEHOLDER, at.papo.partnerportal.doi.LegalVersions.PLACEHOLDER)),
+                    new at.papo.partnerportal.order.OrderService.Actor(
+                            at.papo.partnerportal.legal.OrderConfirmation.ActorRole.PARTNER, "test-subject", null));
             assertTrue(OrderEmail.count() > before, "rows are written inside the order transaction");
             QuarkusTransaction.setRollbackOnly();
         }));
@@ -147,7 +152,7 @@ class OrderEmailTest {
             return k.id;
         });
         given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"kundeId\":" + kundeId + ",\"items\":[{\"productId\":" + OrderEmailTestSupport.productId() + ",\"quantity\":1}]}")
+                .body(OrderConfirmations.confirm(partnerToken, "{\"kundeId\":" + kundeId + ",\"items\":[{\"productId\":" + OrderEmailTestSupport.productId() + ",\"quantity\":1}]}"))
                 .when().post("/api/partner/orders")
                 .then().statusCode(200).body("customerEmailNotice", is("INVALID_ADDRESS"));
     }

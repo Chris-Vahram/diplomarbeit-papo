@@ -3,6 +3,7 @@ package at.papo.partnerportal.customer;
 import at.papo.partnerportal.product.Product;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.support.KeycloakTestTokens;
+import at.papo.partnerportal.support.OrderConfirmations;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
@@ -99,7 +100,7 @@ class KundeResourceTest {
         confirm(kundeId);
 
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"kundeId\":" + kundeId + ",\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
+                .body(OrderConfirmations.confirm(token, "{\"kundeId\":" + kundeId + ",\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}"))
                 .when().post("/api/partner/orders")
                 .then().statusCode(200);
 
@@ -206,7 +207,7 @@ class KundeResourceTest {
         Number id = createCustomer(token, "Vor Änderung");
         confirm(id);
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"kundeId\":" + id + ",\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
+                .body(OrderConfirmations.confirm(token, "{\"kundeId\":" + id + ",\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}"))
                 .when().post("/api/partner/orders").then().statusCode(200);
 
         given().auth().oauth2(token).contentType("application/json")

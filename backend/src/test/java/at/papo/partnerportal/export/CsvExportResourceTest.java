@@ -4,6 +4,7 @@ import at.papo.partnerportal.commission.CommissionRecord;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.product.Product;
 import at.papo.partnerportal.support.KeycloakTestTokens;
+import at.papo.partnerportal.support.OrderConfirmations;
 import at.papo.partnerportal.support.TestCustomers;
 import at.papo.partnerportal.support.TestCompanies;
 import io.quarkus.test.junit.QuarkusTest;
@@ -32,8 +33,8 @@ class CsvExportResourceTest {
         long productId = Product.<Product>find("name", "Bohrmaschine Profi 750W").firstResult().id;
 
         given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Müller") + ","
-                        + "\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
+                .body(OrderConfirmations.confirm(partnerToken, "{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Müller") + ","
+                        + "\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}"))
                 .when().post("/api/partner/orders")
                 .then().statusCode(200);
 

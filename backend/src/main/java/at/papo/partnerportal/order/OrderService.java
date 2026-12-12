@@ -7,7 +7,10 @@ import at.papo.partnerportal.customer.DoiStatus;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.customer.KundeOrigin;
 import at.papo.partnerportal.customer.KundeService;
+import at.papo.partnerportal.doi.LegalVersions;
 import at.papo.partnerportal.enablement.EnablementService;
+import at.papo.partnerportal.legal.LegalTextArchive;
+import at.papo.partnerportal.legal.OrderConfirmation;
 import at.papo.partnerportal.mail.OrderEmailService;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.partner.PartnerService;
@@ -17,8 +20,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @ApplicationScoped
 public class OrderService {
@@ -49,6 +54,13 @@ public class OrderService {
     @Inject
     CurrentCompany currentCompany;
 
+    @Inject
+    LegalTextArchive legalTextArchive;
+
+    // Who confirms a portal order (order-confirmation-with-legal-consent D1): role and login.
+    public record Actor(OrderConfirmation.ActorRole role, String loginSubject, String loginName) {
+    }
+
     // join fetch + distinct: one query instead of 1+N+N+N (items/partner/kunde each
     // loaded per order without it). distinct collapses the duplicate parent rows the
     // items join produces (one row per item) back to one Order per id.
@@ -68,8 +80,12 @@ public class OrderService {
                 "select distinct o from Order o join fetch o.items join fetch o.partner join fetch o.kunde "
                         + "where o.partner.company = ?1 order by o.id", currentCompany.resolve()).list();
         Map<Long, CommissionRecord> commissionsByOrderId = commissionService.findForOrders(orders);
+        Map<Long, OrderConfirmation> confirmations = orders.isEmpty() ? Map.of()
+                : OrderConfirmation.<OrderConfirmation>list("orderId in ?1", orders.stream().map(o -> o.id).toList())
+                        .stream().collect(Collectors.toMap(c -> c.orderId, c -> c));
         return orders.stream()
-                .map(order -> OrderDto.from(order, commissionsByOrderId.get(order.id)))
+                .map(order -> OrderDto.from(order, commissionsByOrderId.get(order.id))
+                        .withConfirmation(OrderConfirmationDto.from(confirmations.get(order.id))))
                 .toList();
     }
 
@@ -81,22 +97,26 @@ public class OrderService {
     // company-selected partner, then reuses createForPartner unchanged so validation
     // (enablement, availability, commission snapshot) is identical to the partner's own flow.
     @Transactional
-    public OrderDto createForPartnerId(Long partnerId, CompanyOrderRequest request) {
+    public OrderDto createForPartnerId(Long partnerId, CompanyOrderRequest request, Actor actor) {
         Partner partner = partnerService.findOrThrow(partnerId);
         // FR-23: an inactive partner may not receive new orders, including manual
         // orders created by the company on the partner's behalf.
         if (!partner.active) {
             throw new ApiException(409, "Partner ist inaktiv und kann keine neuen Bestellungen erhalten.");
         }
-        return createForPartner(partner, request.toOrderRequest());
+        return createForPartner(partner, request.toOrderRequest(), actor);
     }
 
     @Transactional
-    public OrderDto createForPartner(Partner partner, OrderRequest request) {
+    public OrderDto createForPartner(Partner partner, OrderRequest request, Actor actor) {
         Kunde kunde = resolveKunde(partner, request);
         requireOrderable(kunde);
+        requireConfirmation(partner, request.confirmation());
         CreatedOrder created = createOrder(partner, kunde, request.items(), OrderOrigin.INTERNAL);
-        return OrderDto.from(created.order(), created.commission()).withNotice(created.customerEmailNotice());
+        OrderConfirmation record = recordConfirmation(created.order(), actor);
+        return OrderDto.from(created.order(), created.commission())
+                .withConfirmation(actor.role() == OrderConfirmation.ActorRole.COMPANY ? OrderConfirmationDto.from(record) : null)
+                .withNotice(created.customerEmailNotice());
     }
 
     // The new order plus what the create response needs besides it.
@@ -112,6 +132,11 @@ public class OrderService {
         order.partner = partner;
         order.kunde = kunde;
         order.origin = origin;
+        // Portal orders were checked against exactly these versions (requireConfirmation) in this
+        // transaction; shop orders accept the current texts at checkout.
+        order.termsVersion = LegalVersions.terms(partner.company);
+        order.withdrawalVersion = LegalVersions.withdrawal(partner.company);
+        legalTextArchive.storeCurrent(partner.company);
 
         for (OrderItemRequest itemRequest : items) {
             Product product = Product.findById(itemRequest.productId());
@@ -162,7 +187,7 @@ public class OrderService {
         }
         Order.getEntityManager().refresh(order);
         String notice = status == OrderStatus.FULFILLED ? orderEmailService.queueShipping(order) : null;
-        return OrderDto.from(order, commissionService.findForOrder(order)).withNotice(notice);
+        return companyDto(order).withNotice(notice);
     }
 
     // Flips the unseen flag when the company opens an order's details overlay
@@ -173,7 +198,13 @@ public class OrderService {
         // Targeted update of the flag only, so it never overwrites a concurrent status change.
         Order.update("seenByCompany = true where id = ?1", orderId);
         Order.getEntityManager().refresh(order);
-        return OrderDto.from(order, commissionService.findForOrder(order));
+        return companyDto(order);
+    }
+
+    // Single-order company response, with the confirmation record if there is one.
+    private OrderDto companyDto(Order order) {
+        return OrderDto.from(order, commissionService.findForOrder(order))
+                .withConfirmation(OrderConfirmationDto.from(OrderConfirmation.find("orderId", order.id).firstResult()));
     }
 
     // Company-side lookup: an order of another company is indistinguishable from a missing one.
@@ -191,6 +222,38 @@ public class OrderService {
             throw new ApiException(400, "Bitte einen bestehenden Endkunden auswählen.");
         }
         return kundeService.findOwnedOrThrow(partner, request.kundeId());
+    }
+
+    // All three ticks and the versions the client displayed (order-confirmation-with-legal-consent
+    // D1/D2), shared by partner and company manual orders. Runs after the DOI check.
+    private static void requireConfirmation(Partner partner, OrderConfirmationRequest confirmation) {
+        if (confirmation == null || !confirmation.allConfirmed()) {
+            throw new ApiException(400, "Bitte alle drei Bestätigungen setzen.");
+        }
+        if (!LegalVersions.terms(partner.company).equals(confirmation.termsVersion())
+                || !LegalVersions.withdrawal(partner.company).equals(confirmation.withdrawalVersion())) {
+            throw new ApiException(409, "Die Rechtstexte wurden geändert, bitte neu bestätigen.");
+        }
+    }
+
+    private static OrderConfirmation recordConfirmation(Order order, Actor actor) {
+        OrderConfirmation record = new OrderConfirmation();
+        record.orderId = order.id;
+        record.partnerId = order.partner.id;
+        record.kundeId = order.kunde.id;
+        record.companyId = order.partner.company == null ? null : order.partner.company.id;
+        record.actorRole = actor.role();
+        record.loginSubject = actor.loginSubject();
+        record.loginName = actor.loginName();
+        record.confirmedAt = Instant.now();
+        record.foreignAddressConfirmed = true;
+        record.withdrawalConfirmed = true;
+        record.termsConfirmed = true;
+        record.noticeTextVersion = LegalVersions.ORDER_NOTICE_TEXT_VERSION;
+        record.termsVersion = order.termsVersion;
+        record.withdrawalVersion = order.withdrawalVersion;
+        record.persist();
+        return record;
     }
 
     // Order block until DOI confirmation (design D9), for partner and company manual orders.

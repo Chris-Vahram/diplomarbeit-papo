@@ -13,9 +13,10 @@ public record CompanyOrderRequest(
         @NotNull(message = "Partner ist erforderlich.") Long partnerId,
         Long kundeId,
         @NotEmpty(message = "Bestellung muss mindestens einen Artikel enthalten.")
-        List<@Valid OrderItemRequest> items
+        List<@Valid OrderItemRequest> items,
+        OrderConfirmationRequest confirmation
 ) {
     public OrderRequest toOrderRequest() {
-        return new OrderRequest(kundeId, items);
+        return new OrderRequest(kundeId, items, confirmation);
     }
 }
