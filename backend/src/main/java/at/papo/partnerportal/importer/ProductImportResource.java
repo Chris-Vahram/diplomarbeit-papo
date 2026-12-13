@@ -7,10 +7,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
+import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 import org.jboss.resteasy.reactive.RestForm;
 import org.jboss.resteasy.reactive.multipart.FileUpload;
 
@@ -32,6 +34,13 @@ public class ProductImportResource {
     @Inject
     ObjectMapper objectMapper;
 
+    @GET
+    @Path("/template")
+    @Produces(ImportTemplate.XLSX)
+    public Response template() {
+        return ImportTemplate.download(definition.fields(), "PAPO-Importvorlage-Artikel.xlsx");
+    }
+
     @POST
     @Path("/preview")
     @Consumes(MediaType.MULTIPART_FORM_DATA)
@@ -50,6 +59,11 @@ public class ProductImportResource {
                 "Importdatei ist zu groß (maximal 2 MiB erlaubt).");
         Map<String, String> mapping = parseMapping(mappingJson);
         boolean grossPrices = grossPrices(priceType);
+        if (grossPrices && mapping.entrySet().stream().anyMatch(entry -> ("price".equals(entry.getKey())
+                || "priceDe".equals(entry.getKey())) && entry.getValue() != null
+                && entry.getValue().toLowerCase(java.util.Locale.ROOT).contains("netto"))) {
+            throw new ApiException(400, "Die Preisspalte ist als Nettopreis bezeichnet. Bitte „Nettopreise“ wählen.");
+        }
         return importService.commit(definition, Files.readAllBytes(file.uploadedFile()), file.fileName(), mapping,
                 row -> grossPrices ? definition.withNetPrices(row) : row);
     }

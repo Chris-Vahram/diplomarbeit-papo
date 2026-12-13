@@ -12,7 +12,9 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import at.papo.partnerportal.export.CsvExportService;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 
 import java.util.List;
 
@@ -21,6 +23,18 @@ import java.util.List;
 @Produces(MediaType.APPLICATION_JSON)
 @Consumes(MediaType.APPLICATION_JSON)
 public class PartnerResource {
+
+    @Inject
+    CsvExportService csvExportService;
+
+    @GET
+    @Path("/export")
+    @Produces("text/csv;charset=UTF-8")
+    public Response exportCsv() {
+        return Response.ok(csvExportService.exportPartners())
+                .header("Content-Disposition", "attachment; filename=\"PAPO-Partner.csv\"")
+                .header("Cache-Control", "no-store").build();
+    }
 
     @Inject
     PartnerService partnerService;
