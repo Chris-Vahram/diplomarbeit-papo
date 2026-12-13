@@ -114,16 +114,18 @@ class CompanyPartnerListPage extends HTMLElement {
                 <option value="REJECTED">Ablehnen</option>
               </select>
             </form-field>
-            <form-field label="Ablehnungsgrund" name="rejectionReason">
+            <form-field label="Ablehnungsgrund" name="rejectionReason" id="proof-rejection-field">
               <textarea name="rejectionReason" maxlength="1000" rows="4"></textarea>
             </form-field>
             <div class="entity-form__actions">
               <button type="submit">Prüfung speichern</button>
             </div>
           </form>
-          <form id="proof-upload-form" class="entity-form entity-form--grid" hidden>
-            <h3 class="form-field--wide">Nachweis für diesen Partner hochladen</h3>
-            <p class="form-field--wide page-intro">Zum Beispiel, wenn der Nachweis per E-Mail eingegangen ist. Ein vorhandener Nachweis wird ersetzt.</p>
+          <details id="proof-upload-details" class="proof-upload" hidden>
+          <summary id="proof-upload-summary">Nachweis ersetzen …</summary>
+          <form id="proof-upload-form" class="entity-form entity-form--grid">
+            <h3 class="form-field--wide" id="proof-upload-heading">Nachweis für diesen Partner hochladen</h3>
+            <p class="form-field--wide page-intro" id="proof-upload-intro"></p>
             ${tradeRegisterIdentifierFieldsHtml("proofRegister")}
             <label class="form-field form-field--wide">
               <span class="form-field__label">Datei (PDF, JPEG oder PNG; maximal 10 MiB) *</span>
@@ -133,6 +135,7 @@ class CompanyPartnerListPage extends HTMLElement {
               <button type="submit" id="proof-upload-submit">Nachweis hochladen</button>
             </div>
           </form>
+          </details>
         </div>
       </modal-dialog>
       <modal-dialog id="shop-modal" title="Webshop">
@@ -234,6 +237,10 @@ class CompanyPartnerListPage extends HTMLElement {
     this.proofDownload.addEventListener("click", () => this.downloadProof());
     this.proofReviewForm.addEventListener("submit", (event) => this.reviewProof(event));
     this.proofUploadForm = this.querySelector("#proof-upload-form");
+    this.proofUploadDetails = this.querySelector("#proof-upload-details");
+    this.proofRejectionField = this.querySelector("#proof-rejection-field");
+    // Ablehnungsgrund only matters when rejecting.
+    this.proofReviewForm.elements.status.addEventListener("change", () => this.syncRejectionField());
     this.proofUploadForm.addEventListener("submit", (event) => this.uploadProof(event));
     // Closing ends the dialog session: late responses can no longer act on a reopened dialog.
     this.proofModal.addEventListener("modal-close", () => { this.proofSession = (this.proofSession ?? 0) + 1; });
@@ -355,14 +362,22 @@ class CompanyPartnerListPage extends HTMLElement {
     this.proofMetadata.innerHTML = "";
     this.proofDownload.hidden = true;
     this.proofReviewForm.hidden = true;
-    this.proofUploadForm.hidden = true;
+    this.proofUploadDetails.hidden = true;
     try {
       const proof = await apiFetch(`/company/partners/${this.proofPartnerId}/trade-proof`);
       if (session !== this.proofSession) return;
       this.proofVersion = proof.present ? proof.version : "NONE";
       fillTradeRegisterIdentifier(this.proofUploadForm, proof.registerIdentifier, "proofRegister");
       this.querySelector("#proof-upload-submit").textContent = proof.present ? "Nachweis ersetzen" : "Nachweis hochladen";
-      this.proofUploadForm.hidden = false;
+      // With a proof present, replacing is the rare, destructive action: folded away behind a summary
+      // and warned about (no history). Without one, uploading is the only action, so it is shown directly.
+      this.querySelector("#proof-upload-summary").hidden = !proof.present;
+      this.querySelector("#proof-upload-heading").hidden = proof.present;
+      this.querySelector("#proof-upload-intro").textContent = proof.present
+        ? "Ersetzt den aktuellen Nachweis endgültig. Der bisherige Nachweis ist danach nicht mehr verfügbar."
+        : "Zum Beispiel, wenn der Nachweis per E-Mail eingegangen ist.";
+      this.proofUploadDetails.open = !proof.present;
+      this.proofUploadDetails.hidden = false;
       if (!proof.present) {
         this.proofStatus.textContent = "Für diesen Partner ist noch kein Nachweis hinterlegt.";
         return;
@@ -388,6 +403,7 @@ class CompanyPartnerListPage extends HTMLElement {
       this.proofFilename = proof.filename;
       this.proofReviewForm.elements.status.value = proof.status === "REJECTED" ? "REJECTED" : "ACCEPTED";
       this.proofReviewForm.elements.rejectionReason.value = proof.rejectionReason ?? "";
+      this.syncRejectionField();
     } catch (error) {
       if (session !== this.proofSession) return;
       this.proofStatus.textContent = "Nachweis konnte nicht geladen werden.";
@@ -395,6 +411,10 @@ class CompanyPartnerListPage extends HTMLElement {
       this.proofError.hidden = false;
       this.proofRetry.hidden = false;
     }
+  }
+
+  syncRejectionField() {
+    this.proofRejectionField.hidden = this.proofReviewForm.elements.status.value !== "REJECTED";
   }
 
   async downloadProof() {
@@ -454,7 +474,7 @@ class CompanyPartnerListPage extends HTMLElement {
         body: JSON.stringify({
           version: formData.get("version"),
           status: formData.get("status"),
-          rejectionReason: formData.get("rejectionReason") || null,
+          rejectionReason: formData.get("status") === "REJECTED" ? formData.get("rejectionReason") || null : null,
         }),
       });
       showToast("Prüfung gespeichert.", "success");
