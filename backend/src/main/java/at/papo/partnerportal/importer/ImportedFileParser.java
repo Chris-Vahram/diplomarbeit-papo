@@ -2,8 +2,8 @@ package at.papo.partnerportal.importer;
 
 import at.papo.partnerportal.common.ApiException;
 import org.jboss.logging.Logger;
-import com.opencsv.RFC4180Parser;
-import com.opencsv.RFC4180ParserBuilder;
+import com.opencsv.CSVParser;
+import com.opencsv.CSVParserBuilder;
 import com.opencsv.CSVReader;
 import com.opencsv.CSVReaderBuilder;
 import org.apache.poi.ss.usermodel.Cell;
@@ -52,9 +52,7 @@ public final class ImportedFileParser {
         String firstLine = text.lines().findFirst().orElse("");
         // German-locale spreadsheet exports commonly use ';' - sniff by frequency.
         char separator = countChar(firstLine, ';') > countChar(firstLine, ',') ? ';' : ',';
-        // RFC 4180 (quotes doubled, no backslash escape): what Excel and the PAPO export write;
-        // the default parser would silently drop backslashes.
-        RFC4180Parser parser = new RFC4180ParserBuilder().withSeparator(separator).build();
+        CSVParser parser = new CSVParserBuilder().withSeparator(separator).build();
 
         try (CSVReader reader = new CSVReaderBuilder(new StringReader(text)).withCSVParser(parser).build()) {
             List<String[]> allRows = reader.readAll();
@@ -134,15 +132,9 @@ public final class ImportedFileParser {
     private static Map<String, String> toRowMap(List<String> headers, String[] values) {
         Map<String, String> map = new LinkedHashMap<>();
         for (int i = 0; i < headers.size(); i++) {
-            map.put(headers.get(i), i < values.length && values[i] != null ? unprotectFormula(values[i]) : "");
+            map.put(headers.get(i), i < values.length && values[i] != null ? values[i] : "");
         }
         return map;
-    }
-
-    // Reverses the export's formula protection ("'" before = + - @), so "+43 …" re-imports unchanged.
-    static String unprotectFormula(String value) {
-        return value.length() > 1 && value.charAt(0) == '\'' && "=+-@".indexOf(value.charAt(1)) >= 0
-                ? value.substring(1) : value;
     }
 
     private static boolean isEmptyRow(Map<String, String> row) {

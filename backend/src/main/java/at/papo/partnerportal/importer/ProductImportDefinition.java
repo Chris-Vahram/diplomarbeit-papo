@@ -46,6 +46,9 @@ public class ProductImportDefinition implements ImportDefinition {
     CurrentCompany currentCompany;
 
     @Inject
+    at.papo.partnerportal.product.ProductService productService;
+
+    @Inject
     EntityManager entityManager;
 
     // Internal image reference as stored on products ("/product-images/{id}"); only images of
@@ -218,7 +221,9 @@ public class ProductImportDefinition implements ImportDefinition {
         product.articleCategory = categoryName == null ? null
                 : Category.find("company = ?1 and normalizedName = ?2", product.company,
                         CategoryNames.normalized(categoryName)).firstResult();
-        product.imageUrl = blankToNull(mappedValues.get("imageUrl"));
+        // Same binding as the article form: an internal reference also links the image entity,
+        // which the public shop needs (add-import-template-and-export, Codex code review).
+        productService.applyImage(product, blankToNull(mappedValues.get("imageUrl")));
         product.persist();
     }
 

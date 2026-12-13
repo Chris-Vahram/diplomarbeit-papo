@@ -38,7 +38,7 @@ public class PartnerImportResource {
     @Path("/template")
     @Produces(ImportTemplate.XLSX)
     public Response template() {
-        return ImportTemplate.download(definition.fields(), "PAPO-Importvorlage-Partner.xlsx");
+        return ImportTemplate.download(ImportTemplate.build(definition.fields()), "PAPO-Importvorlage-Partner.xlsx");
     }
 
     @POST

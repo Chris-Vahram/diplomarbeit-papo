@@ -38,7 +38,7 @@ public class ProductImportResource {
     @Path("/template")
     @Produces(ImportTemplate.XLSX)
     public Response template() {
-        return ImportTemplate.download(definition.fields(), "PAPO-Importvorlage-Artikel.xlsx");
+        return ImportTemplate.download(ImportTemplate.build(definition.fields()), "PAPO-Importvorlage-Artikel.xlsx");
     }
 
     @POST

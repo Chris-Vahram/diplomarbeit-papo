@@ -29,7 +29,7 @@ class CompanyProductListPage extends HTMLElement {
         <h1>Artikelverwaltung</h1>
         <div class="list-header__actions">
           <a class="button-secondary" href="#/company/categories">Kategorien verwalten</a>
-          <button type="button" class="button-secondary" id="export-products-btn">Export (CSV)</button>
+          <button type="button" class="button-secondary" id="export-products-btn">Export (Excel)</button>
           <button type="button" class="button-primary" id="new-product-btn">Neuer Artikel</button>
         </div>
       </div>
@@ -103,7 +103,7 @@ class CompanyProductListPage extends HTMLElement {
 
     this.querySelector("#new-product-btn").addEventListener("click", () => this.openCreate());
     this.querySelector("#export-products-btn").addEventListener("click", () =>
-      apiDownload("/company/products/export", "PAPO-Artikel.csv").catch((error) => showToast(error.message, "error")));
+      apiDownload("/company/products/export", "PAPO-Artikel.xlsx").catch((error) => showToast(error.message, "error")));
     this.table.addEventListener("click", (event) => {
       const button = event.target.closest("[data-edit-id]");
       if (button) this.openEdit(button.dataset.editId);

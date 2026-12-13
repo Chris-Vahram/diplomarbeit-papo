@@ -2,6 +2,7 @@ package at.papo.partnerportal.importer;
 
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.product.Product;
+import at.papo.partnerportal.product.ProductImage;
 import at.papo.partnerportal.support.KeycloakTestTokens;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
@@ -26,7 +27,6 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
 class ImportTemplateAndExportTest {
@@ -94,62 +94,85 @@ class ImportTemplateAndExportTest {
     }
 
     @Test
-    void partnerExportReimportsTextExactly() {
+    void partnerExportReimportsTextExactly() throws Exception {
         String number = "RT-" + (System.nanoTime() % 1_000_000);
         String lastName = "Müller\\Schütz \"Nord\"; Süd";
-        String csv = "Partnernummer;Vorname;Nachname;Straße und Hausnummer;PLZ;Ort;Land;Steuerland;Steuerart;"
-                + "Steueridentifikationswert;Telefon;Provision (%)\n"
-                + number + ";Anna;\"Müller\\Schütz \"\"Nord\"\"; Süd\";Gasse 1;4020;Linz;Österreich;AT;UID;ATU45678903;"
-                + "'+43 1 234;7,5\n";
-        importCsv("partners", csv.getBytes(StandardCharsets.UTF_8), partnerImport, null);
-        Partner created = partner(number);
-        assertEquals(lastName, created.lastName);
-        assertEquals("+43 1 234", created.phone);
+        byte[] seed = workbook(List.of("Partnernummer", "Vorname", "Nachname", "Straße und Hausnummer", "PLZ", "Ort",
+                "Land", "Steuerland", "Steuerart", "Steueridentifikationswert", "Telefon", "Provision (%)"),
+                List.of(number, "Anna", lastName, "Gasse 1", "0420", "Linz", "Österreich", "AT", "UID", "ATU45678903",
+                        "+43 1 234", "7,5"));
+        importFile("partners", seed, partnerImport, null);
+        assertEquals(lastName, partner(number).lastName);
 
-        String export = new String(given().auth().oauth2(company()).when().get("/api/company/partners/export")
-                .then().statusCode(200).extract().asByteArray(), StandardCharsets.UTF_8);
-        assertTrue(export.startsWith("\uFEFF\"Partnernummer\";\"Anrede\";"), export.lines().findFirst().orElse(""));
+        byte[] export = given().auth().oauth2(company()).when().get("/api/company/partners/export")
+                .then().statusCode(200).extract().asByteArray();
         String copy = number + "-K";
-        String reimport = export.lines().limit(1).collect(Collectors.joining()) + "\n"
-                + export.lines().filter(line -> line.startsWith("\"" + number + "\";"))
-                        .findFirst().orElseThrow().replace(number, copy) + "\n";
-        assertTrue(reimport.contains("'+43 1 234"));
-        importCsv("partners", reimport.getBytes(StandardCharsets.UTF_8), partnerImport, null);
+        byte[] reimport = onlyRow(export, number, copy);
+        importFile("partners", reimport, partnerImport, null);
         Partner again = partner(copy);
         assertEquals(lastName, again.lastName);
         assertEquals("+43 1 234", again.phone);
+        assertEquals("0420", again.address.postalCode);
         assertEquals(new BigDecimal("7.5"), again.commissionPercent.stripTrailingZeros());
 
-        String foreign = new String(given().auth().oauth2(tokens.tokenFor("company-zwei", "company-zwei"))
-                .when().get("/api/company/partners/export").then().statusCode(200).extract().asByteArray(),
-                StandardCharsets.UTF_8);
-        assertFalse(foreign.contains(number));
+        byte[] foreign = given().auth().oauth2(tokens.tokenFor("company-zwei", "company-zwei"))
+                .when().get("/api/company/partners/export").then().statusCode(200).extract().asByteArray();
+        assertFalse(dataValues(foreign).contains(number));
     }
 
     @Test
-    void articleExportKeepsFourDecimalNetPricesAndRejectsGross() {
-        String number = "RTA-" + (System.nanoTime() % 1_000_000);
-        String csv = "Artikelnummer;Name;Preis AT;Steuersatz AT (%);Preis DE;Steuersatz DE (%);Produktgruppe\n"
-                + number + ";Netto-Artikel;10,1234;20;11,5678;19;B\n";
-        importCsv("products", csv.getBytes(StandardCharsets.UTF_8), productImport, "NET");
+    void articleExportKeepsFourDecimalNetPricesLeadingZerosAndRejectsGross() throws Exception {
+        String number = "00" + (System.nanoTime() % 1_000_000);
+        byte[] seed = workbook(List.of("Artikelnummer", "Name", "Preis AT", "Steuersatz AT (%)", "Preis DE",
+                "Steuersatz DE (%)", "Produktgruppe"), List.of(number, "=SUMME(1;2)", "10,1234", "20", "11,5678", "19", "B"));
+        importFile("products", seed, productImport, "NET");
 
-        String export = new String(given().auth().oauth2(company()).when().get("/api/company/products/export")
-                .then().statusCode(200).extract().asByteArray(), StandardCharsets.UTF_8);
-        String header = export.lines().findFirst().orElseThrow();
-        assertTrue(header.contains("\"Nettopreis AT\""), header);
-        String line = export.lines().filter(l -> l.contains(number)).findFirst().orElseThrow();
-        assertTrue(line.contains("10,1234") && line.contains("11,5678"), line);
+        byte[] export = given().auth().oauth2(company()).when().get("/api/company/products/export")
+                .then().statusCode(200).extract().asByteArray();
+        try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(export))) {
+            Row header = workbook.getSheetAt(0).getRow(0);
+            assertEquals("Nettopreis AT", header.getCell(2).getStringCellValue());
+            Row row = findRow(workbook.getSheetAt(0), number);
+            assertEquals("10,1234", row.getCell(2).getStringCellValue());
+            // Formula-like text stays a plain string cell.
+            assertEquals(org.apache.poi.ss.usermodel.CellType.STRING, row.getCell(1).getCellType());
+        }
 
-        String copy = number + "-K";
-        byte[] reimport = (header + "\n" + line.replace(number, copy) + "\n").getBytes(StandardCharsets.UTF_8);
-        Map<String, String> mapping = previewMapping("products", "export.csv", reimport, productImport);
-        commit("products", "export.csv", reimport, mapping, "GROSS").then().statusCode(400);
+        String copy = number + "1";
+        byte[] reimport = onlyRow(export, number, copy);
+        Map<String, String> mapping = previewMapping("products", "export.xlsx", reimport, productImport);
+        commit("products", "export.xlsx", reimport, mapping, "GROSS").then().statusCode(400);
         assertEquals(0, QuarkusTransaction.requiringNew().call(() -> Product.count("articleNumber", copy)));
-        commit("products", "export.csv", reimport, mapping, "NET").then().statusCode(200).body("acceptedCount", is(1));
+        commit("products", "export.xlsx", reimport, mapping, "NET").then().statusCode(200).body("acceptedCount", is(1));
         Product stored = QuarkusTransaction.requiringNew()
                 .call(() -> Product.<Product>find("articleNumber", copy).firstResult());
         assertEquals(new BigDecimal("10.1234"), stored.netPriceAt);
         assertEquals(new BigDecimal("11.5678"), stored.netPriceDe);
+        assertEquals("=SUMME(1;2)", stored.name);
+    }
+
+    @Test
+    void importedInternalImageReferenceLinksTheImage() throws Exception {
+        long imageId = QuarkusTransaction.requiringNew().call(() -> {
+            ProductImage image = new ProductImage();
+            image.company = at.papo.partnerportal.support.TestCompanies.one();
+            image.data = new byte[] { (byte) 0x89, 'P', 'N', 'G' };
+            image.contentType = "image/png";
+            image.filename = "bild.png";
+            image.sizeBytes = 4;
+            image.uploadedAt = java.time.Instant.now();
+            image.persist();
+            return image.id;
+        });
+        String number = "IMG-" + (System.nanoTime() % 1_000_000);
+        byte[] file = workbook(List.of("Artikelnummer", "Name", "Preis AT", "Produktgruppe", "Bild-URL"),
+                List.of(number, "Bildartikel", "5", "A", "/product-images/" + imageId));
+        importFile("products", file, productImport, "NET");
+        Long linked = QuarkusTransaction.requiringNew().call(() -> {
+            Product product = Product.<Product>find("articleNumber", number).firstResult();
+            return product.image == null ? null : product.image.id;
+        });
+        assertEquals(imageId, linked);
     }
 
     @Test
@@ -173,10 +196,59 @@ class ImportTemplateAndExportTest {
         return QuarkusTransaction.requiringNew().call(() -> Partner.<Partner>find("partnerNumber", number).firstResult());
     }
 
-    private void importCsv(String type, byte[] csv, ImportDefinition definition, String priceType) {
-        Map<String, String> mapping = previewMapping(type, "daten.csv", csv, definition);
-        commit(type, "daten.csv", csv, mapping, priceType).then().statusCode(200)
+    private void importFile(String type, byte[] xlsx, ImportDefinition definition, String priceType) {
+        Map<String, String> mapping = previewMapping(type, "daten.xlsx", xlsx, definition);
+        commit(type, "daten.xlsx", xlsx, mapping, priceType).then().statusCode(200)
                 .body("rejectedCount", is(0)).body("acceptedCount", is(1));
+    }
+
+    private static byte[] workbook(List<String> headers, List<String> values) throws Exception {
+        try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = workbook.createSheet("Daten");
+            Row header = sheet.createRow(0);
+            Row row = sheet.createRow(1);
+            for (int i = 0; i < headers.size(); i++) {
+                header.createCell(i).setCellValue(headers.get(i));
+                row.createCell(i).setCellValue(values.get(i));
+            }
+            workbook.write(out);
+            return out.toByteArray();
+        }
+    }
+
+    private static Row findRow(Sheet sheet, String firstCell) {
+        for (Row row : sheet) {
+            if (row.getCell(0) != null && firstCell.equals(row.getCell(0).getStringCellValue())) {
+                return row;
+            }
+        }
+        throw new AssertionError("Zeile " + firstCell + " fehlt");
+    }
+
+    // Keeps the header and the row of one record (renumbered), like a user editing the export.
+    private static byte[] onlyRow(byte[] export, String number, String newNumber) throws Exception {
+        try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(export));
+                ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = workbook.getSheetAt(0);
+            Row keep = findRow(sheet, number);
+            for (int i = sheet.getLastRowNum(); i >= 1; i--) {
+                Row row = sheet.getRow(i);
+                if (row != null && row != keep) {
+                    sheet.removeRow(row);
+                }
+            }
+            keep.getCell(0).setCellValue(newNumber);
+            workbook.write(out);
+            return out.toByteArray();
+        }
+    }
+
+    private static String dataValues(byte[] xlsx) throws Exception {
+        try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(xlsx))) {
+            StringBuilder all = new StringBuilder();
+            workbook.getSheetAt(0).forEach(row -> row.forEach(cell -> all.append(cell.toString()).append('|')));
+            return all.toString();
+        }
     }
 
     // Uses the server's suggested mapping, as the import screen does.

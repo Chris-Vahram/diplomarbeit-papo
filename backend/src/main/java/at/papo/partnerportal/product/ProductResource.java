@@ -10,7 +10,7 @@ import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
-import at.papo.partnerportal.export.CsvExportService;
+import at.papo.partnerportal.importer.MasterDataExport;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
@@ -25,15 +25,13 @@ import java.util.List;
 public class ProductResource {
 
     @Inject
-    CsvExportService csvExportService;
+    MasterDataExport masterDataExport;
 
     @GET
     @Path("/export")
-    @Produces("text/csv;charset=UTF-8")
-    public Response exportCsv() {
-        return Response.ok(csvExportService.exportProducts())
-                .header("Content-Disposition", "attachment; filename=\"PAPO-Artikel.csv\"")
-                .header("Cache-Control", "no-store").build();
+    @Produces("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    public Response export() {
+        return masterDataExport.products();
     }
 
     @Inject

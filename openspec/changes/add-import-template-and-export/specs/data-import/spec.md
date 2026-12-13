@@ -23,12 +23,12 @@ The company SHALL download, for partners and for articles, an XLSX import templa
 - **WHEN** the company enters article number `000123` in the article template and imports it
 - **THEN** the article is stored with number `000123`
 
-### Requirement: CSV import keeps text exactly
-The CSV import SHALL follow RFC 4180 (quotes doubled, no escape character) and SHALL remove exactly one leading apostrophe when it is followed by `=`, `+`, `-` or `@`, so values written by the PAPO export re-import unchanged.
+### Requirement: Imported internal image references are linked
+An article import row with an internal image reference of the own company SHALL link the image the same way as the article form.
 
-#### Scenario: Special characters round trip
-- **WHEN** an exported partner with name `Müller\Schütz "Nord"; Süd` and phone `+43 1 234` is imported again after changing the partner number
-- **THEN** the new partner has exactly the same name and phone
+#### Scenario: Internal image reference
+- **WHEN** an article row references `/product-images/{id}` of an image of the own company
+- **THEN** the created article is linked to that image
 
 ### Requirement: Net price columns are not imported as gross
 An article import with price type gross SHALL be rejected when a mapped price column header contains „netto“.

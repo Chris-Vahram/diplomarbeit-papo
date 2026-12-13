@@ -27,7 +27,7 @@ class CompanyPartnerListPage extends HTMLElement {
       <div class="list-header">
         <h1>Partnerverwaltung</h1>
         <div class="list-header__actions">
-          <button type="button" class="button-secondary" id="export-partners-btn">Export (CSV)</button>
+          <button type="button" class="button-secondary" id="export-partners-btn">Export (Excel)</button>
           <button type="button" class="button-primary" id="new-partner-btn">Neuer Partner</button>
         </div>
       </div>
@@ -268,7 +268,7 @@ class CompanyPartnerListPage extends HTMLElement {
 
     this.querySelector("#new-partner-btn").addEventListener("click", () => this.openCreate());
     this.querySelector("#export-partners-btn").addEventListener("click", () =>
-      apiDownload("/company/partners/export", "PAPO-Partner.csv").catch((error) => showToast(error.message, "error")));
+      apiDownload("/company/partners/export", "PAPO-Partner.xlsx").catch((error) => showToast(error.message, "error")));
     this.table.addEventListener("click", (event) => {
       const editButton = event.target.closest("[data-edit-id]");
       if (editButton) this.openEdit(editButton.dataset.editId);

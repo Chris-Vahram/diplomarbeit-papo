@@ -11,9 +11,11 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.List;
+import java.util.Map;
 
-// Downloadable import template (add-import-template-and-export D2): sheet 1 "Daten" holds only
-// the header row (the importer reads sheet 1), sheet 2 "Spalten" describes every column.
+// Import workbook (add-import-template-and-export D2/D3): sheet 1 "Daten" holds the header row and,
+// for an export, one row per record (the importer reads sheet 1); sheet 2 "Spalten" describes every
+// column. All data cells are text cells: leading zeros survive Excel and nothing is a formula.
 final class ImportTemplate {
 
     static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -21,14 +23,18 @@ final class ImportTemplate {
     private ImportTemplate() {
     }
 
-    static Response download(List<ImportField> fields, String filename) {
-        return Response.ok(build(fields)).type(XLSX)
+    static Response download(byte[] xlsx, String filename) {
+        return Response.ok(xlsx).type(XLSX)
                 .header("Content-Disposition", "attachment; filename=\"" + filename + "\"")
                 .header("Cache-Control", "no-store")
                 .build();
     }
 
     static byte[] build(List<ImportField> fields) {
+        return build(fields, Map.of(), List.of());
+    }
+
+    static byte[] build(List<ImportField> fields, Map<String, String> headerOverrides, List<Map<String, String>> rows) {
         try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             Font bold = workbook.createFont();
             bold.setBold(true);
@@ -42,10 +48,22 @@ final class ImportTemplate {
             Row headerRow = data.createRow(0);
             for (int i = 0; i < fields.size(); i++) {
                 var cell = headerRow.createCell(i);
-                cell.setCellValue(fields.get(i).label());
+                cell.setCellValue(headerOverrides.getOrDefault(fields.get(i).key(), fields.get(i).label()));
                 cell.setCellStyle(header);
                 data.setDefaultColumnStyle(i, text);
                 data.setColumnWidth(i, Math.max(14, fields.get(i).label().length() + 4) * 256);
+            }
+
+            for (int r = 0; r < rows.size(); r++) {
+                Row row = data.createRow(r + 1);
+                for (int i = 0; i < fields.size(); i++) {
+                    String value = rows.get(r).get(fields.get(i).key());
+                    if (value != null && !value.isEmpty()) {
+                        var cell = row.createCell(i);
+                        cell.setCellStyle(text);
+                        cell.setCellValue(value);
+                    }
+                }
             }
 
             Sheet columns = workbook.createSheet("Spalten");
@@ -59,7 +77,7 @@ final class ImportTemplate {
             for (int r = 0; r < fields.size(); r++) {
                 ImportField field = fields.get(r);
                 Row row = columns.createRow(r + 1);
-                row.createCell(0).setCellValue(field.label());
+                row.createCell(0).setCellValue(headerOverrides.getOrDefault(field.key(), field.label()));
                 row.createCell(1).setCellValue(field.required() ? "ja" : "nein");
                 row.createCell(2).setCellValue(field.description());
                 var example = row.createCell(3);
