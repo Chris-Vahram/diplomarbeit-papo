@@ -18,3 +18,21 @@ The company SHALL download, for partners and for articles, an XLSX import templa
 #### Scenario: Partner role
 - **WHEN** a partner requests a template
 - **THEN** access is denied
+
+#### Scenario: Leading zeros kept
+- **WHEN** the company enters article number `000123` in the article template and imports it
+- **THEN** the article is stored with number `000123`
+
+### Requirement: CSV import keeps text exactly
+The CSV import SHALL follow RFC 4180 (quotes doubled, no escape character) and SHALL remove exactly one leading apostrophe when it is followed by `=`, `+`, `-` or `@`, so values written by the PAPO export re-import unchanged.
+
+#### Scenario: Special characters round trip
+- **WHEN** an exported partner with name `Müller\Schütz "Nord"; Süd` and phone `+43 1 234` is imported again after changing the partner number
+- **THEN** the new partner has exactly the same name and phone
+
+### Requirement: Net price columns are not imported as gross
+An article import with price type gross SHALL be rejected when a mapped price column header contains „netto“.
+
+#### Scenario: Export imported as gross
+- **WHEN** the company imports an article export with „Bruttopreise“ selected
+- **THEN** the commit is rejected and no article is created
