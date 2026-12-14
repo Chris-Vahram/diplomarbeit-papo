@@ -21,3 +21,10 @@ The order notice to the partner SHALL state when the confirmation was recorded: 
 #### Scenario: Partner order notice
 - **WHEN** the partner notice for a confirmed partner order is rendered
 - **THEN** it contains the confirmation sentence with date and time in Austrian format
+
+### Requirement: Order mails as HTML with text alternative
+Every order mail (order confirmation, shipping confirmation, partner notice, company notice) SHALL be sent as an HTML e-mail in the same layout as the DOI e-mails, with a plain-text alternative carrying the same content. The HTML SHALL show the articles as a table (prices only in partner and company notices) and the legal-text links as named links; all user-supplied text SHALL be escaped.
+
+#### Scenario: Customer confirmation as HTML
+- **WHEN** the order confirmation for an end customer is sent
+- **THEN** it has an HTML part and a text part, both list the ordered articles, and neither shows prices

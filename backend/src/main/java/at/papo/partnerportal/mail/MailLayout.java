@@ -2,6 +2,8 @@ package at.papo.partnerportal.mail;
 
 import io.quarkus.mailer.Mail;
 
+import java.util.List;
+
 // Builds one mail as HTML plus a plain-text alternative from the same blocks, so both always say
 // the same. The HTML uses tables and inline styles (mail clients ignore <style> and modern CSS);
 // every text passes through escape(), names and company texts come from user input.
@@ -77,6 +79,89 @@ final class MailLayout {
                     .append(escape(linkLabel)).append("</a></p>");
         }
         html.append("</div>");
+        return this;
+    }
+
+    // One order line; prices are pre-formatted, null in customer mails (no prices for end customers).
+    record Item(int quantity, String name, String unitPrice, String total) {
+    }
+
+    // Article table (text version: "- 2 × Name à € x = € y").
+    MailLayout items(List<Item> items) {
+        html.append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" ")
+                .append("style=\"margin:0 0 20px;border-collapse:collapse;\">");
+        for (Item item : items) {
+            text.append("- ").append(item.quantity()).append(" × ").append(item.name());
+            if (item.total() != null) {
+                text.append(" à ").append(item.unitPrice()).append(" = ").append(item.total());
+            }
+            text.append("\n");
+            html.append("<tr><td style=\"padding:10px 12px 10px 0;border-bottom:1px solid #e3ebe6;width:40px;")
+                    .append("font-size:14px;color:").append(MUTED).append(";white-space:nowrap;vertical-align:top;\">")
+                    .append(item.quantity()).append(" ×</td>")
+                    .append("<td style=\"padding:10px 0;border-bottom:1px solid #e3ebe6;font-size:15px;line-height:1.45;color:")
+                    .append(TEXT_COLOR).append(";vertical-align:top;\">").append(escape(item.name()));
+            if (item.total() != null) {
+                html.append("<br><span style=\"font-size:12px;color:").append(MUTED).append(";\">je ")
+                        .append(escape(item.unitPrice())).append("</span>");
+            }
+            html.append("</td>");
+            if (item.total() != null) {
+                html.append("<td align=\"right\" style=\"padding:10px 0 10px 12px;border-bottom:1px solid #e3ebe6;")
+                        .append("font-size:15px;color:").append(TEXT_COLOR).append(";white-space:nowrap;vertical-align:top;\">")
+                        .append(escape(item.total())).append("</td>");
+            }
+            html.append("</tr>");
+        }
+        html.append("</table>");
+        text.append("\n");
+        return this;
+    }
+
+    // Label/value rows such as order number and totals (text version: "Label: value").
+    MailLayout facts(List<String[]> rows) {
+        html.append("<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 0 20px;\">");
+        for (String[] row : rows) {
+            text.append(row[0]).append(": ").append(row[1]).append("\n");
+            html.append("<tr><td width=\"130\" style=\"width:130px;padding:4px 12px 4px 0;font-size:14px;color:")
+                    .append(MUTED).append(";white-space:nowrap;vertical-align:top;\">").append(escape(row[0])).append("</td>")
+                    .append("<td style=\"padding:4px 0;font-size:14px;line-height:1.45;color:").append(TEXT_COLOR)
+                    .append(";\">").append(escape(row[1])).append("</td></tr>");
+        }
+        html.append("</table>");
+        text.append("\n");
+        return this;
+    }
+
+    // A heading with several lines, e.g. a delivery address.
+    MailLayout lines(String heading, List<String> lines) {
+        text.append(heading).append(":\n").append(String.join("\n", lines)).append("\n\n");
+        html.append("<p style=\"margin:0 0 4px;font-size:13px;font-weight:600;color:").append(MUTED).append(";\">")
+                .append(escape(heading)).append("</p><p style=\"margin:0 0 20px;font-size:15px;line-height:1.55;color:")
+                .append(TEXT_COLOR).append(";\">")
+                .append(String.join("<br>", lines.stream().map(MailLayout::escape).toList())).append("</p>");
+        return this;
+    }
+
+    // Boxed list of links ({label, url}) with an optional remark below (text version: "Label: url").
+    MailLayout links(String heading, List<String[]> links, String remark) {
+        text.append(heading).append(":\n");
+        html.append("<div style=\"margin:0 0 20px;padding:14px 16px;border-radius:8px;background:#f0f5f5;\">")
+                .append("<p style=\"margin:0 0 6px;font-size:13px;font-weight:600;color:").append(TEXT_COLOR).append(";\">")
+                .append(escape(heading)).append("</p>");
+        for (String[] link : links) {
+            text.append(link[0]).append(": ").append(link[1]).append("\n");
+            html.append("<p style=\"margin:0 0 4px;font-size:14px;\"><a href=\"").append(escape(link[1]))
+                    .append("\" target=\"_blank\" style=\"color:").append(ACCENT).append(";font-weight:600;\">")
+                    .append(escape(link[0])).append("</a></p>");
+        }
+        if (remark != null) {
+            text.append(remark).append("\n");
+            html.append("<p style=\"margin:8px 0 0;font-size:13px;line-height:1.5;color:#6b4e00;\">")
+                    .append(escape(remark)).append("</p>");
+        }
+        html.append("</div>");
+        text.append("\n");
         return this;
     }
 
