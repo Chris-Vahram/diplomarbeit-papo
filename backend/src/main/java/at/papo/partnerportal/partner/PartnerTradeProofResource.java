@@ -42,14 +42,9 @@ public class PartnerTradeProofResource {
     public PartnerTradeProofDto upload(@RestForm("registerCountry") String country,
             @RestForm("registerType") String type, @RestForm("registerValue") String value,
             @RestForm("file") FileUpload file) throws IOException {
-        if (file == null) {
-            throw new ApiException(400, "Nachweisdatei ist erforderlich.");
-        }
-        UploadLimits.rejectIfLarger(file.uploadedFile(), PartnerTradeProofValidator.MAX_SIZE_BYTES,
-                "Nachweisdatei ist zu groß (maximal 10 MiB erlaubt).");
-        return proofService.replace(currentPartner.resolve(),
-                new TradeRegisterIdentifierRequest(country, parseType(type), value),
-                Files.readAllBytes(file.uploadedFile()), file.fileName(), file.contentType());
+        byte[] data = readFile(file);
+        return proofService.replace(currentPartner.resolve(), registerRequest(country, type, value),
+                data, file.fileName(), file.contentType());
     }
 
     @GET
@@ -68,7 +63,20 @@ public class PartnerTradeProofResource {
                 .build();
     }
 
-    private TradeRegisterIdentifierType parseType(String value) {
+    static byte[] readFile(FileUpload file) throws IOException {
+        if (file == null) {
+            throw new ApiException(400, "Nachweisdatei ist erforderlich.");
+        }
+        UploadLimits.rejectIfLarger(file.uploadedFile(), PartnerTradeProofValidator.MAX_SIZE_BYTES,
+                "Nachweisdatei ist zu groß (maximal 10 MiB erlaubt).");
+        return Files.readAllBytes(file.uploadedFile());
+    }
+
+    static TradeRegisterIdentifierRequest registerRequest(String country, String type, String value) {
+        return new TradeRegisterIdentifierRequest(country, parseType(type), value);
+    }
+
+    private static TradeRegisterIdentifierType parseType(String value) {
         if (value == null) {
             return null;
         }

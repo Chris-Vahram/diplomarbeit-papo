@@ -62,4 +62,13 @@ public class PartnerTradeProof extends PanacheEntity {
 
     @Column(length = 1000)
     public String rejectionReason;
+
+    /** Version uploaded by the company; attribution holds only while it equals {@link #version}. */
+    @Column(length = 36)
+    public String companyUploadVersion;
+
+    public PartnerTradeProofSource uploadedBy() {
+        return version != null && version.equals(companyUploadVersion)
+                ? PartnerTradeProofSource.COMPANY : PartnerTradeProofSource.PARTNER;
+    }
 }

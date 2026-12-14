@@ -136,11 +136,12 @@ class PartnerProfilePage extends HTMLElement {
 
   proofStatusText(proof) {
     if (!proof.present) return "Noch kein Nachweis hinterlegt.";
-    return {
+    const source = proof.uploadedBy === "COMPANY" ? " (von der Firma hochgeladen)" : "";
+    return ({
       PENDING: "Prüfung ausstehend.",
       ACCEPTED: "Nachweis akzeptiert.",
       REJECTED: "Nachweis abgelehnt.",
-    }[proof.status] ?? "Unbekannter Prüfstatus.";
+    }[proof.status] ?? "Unbekannter Prüfstatus.") + source;
   }
 }
 

@@ -183,3 +183,29 @@ Steueridentifikation kann nicht angelegt werden (Formular, Backend-Prüfung und 
 
 **Rückfrage an die Firma:** Reicht es, dass statt der UID die Steuernummer angegeben werden kann? Falls auch
 Partner ganz ohne Steueridentifikation angelegt werden sollen, wird das in einem eigenen Change umgesetzt.
+
+## A-06 — Nachweise durch die Firma: ein aktueller Nachweis je Partner
+
+| | |
+|---|---|
+| **Bezug** | Test- und Änderungsliste vom 03.11.2026, Punkt 12 (Nachweise durch die Firma hochladen) |
+| **Datum** | 10.12.2026 |
+| **Status** | mit Firma abzustimmen |
+| **Change** | `add-company-trade-proof-upload` |
+
+**Vorgabe der Firma:** Die Firma soll Gewerbescheine und andere Nachweise selbst hochladen und einem Partner
+zuordnen können, zum Beispiel bei Zusendung per E-Mail oder bei einem technischen Uploadproblem.
+
+**Umsetzung:** Die Firma lädt im Dialog „Nachweis“ der Partnerverwaltung den Gewerbeberechtigungsnachweis für einen
+eigenen Partner hoch oder ersetzt ihn, auch für deaktivierte Partner. Firma und Partner sehen, dass der Nachweis von
+der Firma stammt. Danach prüft die Firma ihn wie jeden neuen Nachweis.
+
+**Was abweicht:** Je Partner gibt es weiterhin genau einen aktuellen Nachweis, ohne Dokumentarten und ohne Historie.
+Mehrere „andere Nachweise“ nebeneinander sind nicht möglich. Ein von der Firma hochgeladener Nachweis ist nicht
+automatisch akzeptiert.
+
+**Begründung:** Der bestehende Nachweis-Baustein (`add-partner-trade-proof`) speichert bewusst nur das aktuelle
+Dokument. Welche weiteren Nachweise es gibt und ob sie getrennt verwaltet werden müssen, ist nicht festgelegt.
+
+**Rückfrage an die Firma:** Welche Nachweise neben dem Gewerbeschein braucht es, und müssen sie gleichzeitig
+gespeichert sein? Soll ein Nachweis, den die Firma selbst hochlädt, sofort als akzeptiert gelten?
