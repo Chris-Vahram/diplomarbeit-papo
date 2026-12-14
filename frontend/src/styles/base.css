@@ -6076,3 +6076,5 @@ shop-design-panel .assistant-inline { margin: var(--spacing-1) 0 0; padding: var
 }
 .order-confirmation__missing { margin: 0; color: var(--text-secondary); }
 .order-confirmation__missing:empty { display: none; }
+
+.bestaetigung-recap { margin-bottom: var(--spacing-2); }
