@@ -4229,6 +4229,37 @@ legend {
   margin-top: var(--spacing-6);
 }
 
+/* Fixed button position on every wizard step: the wizard fills the content area's height, the
+   action bar sits at its bottom (margin-top: auto) and stays at the bottom edge while a long
+   step scrolls (sticky). So "Zurück"/"Weiter" no longer move when the content changes. */
+.app-root:has(> partner-order-new-page) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  /* The action bar carries the bottom spacing, so it sits at the same spot sticky or not. */
+  padding-bottom: 0;
+}
+
+partner-order-new-page,
+partner-order-new-page #order-content,
+partner-order-new-page .wizard-step,
+partner-order-new-page .wizard-step > :is(form, [class*="wizard-step--"]) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+partner-order-new-page .wizard-step__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin-top: auto;
+  padding: var(--spacing-6) 0 var(--spacing-8);
+  background: var(--bg-page);
+}
+
+partner-order-new-page > .back-link { align-self: flex-start; }
+
 /* "Endkunde wählen" step: click-to-select list of own Endkunden, filtered by
    the search field above it. Scrolls internally so a long customer list
    doesn't push the step's action buttons off-screen. */
