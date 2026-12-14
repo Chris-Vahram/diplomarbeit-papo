@@ -12,8 +12,6 @@ import {
   wireCartSummaryThumbs,
 } from "../lib/order-cart.js";
 import { escapeHtml } from "../lib/html.js";
-import { formatEuro, formatAddress } from "../lib/format.js";
-import { cartTotals } from "../lib/price.js";
 import {
   loadConfirmationTexts,
   confirmationBlockHtml,
@@ -435,26 +433,15 @@ class PartnerOrderNewPage extends HTMLElement {
 
   // ---- Step: Bestätigung ----
 
-  // Own step for the legal confirmation (order-legal-confirmation spec): a short recap of address
-  // and cart directly above the three boxes. Every render starts unticked (also after going back
-  // and returning); only a 409 re-render keeps the first one (keepConfirmation).
+  // Own step for the legal confirmation (order-legal-confirmation spec); address and cart were
+  // reviewed in the preceding "Übersicht" step. Every render starts unticked (also after going
+  // back and returning); only a 409 re-render keeps the first one (keepConfirmation).
   bestaetigungStepHtml() {
-    const kunde = this.selectedKunde();
     const keep = this.keepConfirmation ?? {};
     this.keepConfirmation = null;
-    const count = this.state.cart.reduce((sum, item) => sum + item.quantity, 0);
     return `
       <div class="wizard-step--bestaetigung">
-        <div class="bestaetigung-layout">
-          <div class="kunde-details bestaetigung-recap">
-            <h2 class="kunde-details__heading">Rechnungs- und Lieferadresse</h2>
-            <p class="kunde-details__name">${escapeHtml(this.kundeDisplayName())}</p>
-            ${kunde?.address ? `<p class="kunde-details__address">${escapeHtml(formatAddress(kunde.address))}</p>` : ""}
-            <h2 class="kunde-details__heading">Warenkorb</h2>
-            <p class="kunde-details__name">${count} Artikel · ${escapeHtml(formatEuro(cartTotals(this.state.cart).gross))} inkl. USt</p>
-          </div>
-          ${confirmationBlockHtml(this.confirmationTexts, keep)}
-        </div>
+        ${confirmationBlockHtml(this.confirmationTexts, keep)}
         <p>Bitte Bestellung überprüfen und kostenpflichtig aufgeben</p>
         <div class="wizard-step__actions">
           <button type="button" class="button-secondary" id="wizard-prev-btn">Zurück</button>

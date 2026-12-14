@@ -5,7 +5,7 @@ Mandatory three-checkbox confirmation before a partner or company submits a port
 
 ## Requirements
 ### Requirement: Confirmation before submitting an order for an end customer
-Before a portal order for an end customer is submitted, the system SHALL show, in the same view as the final submission action and above it, the end customer's billing and delivery address („Rechnungs- und Lieferadresse“), the cart (in the partner wizard as a recap of article count and total, the full cart being shown in the preceding „Übersicht“ step), the notice „Sie sind dabei, eine Bestellung an eine fremde Adresse zu tätigen. Rechtlich ist das nur gestattet, wenn Sie das Einverständnis Ihres Kunden dafür haben. Bitte überprüfen Sie vor dem Auslösen der Bestellung die Rechnungs- und Lieferanschrift sowie den Inhalt der Bestellung.“ and three unticked mandatory checkboxes:
+Before a portal order for an end customer is submitted, the system SHALL show, in the same view as the final submission action and above it, the end customer's billing and delivery address („Rechnungs- und Lieferadresse“), the cart contents (in the partner wizard in the preceding „Übersicht“ step, immediately before the confirmation step), the notice „Sie sind dabei, eine Bestellung an eine fremde Adresse zu tätigen. Rechtlich ist das nur gestattet, wenn Sie das Einverständnis Ihres Kunden dafür haben. Bitte überprüfen Sie vor dem Auslösen der Bestellung die Rechnungs- und Lieferanschrift sowie den Inhalt der Bestellung.“ and three unticked mandatory checkboxes:
 1. „Ich bestätige, dass ich zur Bestellung an eine fremde Adresse berechtigt bin.“
 2. „Der Endkunde wurde über die Widerrufsbelehrung informiert.“ with a link to the current Widerrufsbelehrung
 3. „Der Endkunde hat die AGB akzeptiert.“ with a link to the current AGB
@@ -14,7 +14,7 @@ This SHALL apply to partner orders and to manual orders created by the company. 
 
 #### Scenario: Partner reaches the review
 - **WHEN** a partner reaches the „Bestätigung“ step of the order wizard
-- **THEN** address, cart recap, notice and the three unticked checkboxes are shown above „Bestellung aufgeben“
+- **THEN** notice and the three unticked checkboxes are shown above „Bestellung aufgeben“, after address and cart were shown in „Übersicht“
 
 #### Scenario: Company manual order
 - **WHEN** the company prepares a manual order for a partner's end customer

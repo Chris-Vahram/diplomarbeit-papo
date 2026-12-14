@@ -6074,16 +6074,3 @@ shop-design-panel .assistant-inline { margin: var(--spacing-1) 0 0; padding: var
   background: var(--color-neutral-100);
   font-weight: var(--font-weight-semibold);
 }
-
-/* Wizard step „Bestätigung“: recap card left, confirmation right (one column on narrow screens). */
-.bestaetigung-layout {
-  display: grid;
-  grid-template-columns: 20rem minmax(0, 1fr);
-  align-items: start;
-  gap: var(--spacing-5);
-}
-.bestaetigung-recap { margin-bottom: 0; }
-.bestaetigung-recap .kunde-details__heading:not(:first-child) { margin-top: var(--spacing-4); }
-@media (max-width: 47.9375em) {
-  .bestaetigung-layout { grid-template-columns: 1fr; }
-}

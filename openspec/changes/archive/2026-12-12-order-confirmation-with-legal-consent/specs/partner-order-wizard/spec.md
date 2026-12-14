@@ -34,11 +34,11 @@ The "Bestellung aufgeben" action SHALL be on the "Bestätigung" step; "Übersich
 - **THEN** the system ignores additional "Bestellung aufgeben" activations until the request completes
 
 ### Requirement: Explicit order review instruction
-The "Übersicht" step SHALL show the billing and delivery address („Rechnungs- und Lieferadresse“) and the full cart with "Weiter" to the "Bestätigung" step. The "Bestätigung" step SHALL show a recap of address and cart, the order confirmation block defined in `order-legal-confirmation` (notice, three mandatory checkboxes), the instruction “Bitte Bestellung überprüfen und kostenpflichtig aufgeben” and „Bestellung aufgeben“. „Bestellung aufgeben“ SHALL stay disabled until all three checkboxes are ticked; the loading state and duplicate-submission guard SHALL remain unchanged; no payment processing is introduced. Leaving the "Bestätigung" step and returning SHALL keep the cart but untick all three checkboxes. When the server answers 409 because legal texts changed, the step SHALL reload the texts, untick checkboxes 2 and 3, keep the cart and show the server message.
+The "Übersicht" step SHALL show the billing and delivery address („Rechnungs- und Lieferadresse“) and the full cart with "Weiter" to the "Bestätigung" step. The "Bestätigung" step SHALL show the order confirmation block defined in `order-legal-confirmation` (notice, three mandatory checkboxes), the instruction “Bitte Bestellung überprüfen und kostenpflichtig aufgeben” and „Bestellung aufgeben“. „Bestellung aufgeben“ SHALL stay disabled until all three checkboxes are ticked; the loading state and duplicate-submission guard SHALL remain unchanged; no payment processing is introduced. Leaving the "Bestätigung" step and returning SHALL keep the cart but untick all three checkboxes. When the server answers 409 because legal texts changed, the step SHALL reload the texts, untick checkboxes 2 and 3, keep the cart and show the server message.
 
 #### Scenario: Confirmation step before submission
 - **WHEN** the partner advances from "Übersicht" to "Bestätigung"
-- **THEN** the recap, the confirmation block, the exact instruction and a disabled „Bestellung aufgeben“ are displayed
+- **THEN** the confirmation block, the exact instruction and a disabled „Bestellung aufgeben“ are displayed
 
 #### Scenario: All confirmations ticked
 - **WHEN** the partner ticks all three checkboxes
