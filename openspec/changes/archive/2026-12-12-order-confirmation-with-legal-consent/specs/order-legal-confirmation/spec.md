@@ -17,11 +17,11 @@ This SHALL apply to partner orders and to manual orders created by the company. 
 - **THEN** the dialog shows address, cart, notice and the same three checkboxes before the submission action
 
 ### Requirement: Server rejects incomplete confirmation
-The server SHALL reject a portal order request whose confirmation does not have all three checkboxes ticked with status 400 and the German message „Bitte alle drei Bestätigungen setzen.“. It SHALL NOT create an order, commission record, mail or confirmation record in that case. The form SHALL block submission and name the missing confirmation.
+The server SHALL reject a portal order request whose confirmation does not have all three checkboxes ticked with status 400 and the German message „Bitte alle drei Bestätigungen setzen.“. It SHALL NOT create an order, commission record, mail or confirmation record in that case. The form SHALL keep the submission action disabled until all three checkboxes are ticked.
 
 #### Scenario: One checkbox missing (T-25)
 - **WHEN** a partner submits an order with the AGB checkbox not ticked
-- **THEN** the form shows that the AGB confirmation is missing, and an API request without it is rejected with 400 and nothing is stored
+- **THEN** the submission action stays disabled, and an API request without it is rejected with 400 and nothing is stored
 
 #### Scenario: Confirmation object missing
 - **WHEN** an API request for a portal order contains no confirmation

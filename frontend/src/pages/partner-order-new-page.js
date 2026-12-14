@@ -445,13 +445,16 @@ class PartnerOrderNewPage extends HTMLElement {
     const count = this.state.cart.reduce((sum, item) => sum + item.quantity, 0);
     return `
       <div class="wizard-step--bestaetigung">
-        <dl class="profile-readonly bestaetigung-recap">
-          <dt>Rechnungs- und Lieferadresse</dt>
-          <dd>${escapeHtml(this.kundeDisplayName())}${kunde?.address ? `, ${escapeHtml(formatAddress(kunde.address))}` : ""}</dd>
-          <dt>Warenkorb</dt>
-          <dd>${count} Artikel · ${escapeHtml(formatEuro(cartTotals(this.state.cart).gross))} inkl. USt</dd>
-        </dl>
-        ${confirmationBlockHtml(this.confirmationTexts, keep)}
+        <div class="bestaetigung-layout">
+          <div class="kunde-details bestaetigung-recap">
+            <h2 class="kunde-details__heading">Rechnungs- und Lieferadresse</h2>
+            <p class="kunde-details__name">${escapeHtml(this.kundeDisplayName())}</p>
+            ${kunde?.address ? `<p class="kunde-details__address">${escapeHtml(formatAddress(kunde.address))}</p>` : ""}
+            <h2 class="kunde-details__heading">Warenkorb</h2>
+            <p class="kunde-details__name">${count} Artikel · ${escapeHtml(formatEuro(cartTotals(this.state.cart).gross))} inkl. USt</p>
+          </div>
+          ${confirmationBlockHtml(this.confirmationTexts, keep)}
+        </div>
         <p>Bitte Bestellung überprüfen und kostenpflichtig aufgeben</p>
         <div class="wizard-step__actions">
           <button type="button" class="button-secondary" id="wizard-prev-btn">Zurück</button>
