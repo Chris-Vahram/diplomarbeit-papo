@@ -479,6 +479,10 @@ class CompanyPartnerListPage extends HTMLElement {
     this.trainingSession = (this.trainingSession ?? 0) + 1;
     this.trainingPartnerId = partnerId;
     this.trainingForm.reset();
+    // No data of the previously opened partner while the new one loads.
+    this.trainingTable.rows = [];
+    this.trainingEvents.innerHTML = "";
+    this.trainingForm.elements.specialistAreaId.innerHTML = "";
     this.trainingForm.elements.trainedOn.max = todayIso();
     const partner = this.partners.find((p) => String(p.id) === String(partnerId));
     this.querySelector("#training-partner").textContent = partner ? `Partner: ${partner.name} (${partner.partnerNumber})` : "";
@@ -487,14 +491,18 @@ class CompanyPartnerListPage extends HTMLElement {
   }
 
   async loadTraining() {
+    // Only the newest load of the current session may render: an older, slower response would
+    // otherwise bring back an event that was deleted in between.
+    const load = this.trainingLoad = (this.trainingLoad ?? 0) + 1;
     const session = this.trainingSession;
+    const current = () => session === this.trainingSession && load === this.trainingLoad;
+    const areaSelect = this.trainingForm.elements.specialistAreaId;
+    // A draft keeps its Fachbereich across refreshes; a meanwhile deactivated one must be chosen again.
+    const selectedArea = areaSelect.value;
     this.trainingStatus.textContent = "Schulungen werden geladen …";
-    this.trainingTable.rows = [];
-    this.trainingEvents.innerHTML = "";
-    this.trainingForm.elements.specialistAreaId.innerHTML = "";
     try {
       const matrix = await apiFetch(`/company/partners/${this.trainingPartnerId}/training`);
-      if (session !== this.trainingSession) return;
+      if (!current()) return;
       this.trainingStatus.textContent = "";
       this.trainingTable.rows = matrix.areas.map((row) => ({
         area: `${row.code} – ${row.name}${row.active ? "" : " (deaktiviert)"}`,
@@ -502,8 +510,10 @@ class CompanyPartnerListPage extends HTMLElement {
         lastBasic: row.lastBasicTraining ? formatDate(row.lastBasicTraining) : "–",
         lastRepetition: row.lastRepetition ? formatDate(row.lastRepetition) : "–",
       }));
-      this.trainingForm.elements.specialistAreaId.innerHTML = matrix.areas.filter((row) => row.active)
+      areaSelect.innerHTML = `<option value="">Bitte wählen</option>` + matrix.areas.filter((row) => row.active)
         .map((row) => `<option value="${row.areaId}">${escapeHtml(row.code)} – ${escapeHtml(row.name)}</option>`).join("");
+      areaSelect.value = selectedArea;
+      if (areaSelect.value !== selectedArea) areaSelect.value = "";
       this.trainingEvents.innerHTML = matrix.events.length === 0
         ? "<li>Noch keine Schulung eingetragen.</li>"
         : matrix.events.map((e) => `
@@ -512,7 +522,10 @@ class CompanyPartnerListPage extends HTMLElement {
             <button type="button" class="button-danger" data-delete-training-id="${e.id}">Löschen</button>
           </li>`).join("");
     } catch (error) {
-      if (session !== this.trainingSession) return;
+      if (!current()) return;
+      this.trainingTable.rows = [];
+      this.trainingEvents.innerHTML = "";
+      areaSelect.innerHTML = "";
       this.trainingStatus.textContent = `Schulungen konnten nicht geladen werden: ${error.message}`;
     }
   }
