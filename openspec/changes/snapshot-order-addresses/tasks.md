@@ -32,5 +32,5 @@
 
 ## 4. Documentation and completion
 
-- [ ] 4.1 `Documentation/Abweichungen_Pflichtenheft.md`: A-04 updated (zone by delivery country, question billing vs. delivery, commission on DE value), new entry for the backfill limit; `docs/DATA_MODEL.md`; task plan 2T.b status.
+- [x] 4.1 `Documentation/Abweichungen_Pflichtenheft.md`: A-04 updated (zone by delivery country, question billing vs. delivery, commission on DE value), new entry for the backfill limit; `docs/DATA_MODEL.md`; task plan 2T.b status.
 - [ ] 4.2 `partnerportal-quality` review and `git diff --check`; fix findings.
