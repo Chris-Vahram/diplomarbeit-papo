@@ -46,6 +46,9 @@ public class ProductImportDefinition implements ImportDefinition {
     CurrentCompany currentCompany;
 
     @Inject
+    at.papo.partnerportal.product.ProductService productService;
+
+    @Inject
     EntityManager entityManager;
 
     // Internal image reference as stored on products ("/product-images/{id}"); only images of
@@ -55,22 +58,36 @@ public class ProductImportDefinition implements ImportDefinition {
 
     private static final List<ImportField> FIELDS = List.of(
             new ImportField("articleNumber", "Artikelnummer", true,
-                    List.of("artikelnummer", "artikelnr", "art nr", "artnr", "bmd nummer", "nummer", "article number")),
-            new ImportField("name", "Name", true, List.of("artikel", "artikelname", "bezeichnung", "produktname")),
+                    List.of("artikelnummer", "artikelnr", "art nr", "artnr", "bmd nummer", "nummer", "article number"),
+                    "BMD-Artikelnummer, eindeutig je Firma; führende Nullen bleiben erhalten. Vorhandene Nummern werden nicht importiert.", "000123"),
+            new ImportField("name", "Name", true, List.of("artikel", "artikelname", "bezeichnung", "produktname"),
+                    "Artikelbezeichnung.", "Beispielartikel"),
             new ImportField("price", "Preis AT", true,
-                    List.of("price", "preis", "preis at", "nettopreis", "preis netto", "preis brutto", "verkaufspreis")),
+                    List.of("price", "preis", "preis at", "nettopreis", "nettopreis at", "preis netto", "preis brutto", "verkaufspreis"),
+                    "Nettopreis Österreich in Euro (bis 4 Nachkommastellen). Nur bei Auswahl „Bruttopreise“ im Import ist der Bruttopreis gemeint.", "249,1667"),
             new ImportField("taxRate", "Steuersatz AT (%)", false,
-                    List.of("ust", "ust satz", "mwst", "mwst satz", "steuersatz", "steuer", "tax rate", "ust at", "mwst at")),
-            new ImportField("priceDe", "Preis DE", false, List.of("preis de", "nettopreis de")),
-            new ImportField("taxRateDe", "Steuersatz DE (%)", false, List.of("ust de", "mwst de", "steuersatz de")),
-            new ImportField("pp", "PP", false, List.of("provisionspunkte")),
-            new ImportField("qp", "QP", false, List.of("qualifikationspunkte")),
-            new ImportField("productGroup", "Produktgruppe", true, List.of("gruppe", "product group")),
-            new ImportField("specialistArea", "Fachbereich (Kürzel)", false, List.of("fachbereich")),
-            new ImportField("description", "Beschreibung", false, List.of("description", "text")),
-            new ImportField("available", "Verfügbar", false, List.of("verfuegbar", "status", "aktiv")),
-            new ImportField("category", "Kategorie", false, List.of("kategorie", "warengruppe", "category")),
-            new ImportField("imageUrl", "Bild-URL", false, List.of("bild", "image", "foto"))
+                    List.of("ust", "ust satz", "mwst", "mwst satz", "steuersatz", "steuer", "tax rate", "ust at", "mwst at"),
+                    "Steuersatz Österreich: 20, 13, 10 oder 0; leer = 20.", "20"),
+            new ImportField("priceDe", "Preis DE", false, List.of("preis de", "nettopreis de"),
+                    "Nettopreis Deutschland in Euro; nur zusammen mit Steuersatz DE.", "251,2605"),
+            new ImportField("taxRateDe", "Steuersatz DE (%)", false, List.of("ust de", "mwst de", "steuersatz de"),
+                    "Steuersatz Deutschland: 19, 7 oder 0; nur zusammen mit Preis DE.", "19"),
+            new ImportField("pp", "PP", false, List.of("provisionspunkte"),
+                    "Provisionspunkte, Zahl ≥ 0; leer = 0.", "25"),
+            new ImportField("qp", "QP", false, List.of("qualifikationspunkte"),
+                    "Qualifikationspunkte, Zahl ≥ 0; leer = 0.", "25"),
+            new ImportField("productGroup", "Produktgruppe", true, List.of("gruppe", "product group"),
+                    "Produktgruppe A, B, C, D oder E.", "A"),
+            new ImportField("specialistArea", "Fachbereich (Kürzel)", false, List.of("fachbereich"),
+                    "Kürzel eines aktiven Fachbereichs der Firma.", "EL"),
+            new ImportField("description", "Beschreibung", false, List.of("description", "text"),
+                    "Beschreibungstext.", "Kurzbeschreibung des Artikels"),
+            new ImportField("available", "Verfügbar", false, List.of("verfuegbar", "status", "aktiv"),
+                    "ja oder nein; leer = ja.", "ja"),
+            new ImportField("category", "Kategorie", false, List.of("kategorie", "warengruppe", "category"),
+                    "Name einer aktiven Artikelkategorie der Firma.", "Zubehör"),
+            new ImportField("imageUrl", "Bild-URL", false, List.of("bild", "image", "foto"),
+                    "Interner Bildverweis (/product-images/…) oder leer.", "")
     );
 
     @Override
@@ -204,7 +221,9 @@ public class ProductImportDefinition implements ImportDefinition {
         product.articleCategory = categoryName == null ? null
                 : Category.find("company = ?1 and normalizedName = ?2", product.company,
                         CategoryNames.normalized(categoryName)).firstResult();
-        product.imageUrl = blankToNull(mappedValues.get("imageUrl"));
+        // Same binding as the article form: an internal reference also links the image entity,
+        // which the public shop needs (add-import-template-and-export, Codex code review).
+        productService.applyImage(product, blankToNull(mappedValues.get("imageUrl")));
         product.persist();
     }
 

@@ -12,6 +12,16 @@ import { renderShopStatus, shopActionButton } from "../lib/shop-status.js";
 // Commission dropdown presets per FSD FR-19/partner-management spec: 5/10/15 or a custom value.
 const COMMISSION_PRESETS = ["5", "10", "15"];
 
+// Derived training state per Fachbereich (add-partner-training-model D3); "Krönchen" = AKTUELL.
+const TRAINING_STATE_LABELS = {
+  KEINE: "Keine Schulung",
+  GRUNDSCHULUNG: "Grundschulung",
+  AKTUELL: "Aktuell (Krönchen)",
+};
+
+// Local calendar date as yyyy-mm-dd for the date input's max (no future trainings).
+const todayIso = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Vienna" });
+
 
 // Partner dialog step (lib/form-steps.js): one topic per step, all steps stay in the form.
 const formStep = (id, title, fields) => `
@@ -26,7 +36,10 @@ class CompanyPartnerListPage extends HTMLElement {
     this.innerHTML = `
       <div class="list-header">
         <h1>Partnerverwaltung</h1>
-        <button type="button" class="button-primary" id="new-partner-btn">Neuer Partner</button>
+        <div class="list-header__actions">
+          <button type="button" class="button-secondary" id="export-partners-btn">Export (Excel)</button>
+          <button type="button" class="button-primary" id="new-partner-btn">Neuer Partner</button>
+        </div>
       </div>
       <data-table id="partner-table"></data-table>
       <modal-dialog id="partner-modal" title="Neuer Partner" confirm-discard>
@@ -114,16 +127,18 @@ class CompanyPartnerListPage extends HTMLElement {
                 <option value="REJECTED">Ablehnen</option>
               </select>
             </form-field>
-            <form-field label="Ablehnungsgrund" name="rejectionReason">
+            <form-field label="Ablehnungsgrund" name="rejectionReason" id="proof-rejection-field">
               <textarea name="rejectionReason" maxlength="1000" rows="4"></textarea>
             </form-field>
             <div class="entity-form__actions">
               <button type="submit">Prüfung speichern</button>
             </div>
           </form>
-          <form id="proof-upload-form" class="entity-form entity-form--grid" hidden>
-            <h3 class="form-field--wide">Nachweis für diesen Partner hochladen</h3>
-            <p class="form-field--wide page-intro">Zum Beispiel, wenn der Nachweis per E-Mail eingegangen ist. Ein vorhandener Nachweis wird ersetzt.</p>
+          <details id="proof-upload-details" class="proof-upload" hidden>
+          <summary id="proof-upload-summary">Nachweis ersetzen …</summary>
+          <form id="proof-upload-form" class="entity-form entity-form--grid">
+            <h3 class="form-field--wide" id="proof-upload-heading">Nachweis für diesen Partner hochladen</h3>
+            <p class="form-field--wide page-intro" id="proof-upload-intro"></p>
             ${tradeRegisterIdentifierFieldsHtml("proofRegister")}
             <label class="form-field form-field--wide">
               <span class="form-field__label">Datei (PDF, JPEG oder PNG; maximal 10 MiB) *</span>
@@ -133,7 +148,33 @@ class CompanyPartnerListPage extends HTMLElement {
               <button type="submit" id="proof-upload-submit">Nachweis hochladen</button>
             </div>
           </form>
+          </details>
         </div>
+      </modal-dialog>
+      <modal-dialog id="training-modal" title="Schulungen">
+        <p id="training-partner" class="page-intro"></p>
+        <p id="training-status" aria-live="polite"></p>
+        <data-table id="training-table"></data-table>
+        <form id="training-form" class="entity-form entity-form--grid">
+          <h3 class="form-field--wide">Schulung eintragen</h3>
+          <form-field label="Fachbereich" name="specialistAreaId" required>
+            <select name="specialistAreaId" required></select>
+          </form-field>
+          <form-field label="Art" name="kind" required>
+            <select name="kind" required>
+              <option value="GRUNDSCHULUNG">Grundschulung</option>
+              <option value="WIEDERHOLUNG">Wiederholung</option>
+            </select>
+          </form-field>
+          <form-field label="Datum" name="trainedOn" required>
+            <input type="date" name="trainedOn" required />
+          </form-field>
+          <div class="entity-form__actions form-field--wide">
+            <button type="submit">Schulung eintragen</button>
+          </div>
+        </form>
+        <h3>Eingetragene Schulungen</h3>
+        <ul class="login-list" id="training-events"></ul>
       </modal-dialog>
       <modal-dialog id="shop-modal" title="Webshop">
         <div class="shop-panel shop-panel--dialog">
@@ -234,9 +275,32 @@ class CompanyPartnerListPage extends HTMLElement {
     this.proofDownload.addEventListener("click", () => this.downloadProof());
     this.proofReviewForm.addEventListener("submit", (event) => this.reviewProof(event));
     this.proofUploadForm = this.querySelector("#proof-upload-form");
+    this.proofUploadDetails = this.querySelector("#proof-upload-details");
+    this.proofRejectionField = this.querySelector("#proof-rejection-field");
+    // Ablehnungsgrund only matters when rejecting.
+    this.proofReviewForm.elements.status.addEventListener("change", () => this.syncRejectionField());
     this.proofUploadForm.addEventListener("submit", (event) => this.uploadProof(event));
     // Closing ends the dialog session: late responses can no longer act on a reopened dialog.
     this.proofModal.addEventListener("modal-close", () => { this.proofSession = (this.proofSession ?? 0) + 1; });
+    this.trainingModal = this.querySelector("#training-modal");
+    this.trainingStatus = this.querySelector("#training-status");
+    this.trainingTable = this.querySelector("#training-table");
+    this.trainingTable.columns = [
+      { key: "area", label: "Fachbereich", mobile: "title" },
+      { key: "stateLabel", label: "Schulungsstand", mobile: "status" },
+      { key: "lastBasic", label: "Letzte Grundschulung", mobile: "meta" },
+      { key: "lastRepetition", label: "Letzte Wiederholung", mobile: "meta" },
+    ];
+    this.trainingTable.emptyMessage = "Noch keine Fachbereiche angelegt (Stammdaten → Fachbereiche).";
+    this.trainingForm = this.querySelector("#training-form");
+    this.trainingEvents = this.querySelector("#training-events");
+    this.trainingForm.addEventListener("submit", (event) => this.recordTraining(event));
+    this.trainingEvents.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-delete-training-id]");
+      if (button) this.deleteTraining(button);
+    });
+    // Same dialog session rule as the proof dialog: closing invalidates late responses.
+    this.trainingModal.addEventListener("modal-close", () => { this.trainingSession = (this.trainingSession ?? 0) + 1; });
     this.shopModal = this.querySelector("#shop-modal");
     this.shopKennungForm = this.querySelector("#shop-kennung-form");
     this.shopTakedownForm = this.querySelector("#shop-takedown-form");
@@ -257,6 +321,8 @@ class CompanyPartnerListPage extends HTMLElement {
     this.presetSelect.addEventListener("change", () => this.toggleCustomField());
 
     this.querySelector("#new-partner-btn").addEventListener("click", () => this.openCreate());
+    this.querySelector("#export-partners-btn").addEventListener("click", () =>
+      apiDownload("/company/partners/export", "PAPO-Partner.xlsx").catch((error) => showToast(error.message, "error")));
     this.table.addEventListener("click", (event) => {
       const editButton = event.target.closest("[data-edit-id]");
       if (editButton) this.openEdit(editButton.dataset.editId);
@@ -264,6 +330,8 @@ class CompanyPartnerListPage extends HTMLElement {
       if (manageButton) this.openEnablement(manageButton.dataset.manageId);
       const proofButton = event.target.closest("[data-proof-id]");
       if (proofButton) this.openProof(proofButton.dataset.proofId);
+      const trainingButton = event.target.closest("[data-training-id]");
+      if (trainingButton) this.openTraining(trainingButton.dataset.trainingId);
       const shopButton = event.target.closest("[data-shop-id]");
       if (shopButton) this.openShop(shopButton.dataset.shopId);
       const loginsButton = event.target.closest("[data-logins-id]");
@@ -321,6 +389,7 @@ class CompanyPartnerListPage extends HTMLElement {
         actions: `<div class="row-actions">
           <button type="button" data-edit-id="${p.id}">Partnerdaten Bearbeiten</button>
           <button type="button" class="row-actions__secondary" data-proof-id="${p.id}">Nachweis</button>
+          <button type="button" class="row-actions__secondary" data-training-id="${p.id}">Schulungen</button>
           <button type="button" class="row-actions__secondary" data-manage-id="${p.id}">Artikel</button>
           <button type="button" class="row-actions__secondary" data-logins-id="${p.id}">Logins</button>
           ${shopActionButton(p.id, shopStatusOf(p.id))}
@@ -355,14 +424,22 @@ class CompanyPartnerListPage extends HTMLElement {
     this.proofMetadata.innerHTML = "";
     this.proofDownload.hidden = true;
     this.proofReviewForm.hidden = true;
-    this.proofUploadForm.hidden = true;
+    this.proofUploadDetails.hidden = true;
     try {
       const proof = await apiFetch(`/company/partners/${this.proofPartnerId}/trade-proof`);
       if (session !== this.proofSession) return;
       this.proofVersion = proof.present ? proof.version : "NONE";
       fillTradeRegisterIdentifier(this.proofUploadForm, proof.registerIdentifier, "proofRegister");
       this.querySelector("#proof-upload-submit").textContent = proof.present ? "Nachweis ersetzen" : "Nachweis hochladen";
-      this.proofUploadForm.hidden = false;
+      // With a proof present, replacing is the rare, destructive action: folded away behind a summary
+      // and warned about (no history). Without one, uploading is the only action, so it is shown directly.
+      this.querySelector("#proof-upload-summary").hidden = !proof.present;
+      this.querySelector("#proof-upload-heading").hidden = proof.present;
+      this.querySelector("#proof-upload-intro").textContent = proof.present
+        ? "Ersetzt den aktuellen Nachweis endgültig. Der bisherige Nachweis ist danach nicht mehr verfügbar."
+        : "Zum Beispiel, wenn der Nachweis per E-Mail eingegangen ist.";
+      this.proofUploadDetails.open = !proof.present;
+      this.proofUploadDetails.hidden = false;
       if (!proof.present) {
         this.proofStatus.textContent = "Für diesen Partner ist noch kein Nachweis hinterlegt.";
         return;
@@ -388,6 +465,7 @@ class CompanyPartnerListPage extends HTMLElement {
       this.proofFilename = proof.filename;
       this.proofReviewForm.elements.status.value = proof.status === "REJECTED" ? "REJECTED" : "ACCEPTED";
       this.proofReviewForm.elements.rejectionReason.value = proof.rejectionReason ?? "";
+      this.syncRejectionField();
     } catch (error) {
       if (session !== this.proofSession) return;
       this.proofStatus.textContent = "Nachweis konnte nicht geladen werden.";
@@ -395,6 +473,107 @@ class CompanyPartnerListPage extends HTMLElement {
       this.proofError.hidden = false;
       this.proofRetry.hidden = false;
     }
+  }
+
+  async openTraining(partnerId) {
+    this.trainingSession = (this.trainingSession ?? 0) + 1;
+    this.trainingPartnerId = partnerId;
+    this.trainingForm.reset();
+    // No data of the previously opened partner while the new one loads.
+    this.trainingTable.rows = [];
+    this.trainingEvents.innerHTML = "";
+    this.trainingForm.elements.specialistAreaId.innerHTML = "";
+    this.trainingForm.elements.trainedOn.max = todayIso();
+    const partner = this.partners.find((p) => String(p.id) === String(partnerId));
+    this.querySelector("#training-partner").textContent = partner ? `Partner: ${partner.name} (${partner.partnerNumber})` : "";
+    this.trainingModal.open();
+    await this.loadTraining();
+  }
+
+  async loadTraining() {
+    // Only the newest load of the current session may render: an older, slower response would
+    // otherwise bring back an event that was deleted in between.
+    const load = this.trainingLoad = (this.trainingLoad ?? 0) + 1;
+    const session = this.trainingSession;
+    const current = () => session === this.trainingSession && load === this.trainingLoad;
+    const areaSelect = this.trainingForm.elements.specialistAreaId;
+    // A draft keeps its Fachbereich across refreshes; a meanwhile deactivated one must be chosen again.
+    const selectedArea = areaSelect.value;
+    this.trainingStatus.textContent = "Schulungen werden geladen …";
+    try {
+      const matrix = await apiFetch(`/company/partners/${this.trainingPartnerId}/training`);
+      if (!current()) return;
+      this.trainingStatus.textContent = "";
+      this.trainingTable.rows = matrix.areas.map((row) => ({
+        area: `${row.code} – ${row.name}${row.active ? "" : " (deaktiviert)"}`,
+        stateLabel: TRAINING_STATE_LABELS[row.state],
+        lastBasic: row.lastBasicTraining ? formatDate(row.lastBasicTraining) : "–",
+        lastRepetition: row.lastRepetition ? formatDate(row.lastRepetition) : "–",
+      }));
+      areaSelect.innerHTML = `<option value="">Bitte wählen</option>` + matrix.areas.filter((row) => row.active)
+        .map((row) => `<option value="${row.areaId}">${escapeHtml(row.code)} – ${escapeHtml(row.name)}</option>`).join("");
+      areaSelect.value = selectedArea;
+      if (areaSelect.value !== selectedArea) areaSelect.value = "";
+      this.trainingEvents.innerHTML = matrix.events.length === 0
+        ? "<li>Noch keine Schulung eingetragen.</li>"
+        : matrix.events.map((e) => `
+          <li class="login-list__item">
+            <span>${formatDate(e.trainedOn)} · ${escapeHtml(e.areaCode)} · ${e.kind === "GRUNDSCHULUNG" ? "Grundschulung" : "Wiederholung"}</span>
+            <button type="button" class="button-danger" data-delete-training-id="${e.id}">Löschen</button>
+          </li>`).join("");
+    } catch (error) {
+      if (!current()) return;
+      this.trainingTable.rows = [];
+      this.trainingEvents.innerHTML = "";
+      areaSelect.innerHTML = "";
+      this.trainingStatus.textContent = `Schulungen konnten nicht geladen werden: ${error.message}`;
+    }
+  }
+
+  async recordTraining(event) {
+    event.preventDefault();
+    const session = this.trainingSession;
+    if (this.trainingPending === session) return;
+    this.trainingPending = session;
+    const elements = this.trainingForm.elements;
+    try {
+      await apiFetch(`/company/partners/${this.trainingPartnerId}/training/events`, {
+        method: "POST",
+        body: JSON.stringify({
+          specialistAreaId: Number(elements.specialistAreaId.value),
+          kind: elements.kind.value,
+          trainedOn: elements.trainedOn.value,
+        }),
+      });
+      if (session !== this.trainingSession) return;
+      showToast("Schulung eingetragen.", "success");
+      elements.trainedOn.value = "";
+      await this.loadTraining();
+    } catch (error) {
+      if (session === this.trainingSession) showToast(error.message, "error");
+    } finally {
+      if (this.trainingPending === session) this.trainingPending = undefined;
+    }
+  }
+
+  async deleteTraining(button) {
+    const session = this.trainingSession;
+    button.disabled = true;
+    try {
+      await apiFetch(`/company/partners/${this.trainingPartnerId}/training/events/${button.dataset.deleteTrainingId}`,
+        { method: "DELETE" });
+      if (session !== this.trainingSession) return;
+      showToast("Schulung gelöscht.", "success");
+      await this.loadTraining();
+    } catch (error) {
+      if (session !== this.trainingSession) return;
+      showToast(error.message, "error");
+      button.disabled = false;
+    }
+  }
+
+  syncRejectionField() {
+    this.proofRejectionField.hidden = this.proofReviewForm.elements.status.value !== "REJECTED";
   }
 
   async downloadProof() {
@@ -454,7 +633,7 @@ class CompanyPartnerListPage extends HTMLElement {
         body: JSON.stringify({
           version: formData.get("version"),
           status: formData.get("status"),
-          rejectionReason: formData.get("rejectionReason") || null,
+          rejectionReason: formData.get("status") === "REJECTED" ? formData.get("rejectionReason") || null : null,
         }),
       });
       showToast("Prüfung gespeichert.", "success");

@@ -39,6 +39,7 @@ import at.papo.partnerportal.shop.PartnerShop;
 import at.papo.partnerportal.shop.ShopKennung;
 import at.papo.partnerportal.shop.ShopPage;
 import at.papo.partnerportal.shop.ShopPageService;
+import at.papo.partnerportal.training.PartnerTraining;
 import io.quarkus.runtime.LaunchMode;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -141,6 +142,7 @@ public class DemoDataSeeder {
             // Dev only: tests build their own shops, and the VM demo shop stays the partner's own.
             if (launchMode == LaunchMode.DEVELOPMENT) {
                 seedDemoShop();
+                seedTrainings();
             }
         }
         businessTaxIdentifierMigrationService.migrate(launchMode != LaunchMode.NORMAL || seedDemoData);
@@ -508,6 +510,28 @@ public class DemoDataSeeder {
                     "text": "Wir melden uns so bald wie möglich bei Ihnen.", "spacing": "large"}}
                 ]}""".formatted(UUID.randomUUID(), UUID.randomUUID());
         shopPageService.publish(kontakt);
+    }
+
+    // A few trainings of partner-demo on the seeded Fachbereiche (add-partner-training-model 1.6):
+    // "WZ" with a recent repetition (crown), "EL" with an old basic training only.
+    private void seedTrainings() {
+        Partner partner = Partner.find("partnerNumber", "PARTNER-DEMO").firstResult();
+        LocalDate today = LocalDate.now();
+        training(partner, "WZ", PartnerTraining.Kind.GRUNDSCHULUNG, today.minusDays(400));
+        training(partner, "WZ", PartnerTraining.Kind.WIEDERHOLUNG, today.minusDays(30));
+        training(partner, "EL", PartnerTraining.Kind.GRUNDSCHULUNG, today.minusDays(200));
+    }
+
+    private void training(Partner partner, String areaCode, PartnerTraining.Kind kind, LocalDate trainedOn) {
+        PartnerTraining training = new PartnerTraining();
+        training.company = partner.company;
+        training.partner = partner;
+        training.specialistArea = SpecialistArea.find("company = ?1 and code = ?2", partner.company, areaCode)
+                .firstResult();
+        training.kind = kind;
+        training.trainedOn = trainedOn;
+        training.createdBy = "demo-seed";
+        training.persist();
     }
 
     private Product product(String name) {

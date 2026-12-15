@@ -1,4 +1,4 @@
-import { apiFetchForm } from "../lib/api.js";
+import { apiFetchForm, apiDownload } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { escapeHtml } from "../lib/html.js";
 
@@ -35,6 +35,10 @@ class CompanyImportPage extends HTMLElement {
         </label>
         <button type="button" id="preview-btn" class="button-primary">Vorschau laden</button>
       </div>
+      <p class="page-intro">
+        Musterdatei mit allen Spalten und einer Beschreibung jeder Spalte (zweites Tabellenblatt):
+        <button type="button" id="template-btn" class="button-secondary">Musterdatei herunterladen</button>
+      </p>
       <div id="import-content"></div>
     `;
 
@@ -42,6 +46,12 @@ class CompanyImportPage extends HTMLElement {
     this.fileInput = this.querySelector("#file-input");
     this.content = this.querySelector("#import-content");
     this.querySelector("#preview-btn").addEventListener("click", () => this.loadPreview());
+    this.querySelector("#template-btn").addEventListener("click", () => {
+      const type = this.entitySelect.value;
+      apiDownload(`/company/import/${type}/template`,
+        type === "products" ? "PAPO-Importvorlage-Artikel.xlsx" : "PAPO-Importvorlage-Partner.xlsx")
+        .catch((error) => showToast(error.message, "error"));
+    });
   }
 
   async loadPreview() {

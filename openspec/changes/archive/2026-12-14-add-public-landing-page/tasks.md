@@ -53,5 +53,8 @@ Alle Aufgaben sind **Pflicht**, außer sie sind mit *(optional)* markiert.
 ## 9. Freigabe
 
 - [x] 9.1 Platzhalter in Impressum, Datenschutz und Footer ausfüllen (Daten von Tobias/Chris) oder bewusst entscheiden, mit Platzhaltern live zu gehen; `check_public_placeholders.sh` ausführen und Ergebnis festhalten.
-- [ ] 9.2 *(optional)* Rechtstexte von Betreuer oder Schule gegenlesen lassen.
-- [ ] 9.3 Nach dem Deploy die Prüfliste aus design.md (Migration Plan, Schritt 2) auf der VM abarbeiten.
+- [x] 9.2 *(optional)* Rechtstexte von Betreuer oder Schule gegenlesen lassen. Nicht als Voraussetzung behandelt; Bitte um Gegenlesen am 14.12.2026 in die Fragenliste für den Betreuer aufgenommen.
+- [x] 9.3 Nach dem Deploy die Prüfliste aus design.md (Migration Plan, Schritt 2) auf der VM abarbeiten.
+  Ergebnis 14.12.2026 (live, nur lesend): `/` 200, `/portal/` 200, `/portal` 308 → `/portal/`, `/impressum` 200,
+  `/datenschutz` 200, `/gibt-es-nicht` 404, `/shop/demo` 200; Login `company-demo` → Firmen-Dashboard,
+  Abmelden → Startseite.

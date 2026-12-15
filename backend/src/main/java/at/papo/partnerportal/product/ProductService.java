@@ -201,7 +201,7 @@ public class ProductService {
         return ArticleTax.normalized(requested);
     }
 
-    private void applyImage(Product product, String imageUrl) {
+    public void applyImage(Product product, String imageUrl) {
         if (imageUrl == null || imageUrl.isBlank()) {
             product.image = null;
             product.imageUrl = null;
