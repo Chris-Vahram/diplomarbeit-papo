@@ -7,7 +7,7 @@
 
 ## 2. Migration
 
-- [ ] 2.1 `OrderCustomerSnapshotMigrationService` (D5); test: legacy orders get snapshot and zone AT, customer with delivery address → shipping from delivery, customer without address → empty, totals and commission unchanged, second run after customer edit changes nothing.
+- [x] 2.1 `OrderCustomerSnapshotMigrationService` (D5); test: legacy orders get snapshot and zone AT, customer with delivery address → shipping from delivery, customer without address → empty, totals and commission unchanged, second run after customer edit changes nothing.
 - [ ] 2.2 Rehearsal (design Migration Plan 2) on local PostgreSQL; record results here. `./mvnw test -Dquarkus.http.test-port=8091` green.
 
 ## 3. Frontend

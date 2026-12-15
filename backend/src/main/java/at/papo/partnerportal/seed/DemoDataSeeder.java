@@ -23,6 +23,7 @@ import at.papo.partnerportal.legal.LegalTextArchive;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.order.OrderItem;
 import at.papo.partnerportal.order.OrderStatus;
+import at.papo.partnerportal.order.OrderCustomerSnapshotMigrationService;
 import at.papo.partnerportal.order.OriginMigrationService;
 import at.papo.partnerportal.order.PriceZone;
 import at.papo.partnerportal.partner.Partner;
@@ -104,6 +105,9 @@ public class DemoDataSeeder {
     CustomerDoiMigrationService customerDoiMigrationService;
 
     @Inject
+    OrderCustomerSnapshotMigrationService orderCustomerSnapshotMigrationService;
+
+    @Inject
     LegalTextArchive legalTextArchive;
 
     @Inject
@@ -159,6 +163,7 @@ public class DemoDataSeeder {
         partnerMasterDataMigrationService.migrate();
         originMigrationService.migrate();
         customerMasterDataMigrationService.migrate();
+        orderCustomerSnapshotMigrationService.migrate();
         customerDoiMigrationService.migrate();
         legalTextArchive.migrate();
     }
