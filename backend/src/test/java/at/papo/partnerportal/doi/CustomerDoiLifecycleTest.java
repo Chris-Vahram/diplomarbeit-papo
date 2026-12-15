@@ -85,6 +85,12 @@ class CustomerDoiLifecycleTest {
     @Test
     void deadlinePassesAndOnlyNameAndEmailRemain() {
         long id = createId(token, "Fristablauf", "frist@example.at");
+        QuarkusTransaction.requiringNew().run(() -> {
+            Kunde created = Kunde.findById(id);
+            created.customerType = at.papo.partnerportal.customer.CustomerType.FIRMA;
+            created.companyName = "Frist GmbH";
+            created.deliveryAddress = new at.papo.partnerportal.common.Address("Lieferweg 1", "4600", "Wels", "AT");
+        });
         clock.advance(Duration.ofDays(13));
         job.run();
         assertEquals(DoiStatus.OFFEN, kunde(id).doiStatus);
@@ -99,6 +105,11 @@ class CustomerDoiLifecycleTest {
         assertEquals("frist@example.at", kunde.email);
         assertNull(kunde.address);
         assertNull(kunde.phone);
+        assertNull(kunde.salutation);
+        assertNull(kunde.language);
+        assertNull(kunde.deliveryAddress);
+        assertEquals(at.papo.partnerportal.customer.CustomerType.FIRMA, kunde.customerType);
+        assertEquals("Frist GmbH", kunde.companyName);
         assertEquals(clock.now, kunde.doiExpiredAt);
         QuarkusTransaction.requiringNew().run(() -> {
             assertEquals(0, CustomerDoiToken.count("kunde.id = ?1 and usedAt is null", id));
@@ -108,6 +119,7 @@ class CustomerDoiLifecycleTest {
         });
         given().auth().oauth2(token).when().get("/api/partner/customers").then().statusCode(200)
                 .body("find { it.id == " + id + " }.doiStatus", is("ABGELAUFEN"))
+                .body("find { it.id == " + id + " }.displayName", is("Frist GmbH"))
                 .body("find { it.id == " + id + " }.reminderPossibleUntil", is(
                         clock.now.plus(Duration.ofDays(7)).toString()));
     }

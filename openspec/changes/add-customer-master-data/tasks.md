@@ -4,7 +4,7 @@
 - [x] 1.2 `KundeRequest`/`KundeDto` with the new fields, `displayName` and `missingFields`; `KundeService.validatePortal` for create and update of portal customers, company name cleared for `PRIVAT`, `createdAt` set on creation (D3, D6). REST tests: complete private and company customer, each missing field, invalid telephone, unknown salutation, country "CH"/"Österreich" → 400, delivery address with missing postal code, type change to private clears company name, legacy customer edit requires the missing values.
 - [x] 1.3 Shop path unchanged: shop checkout creates a `PRIVAT` customer without new required fields; existing shop tests green plus one test asserting type `PRIVAT` and `createdAt`.
 - [x] 1.4 Replace every backend customer-name assembly with `displayName()`/`personName()`/`contactLine()` (order and customer mails, CSV export, shop DTOs); order mails use `effectiveDeliveryAddress()` and country labels. Verify with `grep` that no `kunde.firstName + …` concatenation remains; mail tests for a company customer greeting and a different delivery address.
-- [ ] 1.5 `CustomerDoiService.expire` clears salutation, delivery address and language, keeps type and company name (D8); extend the expiry test.
+- [x] 1.5 `CustomerDoiService.expire` clears salutation, delivery address and language, keeps type and company name (D8); extend the expiry test.
 
 ## 2. Migration and demo data
 
