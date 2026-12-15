@@ -128,11 +128,17 @@ erDiagram
 
     KUNDE {
         Long id PK
+        CustomerType customerType "PRIVAT oder FIRMA"
+        String companyName "Pflicht bei FIRMA"
+        Salutation salutation "Pflicht im Portal"
         String lastName "Pflichtfeld"
-        String address "Pflichtfeld im Portal, nach DOI-Ablauf null"
-        String firstName
+        String firstName "Pflicht im Portal"
+        String address "Pflicht im Portal, Land AT/DE; nach DOI-Ablauf null"
+        String deliveryAddress "optional, abweichende Lieferadresse"
         String email "Pflichtfeld im Portal"
-        String phone
+        String phone "Pflicht im Portal"
+        CustomerLanguage language "DE oder EN, nur gespeichert"
+        Instant createdAt "null bei Bestandskunden"
         Long ownerPartner_id FK "Scoping: nur eigene Kunden sichtbar"
         DoiStatus doiStatus "OFFEN, BESTAETIGT, ABGELAUFEN; null bei Shop-Kunden"
         Instant doiDeadline "Ende des aktuellen Links"
@@ -336,15 +342,19 @@ Reine Zuordnungstabelle Partner × Product. Die Existenz einer Zeile bedeutet
 
 ### Kunde
 Der Endkunde, für den ein Partner bestellt. Wiederverwendbar über mehrere
-Bestellungen hinweg. Pflicht im Portal: Nachname, Adresse und E-Mail; Vorname und
-Telefon optional. `ownerPartner` scoped den Datensatz auf den anlegenden Partner — ein Partner
+Bestellungen hinweg. Pflicht im Portal (`add-customer-master-data`): Kundentyp Privat/Firma,
+bei Firma der Firmenname, Anrede, Vor- und Nachname (bei Firma die Kontaktperson), E-Mail,
+Telefon, Rechnungsadresse mit Land `AT`/`DE` und Sprache; die Lieferadresse ist optional. Der
+Anzeigename ist bei Firmen der Firmenname, sonst Vor- und Nachname. Shop-Kunden sind immer
+„Privat“ und behalten ihr Land als Freitext. `ownerPartner` scoped den Datensatz auf den anlegenden Partner — ein Partner
 sieht nie die Kunden eines anderen Partners; die Firma sieht Kundendaten nur
 indirekt über die Bestelldetails.
 
 Portal-Kunden durchlaufen ein Double-Opt-In (`add-customer-double-opt-in`): Anlage nur mit
 vier bestätigten Checkboxen (Ermächtigung, Datenschutz, Widerruf, AGB), danach `OFFEN` mit
-14 Tagen Frist. Bestellbar ist nur `BESTAETIGT`. Nach Fristablauf `ABGELAUFEN` (Adresse und
-Telefon gelöscht), ein Reminder mit 7-Tage-Link, danach endgültige Löschung. Eine geänderte
+14 Tagen Frist. Bestellbar ist nur `BESTAETIGT`. Nach Fristablauf `ABGELAUFEN` (Anrede,
+Telefon, beide Adressen und Sprache gelöscht; Kundentyp, Firmenname, Name und E-Mail
+bleiben), ein Reminder mit 7-Tage-Link, danach endgültige Löschung. Eine geänderte
 E-Mail startet das DOI neu. Shop-Kunden haben keinen DOI-Status.
 
 ### CustomerDoiToken, CustomerAuthorization, CustomerDeletionLog, CustomerEmail
