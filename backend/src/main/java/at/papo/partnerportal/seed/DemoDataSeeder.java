@@ -13,6 +13,7 @@ import at.papo.partnerportal.business.TradeRegisterIdentifier;
 import at.papo.partnerportal.business.TradeRegisterIdentifierType;
 import at.papo.partnerportal.common.Address;
 import at.papo.partnerportal.customer.DoiStatus;
+import at.papo.partnerportal.customer.CustomerMasterDataMigrationService;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.doi.CustomerDoiMigrationService;
 import at.papo.partnerportal.enablement.ProductEnablement;
@@ -91,6 +92,9 @@ public class DemoDataSeeder {
     PartnerMasterDataMigrationService partnerMasterDataMigrationService;
 
     @Inject
+    CustomerMasterDataMigrationService customerMasterDataMigrationService;
+
+    @Inject
     OriginMigrationService originMigrationService;
 
     @Inject
@@ -151,6 +155,7 @@ public class DemoDataSeeder {
         articleMasterMigrationService.migrate();
         partnerMasterDataMigrationService.migrate();
         originMigrationService.migrate();
+        customerMasterDataMigrationService.migrate();
         customerDoiMigrationService.migrate();
         legalTextArchive.migrate();
     }
