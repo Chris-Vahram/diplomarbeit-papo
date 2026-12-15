@@ -22,4 +22,4 @@
 ## 4. Dokumentation und Abschluss
 
 - [x] 4.1 `Documentation/Abweichungen_Pflichtenheft.md` A-11 prüfen und an die Umsetzung angleichen (Status, Change); Aufgabe 3T im Aufgabenplan auf erledigt setzen; FSD-Abschnitt Endkundenverwaltung nachziehen.
-- [ ] 4.2 Qualitätsprüfung (`partnerportal-quality`), `openspec validate --strict`, `git diff --check`; Change archivieren.
+- [x] 4.2 Qualitätsprüfung (`partnerportal-quality`), `openspec validate --strict`, `git diff --check`; Change archivieren.

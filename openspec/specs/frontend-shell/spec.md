@@ -2,9 +2,7 @@
 
 ## Purpose
 Define frontend bootstrap behavior that keeps shared Web Components reliable across direct loads, reloads, and in-app navigation.
-
 ## Requirements
-
 ### Requirement: Shared components are registered before any page renders
 
 The frontend SHALL register all shared Web Components (including `<data-table>`) before the router mounts the first page, so that pages always assign properties to upgraded elements and never hit custom-element property shadowing.
@@ -100,3 +98,15 @@ The login page SHALL NOT display demo login names or passwords. It SHALL show a 
 #### Scenario: Storage blocked
 - **WHEN** browser storage throws or is empty
 - **THEN** the login form works and the hint is simply shown again
+
+### Requirement: Company navigation includes „Endkunden“
+The company sidebar SHALL contain the primary entry „Endkunden“ linking to `#/company/customers`, placed directly after „Partnerverwaltung“. The partner sidebar SHALL keep „Meine Endkunden“.
+
+#### Scenario: Company opens navigation
+- **WHEN** a company user views the sidebar
+- **THEN** the entry „Endkunden“ appears directly after „Partnerverwaltung“ and opens the end-customer overview
+
+#### Scenario: Partner navigation unchanged
+- **WHEN** a partner views the sidebar
+- **THEN** no entry „Endkunden“ is shown and „Meine Endkunden“ remains
+
