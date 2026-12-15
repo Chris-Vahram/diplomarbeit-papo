@@ -109,10 +109,19 @@ The system SHALL run the frontend, backend, Postgres, Keycloak, and reverse prox
 
 #### Scenario: Single-origin routing
 - **WHEN** a client requests the production domain
-- **THEN** Caddy serves the static frontend at `/`
+- **THEN** Caddy serves the public landing page at exactly `/`
+- **AND** serves the portal entry (`index.html`) at `/portal/` and redirects `/portal` to `/portal/`
+- **AND** serves the static pages `/impressum`, `/datenschutz` and `/robots.txt`
+- **AND** keeps serving `shop.html` for `/shop`, `/shop/*` and `/shop.html`
 - **AND** routes `/api/*` to the Quarkus container
 - **AND** routes `/auth/*` to the Keycloak container
+- **AND** serves existing static files (scripts, styles, images, fonts) unchanged
+- **AND** answers every other path with the static not-found page and HTTP status 404 instead of the portal entry
 - **AND** no cross-origin (CORS) configuration is required for frontend-to-API calls
+
+#### Scenario: Local routing matches production
+- **WHEN** a developer runs `tools/dev_frontend_server.py`
+- **THEN** `/`, `/portal/`, `/impressum`, `/datenschutz`, shop paths and unknown paths are answered the same way as by Caddy, including the 404 status
 
 #### Scenario: Automatic HTTPS
 - **WHEN** the production domain is requested over HTTP or HTTPS
