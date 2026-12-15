@@ -12,19 +12,29 @@ import {
   wireCartSummaryThumbs,
 } from "../lib/order-cart.js";
 import { escapeHtml } from "../lib/html.js";
+import {
+  loadConfirmationTexts,
+  confirmationBlockHtml,
+  wireConfirmation,
+  confirmationPayload,
+  isLegalTextsChanged,
+} from "../lib/order-confirmation.js";
 
-const STEPS = ["kunde", "produkte", "uebersicht", "erfolg"];
+const STEPS = ["kunde", "produkte", "uebersicht", "bestaetigung", "erfolg"];
 const STEP_LABELS = {
   kunde: "Endkunde wählen",
   produkte: "Artikel wählen",
   uebersicht: "Übersicht",
+  bestaetigung: "Bestätigung",
   erfolg: "Erfolg",
 };
 const STEP_DESCRIPTIONS = {
   kunde: "Wählen Sie den Endkunden dieser Bestellung aus oder legen Sie einen neuen an.",
   produkte: "Wählen Sie die Artikel für diese Bestellung aus und legen Sie sie in den Warenkorb.",
   uebersicht:
-    "Prüfen Sie Ihre Bestellung und geben Sie sie auf. Über die Schritte oben können Sie jederzeit zurückgehen, um etwas zu ändern.",
+    "Prüfen Sie Adresse und Warenkorb. Über die Schritte oben können Sie jederzeit zurückgehen, um etwas zu ändern.",
+  bestaetigung:
+    "Bestätigen Sie die drei Punkte und geben Sie die Bestellung kostenpflichtig auf.",
   erfolg: "Ihre Bestellung wurde erfolgreich aufgegeben.",
 };
 
@@ -64,11 +74,13 @@ class PartnerOrderNewPage extends HTMLElement {
   async load() {
     this.resetState();
     try {
-      const [products, customers, profile] = await Promise.all([
+      const [products, customers, profile, confirmationTexts] = await Promise.all([
         apiFetch("/partner/products"),
         apiFetch("/partner/customers"),
         apiFetch("/partner/profile"),
+        loadConfirmationTexts(),
       ]);
+      this.confirmationTexts = confirmationTexts;
       this.customers = customers;
       this.commissionPercent = profile.commissionPercent;
       if (products.length === 0) {
@@ -129,6 +141,7 @@ class PartnerOrderNewPage extends HTMLElement {
         return this.hasConfirmedKunde();
       case "produkte":
       case "uebersicht":
+      case "bestaetigung":
         return this.state.cart.length > 0;
       case "erfolg":
         return this.state.order != null;
@@ -227,6 +240,8 @@ class PartnerOrderNewPage extends HTMLElement {
         return this.produkteStepHtml();
       case "uebersicht":
         return this.uebersichtStepHtml();
+      case "bestaetigung":
+        return this.bestaetigungStepHtml();
       case "erfolg":
         return this.erfolgStepHtml();
       default:
@@ -242,6 +257,8 @@ class PartnerOrderNewPage extends HTMLElement {
         return this.wireProdukteStep();
       case "uebersicht":
         return this.wireUebersichtStep();
+      case "bestaetigung":
+        return this.wireBestaetigungStep();
       case "erfolg":
         return this.wireErfolgStep();
     }
@@ -395,14 +412,14 @@ class PartnerOrderNewPage extends HTMLElement {
     const kunde = this.selectedKunde();
     return `
       <div class="wizard-step--uebersicht">
-        <p>Bitte Bestellung überprüfen und kostenpflichtig aufgeben</p>
+        <p>Bitte Adresse und Warenkorb überprüfen.</p>
         <div class="uebersicht-layout">
-          ${kunde ? kundeDetailsHtml(kunde) : "<div></div>"}
+          ${kunde ? kundeDetailsHtml(kunde, { heading: "Rechnungs- und Lieferadresse" }) : "<div></div>"}
           <div class="cart cart--summary" id="cart-step-root">${cartSummaryHtml(this.state.cart, this.commissionPercent, { showSubmit: false })}</div>
         </div>
         <div class="wizard-step__actions">
           <button type="button" class="button-secondary" id="wizard-prev-btn">Zurück</button>
-          <button type="button" id="cart-submit-btn" class="button-primary">Bestellung aufgeben</button>
+          <button type="button" id="uebersicht-weiter-btn" class="button-primary">Weiter</button>
         </div>
       </div>`;
   }
@@ -411,9 +428,32 @@ class PartnerOrderNewPage extends HTMLElement {
     // Read-only review - no quantity/remove wiring here (per the "don't edit in
     // place" change); changing anything means going back via the checkpoint bar.
     wireCartSummaryThumbs(this.content.querySelector("#cart-step-root"));
-    this.content.querySelector(".wizard-step--uebersicht").addEventListener("click", (event) => {
-      if (event.target.closest("#cart-submit-btn")) this.handleSubmit();
-    });
+    this.content.querySelector("#uebersicht-weiter-btn").addEventListener("click", () => this.advanceTo("bestaetigung"));
+  }
+
+  // ---- Step: Bestätigung ----
+
+  // Own step for the legal confirmation (order-legal-confirmation spec); address and cart were
+  // reviewed in the preceding "Übersicht" step. Every render starts unticked (also after going
+  // back and returning); only a 409 re-render keeps the first one (keepConfirmation).
+  bestaetigungStepHtml() {
+    const keep = this.keepConfirmation ?? {};
+    this.keepConfirmation = null;
+    return `
+      <div class="wizard-step--bestaetigung">
+        ${confirmationBlockHtml(this.confirmationTexts, keep)}
+        <p>Bitte Bestellung überprüfen und kostenpflichtig aufgeben</p>
+        <div class="wizard-step__actions">
+          <button type="button" class="button-secondary" id="wizard-prev-btn">Zurück</button>
+          <button type="button" id="cart-submit-btn" class="button-primary">Bestellung aufgeben</button>
+        </div>
+      </div>`;
+  }
+
+  wireBestaetigungStep() {
+    const submit = this.content.querySelector("#cart-submit-btn");
+    wireConfirmation(this.content, submit);
+    submit.addEventListener("click", () => this.handleSubmit());
   }
 
   async handleSubmit() {
@@ -428,6 +468,7 @@ class PartnerOrderNewPage extends HTMLElement {
     const payload = {
       kundeId: this.state.kundeId,
       items: this.state.cart.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
+      confirmation: confirmationPayload(this.content, this.confirmationTexts),
     };
 
     try {
@@ -437,9 +478,19 @@ class PartnerOrderNewPage extends HTMLElement {
       this.advanceTo("erfolg");
     } catch (error) {
       showToast(error.message, "error");
-      if (submitBtn) {
-        submitBtn.disabled = false;
+      if (isLegalTextsChanged(error)) {
+        // New AGB/Widerruf links; the cart and the first tick stay, ticks 2 and 3 must be set again.
+        const foreignAddress = this.content.querySelector('[data-order-confirmation] input[name="foreignAddress"]')?.checked;
+        try {
+          this.confirmationTexts = await loadConfirmationTexts();
+        } catch (reloadError) {
+          showToast(reloadError.message, "error");
+        }
+        this.keepConfirmation = { foreignAddress };
+        this.renderStep();
+      } else if (submitBtn) {
         submitBtn.textContent = "Bestellung aufgeben";
+        wireConfirmation(this.content, submitBtn);
       }
     } finally {
       this.submitting = false;

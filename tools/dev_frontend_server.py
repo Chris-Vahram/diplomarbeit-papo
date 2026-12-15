@@ -3,7 +3,8 @@
 
 Same table as deploy/caddy/Caddyfile: `/` is the public landing page, the portal
 lives under `/portal/` (hash routing, `/portal` redirects), `/impressum` and
-`/datenschutz` and `/bestaetigen` are static pages, every /shop/<kennung> path gets shop.html, existing
+`/datenschutz` and `/bestaetigen` are static pages, /rechtstexte/<art>/<version>
+gets rechtstexte.html, every /shop/<kennung> path gets shop.html, existing
 files are served as-is and everything else answers 404 with 404.html.
 """
 
@@ -30,6 +31,8 @@ def route(path):
         return "/shop.html", True
     if path.startswith("/portal/"):
         return "/index.html", True
+    if path.startswith("/rechtstexte/"):
+        return "/rechtstexte.html", True
     if path in EXACT_PAGES:
         return EXACT_PAGES[path], False
     if (FRONTEND_DIR / unquote(path).lstrip("/")).is_file():

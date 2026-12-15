@@ -2,9 +2,7 @@
 
 ## Purpose
 Partner-driven orders for end customers with automatic partner assignment, the status flow submitted -> reviewed -> fulfilled, shipping confirmation, and guards against inactive partners, double submission and unrealistic quantities.
-
 ## Requirements
-
 ### Requirement: Shipping confirmation on fulfilment
 When the company advances an order to `fulfilled`, the system SHALL render a simulated shipping confirmation in-app (no real e-mail send), consistent with the simulated order confirmation shown on submission. This satisfies the shipping-confirmation half of FR-17, which is currently missing.
 
@@ -169,3 +167,17 @@ Order items created before net snapshots existed SHALL keep no net, PP, QP or pr
 #### Scenario: Legacy order line unchanged
 - **WHEN** an order from before this change has 3 pieces at gross 12.99 and 20 percent with stored net value 32.48
 - **THEN** after the change its details and receipt still show net 32.48 and its item has no net, PP, QP or product-group snapshot
+
+### Requirement: Portal orders require legal confirmation
+Every portal order creation path (partner order and company manual order) SHALL require a complete confirmation according to `order-legal-confirmation` before an order is stored. The check SHALL run after the DOI check and SHALL be shared by both paths.
+
+#### Scenario: Company manual order without confirmation
+- **WHEN** the company submits a manual order without all three confirmations
+- **THEN** the request is rejected with 400 and no order or commission record is created
+
+### Requirement: Orders store legal text versions
+Every new order, portal or shop, SHALL store the versions of the AGB and Widerrufsbelehrung valid for it: for portal orders the confirmed versions, for shop orders the company's current versions at order time. Orders created before this change SHALL keep empty versions.
+
+#### Scenario: Shop order
+- **WHEN** a visitor places a shop order
+- **THEN** the stored order carries the company's current AGB and Widerrufsbelehrung versions

@@ -65,4 +65,12 @@ class PublicShopSwitchOffTest {
         org.junit.jupiter.api.Assertions.assertEquals(at.papo.partnerportal.customer.DoiStatus.BESTAETIGT,
                 at.papo.partnerportal.doi.DoiTestSupport.kunde(id).doiStatus);
     }
+
+    // legal-text-versions spec: the public legal-text page does not depend on the shop kill switch.
+    @Test
+    void legalTextPageWorksWhileShopsAreOff() {
+        given().when().get("/api/public/legal-texts/agb/" + at.papo.partnerportal.doi.LegalVersions.PLACEHOLDER)
+                .then().statusCode(200)
+                .body("placeholder", is(true));
+    }
 }

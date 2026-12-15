@@ -10,6 +10,7 @@ import at.papo.partnerportal.order.OrderItem;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.product.Product;
 import at.papo.partnerportal.support.KeycloakTestTokens;
+import at.papo.partnerportal.support.OrderConfirmations;
 import at.papo.partnerportal.support.TestCustomers;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
@@ -54,13 +55,13 @@ class OrderDoiBlockTest {
 
     private io.restassured.response.Response partnerOrder(long kundeId) {
         return given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"kundeId\":" + kundeId + "," + items() + "}")
+                .body(OrderConfirmations.confirm(partnerToken, "{\"kundeId\":" + kundeId + "," + items() + "}"))
                 .when().post("/api/partner/orders");
     }
 
     private io.restassured.response.Response companyOrder(long kundeId) {
         return given().auth().oauth2(companyToken).contentType("application/json")
-                .body("{\"partnerId\":" + partnerId + ",\"kundeId\":" + kundeId + "," + items() + "}")
+                .body(OrderConfirmations.confirm(companyToken, "{\"partnerId\":" + partnerId + ",\"kundeId\":" + kundeId + "," + items() + "}"))
                 .when().post("/api/company/orders");
     }
 
@@ -112,13 +113,13 @@ class OrderDoiBlockTest {
         long kunden = QuarkusTransaction.requiringNew().call(() -> Kunde.count());
         List<Long> before = counts();
         given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"newKunde\":{\"lastName\":\"Inline\",\"email\":\"inline@example.at\",\"address\":"
-                        + DoiTestSupport.ADDRESS + "}," + items() + "}")
+                .body(OrderConfirmations.confirm(partnerToken, "{\"newKunde\":{\"lastName\":\"Inline\",\"email\":\"inline@example.at\",\"address\":"
+                        + DoiTestSupport.ADDRESS + "}," + items() + "}"))
                 .when().post("/api/partner/orders")
                 .then().statusCode(400);
         given().auth().oauth2(companyToken).contentType("application/json")
-                .body("{\"partnerId\":" + partnerId + ",\"newKunde\":{\"lastName\":\"Inline\",\"address\":"
-                        + DoiTestSupport.ADDRESS + "}," + items() + "}")
+                .body(OrderConfirmations.confirm(companyToken, "{\"partnerId\":" + partnerId + ",\"newKunde\":{\"lastName\":\"Inline\",\"address\":"
+                        + DoiTestSupport.ADDRESS + "}," + items() + "}"))
                 .when().post("/api/company/orders")
                 .then().statusCode(400);
         assertEquals(kunden, QuarkusTransaction.requiringNew().call(() -> Kunde.count()));

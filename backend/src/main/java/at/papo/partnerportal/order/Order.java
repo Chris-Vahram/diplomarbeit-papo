@@ -65,6 +65,15 @@ public class Order extends PanacheEntity {
     @Column(length = 16)
     public OrderOrigin origin = OrderOrigin.INTERNAL;
 
+    // AGB and Widerrufsbelehrung versions valid for this order (order-confirmation-with-legal-consent
+    // D4): the confirmed ones for portal orders, the current ones for shop orders. The customer
+    // confirmation links these versions. null for orders from before the change.
+    @Column(length = 32)
+    public String termsVersion;
+
+    @Column(length = 32)
+    public String withdrawalVersion;
+
     // Sets gross/net/tax from the item snapshots (gross, rate and, for new items, net).
     public void applyTotalsFromItems() {
         ArticleTax.Totals totals = ArticleTax.totals(items.stream()

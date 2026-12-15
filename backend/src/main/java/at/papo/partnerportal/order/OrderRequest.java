@@ -10,6 +10,8 @@ import java.util.List;
 public record OrderRequest(
         Long kundeId,
         @NotEmpty(message = "Bestellung muss mindestens einen Artikel enthalten.")
-        List<@Valid OrderItemRequest> items
+        List<@Valid OrderItemRequest> items,
+        // Mandatory legal confirmation (order-confirmation-with-legal-consent); checked in OrderService.
+        OrderConfirmationRequest confirmation
 ) {
 }

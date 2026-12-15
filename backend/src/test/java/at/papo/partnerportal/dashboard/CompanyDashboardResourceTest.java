@@ -2,6 +2,7 @@ package at.papo.partnerportal.dashboard;
 
 import at.papo.partnerportal.product.Product;
 import at.papo.partnerportal.support.KeycloakTestTokens;
+import at.papo.partnerportal.support.OrderConfirmations;
 import at.papo.partnerportal.support.TestCustomers;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.path.json.JsonPath;
@@ -41,8 +42,8 @@ class CompanyDashboardResourceTest {
                 "settlement.find { it.partnerName == 'Huemer GmbH' }.revenue", BigDecimal.class);
 
         int orderId = given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Firmendashboardtest") + ","
-                        + "\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
+                .body(OrderConfirmations.confirm(partnerToken, "{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Firmendashboardtest") + ","
+                        + "\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}"))
                 .when().post("/api/partner/orders")
                 .then().statusCode(200)
                 .extract().path("id");
@@ -82,8 +83,8 @@ class CompanyDashboardResourceTest {
                 .extract().jsonPath().getLong("fulfilledOrderCount");
 
         int orderId = given().auth().oauth2(partnerToken).contentType("application/json")
-                .body("{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Reviewedtest") + ","
-                        + "\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
+                .body(OrderConfirmations.confirm(partnerToken, "{\"kundeId\":" + TestCustomers.confirmed("PARTNER-DEMO", "Reviewedtest") + ","
+                        + "\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}"))
                 .when().post("/api/partner/orders")
                 .then().statusCode(200)
                 .extract().path("id");

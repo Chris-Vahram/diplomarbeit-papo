@@ -1196,3 +1196,26 @@ html:has(> body.public) {
   background: var(--status-active-bg);
   color: var(--status-active-text);
 }
+
+/* ─── Rechtstext-Fassung (/rechtstexte/<art>/<version>) ─────── */
+
+.legal-version__placeholder {
+  padding: var(--spacing-4);
+  border-radius: var(--radius-md);
+  background: var(--color-neutral-100);
+  font-weight: var(--font-weight-semibold);
+}
+
+.legal-version__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3);
+  margin-top: var(--spacing-6);
+}
+
+@media print {
+  body:has(.legal-version) :is(.public-header, .public-footer, .public-skip),
+  .legal-version__actions { display: none !important; }
+  /* base.css prints only #print-root (portal receipts); this page prints its own main. */
+  body > #inhalt.legal-version { display: block !important; color: #000; }
+}

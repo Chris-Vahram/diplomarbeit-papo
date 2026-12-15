@@ -1,6 +1,7 @@
 package at.papo.partnerportal.business;
 
 import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.legal.LegalTextArchive;
 import at.papo.partnerportal.security.CurrentCompany;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -17,6 +18,9 @@ public class CompanyProfileService {
 
     @Inject
     CurrentCompany currentCompany;
+
+    @Inject
+    LegalTextArchive legalTextArchive;
 
     public CompanyProfileDto get() {
         return CompanyProfileDto.from(currentCompany.resolve());
@@ -52,6 +56,8 @@ public class CompanyProfileService {
         profile.legalAgb = normalizeLegal(request.agb());
         profile.legalDatenschutz = normalizeLegal(request.datenschutz());
         profile.legalWiderruf = normalizeLegal(request.widerruf());
+        // Every saved version stays retrievable for the orders and consents that refer to it.
+        legalTextArchive.storeCurrent(profile);
         return CompanyLegalTextsDto.from(profile);
     }
 

@@ -184,6 +184,8 @@ The system shall allow a partner to select an existing end customer or create a 
 ### FR-11 Partner-Driven Order Creation
 The system shall allow a partner to create an order for a selected end customer, containing one or more enabled articles each with a quantity.
 
+> **Update 12.12.2026 (`order-confirmation-with-legal-consent`, Pflichtenheft der Firma §7.2.1, BR-36, T-25):** Before submitting, the review shows billing/delivery address, cart, a notice and three mandatory checkboxes (foreign address, withdrawal information, terms accepted); the same applies to the company's manual order. The server rejects incomplete confirmations (400) and outdated legal text versions (409). Each accepted order stores a confirmation record and the AGB/Widerrufsbelehrung versions; the customer confirmation mail links these immutable versions on `/rechtstexte/<art>/<version>`. Deviations A-07 and A-08.
+
 ### FR-12 Order-to-Partner Assignment
 The system shall automatically assign each order to the partner who created it.
 

@@ -2,6 +2,7 @@ package at.papo.partnerportal.mail;
 
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.product.Product;
+import at.papo.partnerportal.support.OrderConfirmations;
 import at.papo.partnerportal.support.TestCustomers;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 
@@ -30,7 +31,7 @@ final class OrderEmailTestSupport {
     static io.restassured.response.Response order(String token, String lastName, String email) {
         long kundeId = TestCustomers.confirmed("PARTNER-DEMO", lastName, email);
         return given().auth().oauth2(token).contentType("application/json")
-                .body("{\"kundeId\":" + kundeId + ",\"items\":[{\"productId\":" + productId() + ",\"quantity\":2}]}")
+                .body(OrderConfirmations.confirm(token, "{\"kundeId\":" + kundeId + ",\"items\":[{\"productId\":" + productId() + ",\"quantity\":2}]}"))
                 .when().post("/api/partner/orders");
     }
 

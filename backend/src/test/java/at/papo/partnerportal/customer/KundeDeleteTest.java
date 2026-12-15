@@ -5,6 +5,7 @@ import at.papo.partnerportal.doi.CustomerDoiToken;
 import at.papo.partnerportal.mail.CustomerEmail;
 import at.papo.partnerportal.product.Product;
 import at.papo.partnerportal.support.KeycloakTestTokens;
+import at.papo.partnerportal.support.OrderConfirmations;
 import at.papo.partnerportal.support.TestCustomers;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
@@ -58,7 +59,7 @@ class KundeDeleteTest {
         long productId = QuarkusTransaction.requiringNew().call(() ->
                 Product.<Product>find("name", "Akkuschrauber 18V Set").firstResult().id);
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"kundeId\":" + id + ",\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}")
+                .body(OrderConfirmations.confirm(token, "{\"kundeId\":" + id + ",\"items\":[{\"productId\":" + productId + ",\"quantity\":1}]}"))
                 .when().post("/api/partner/orders").then().statusCode(200);
 
         given().auth().oauth2(token).when().delete("/api/partner/customers/" + id)

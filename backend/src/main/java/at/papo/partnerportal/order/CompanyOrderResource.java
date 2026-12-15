@@ -1,6 +1,7 @@
 package at.papo.partnerportal.order;
 
 import at.papo.partnerportal.export.CsvExportService;
+import at.papo.partnerportal.legal.OrderConfirmation;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -12,6 +13,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import org.eclipse.microprofile.jwt.JsonWebToken;
 
 import java.util.List;
 
@@ -28,6 +30,9 @@ public class CompanyOrderResource {
 
     @Inject
     CsvExportService csvExportService;
+
+    @Inject
+    JsonWebToken jwt;
 
     @GET
     public List<OrderDto> list() {
@@ -53,7 +58,8 @@ public class CompanyOrderResource {
     // "Bestellung manuell anlegen").
     @POST
     public OrderDto create(@Valid CompanyOrderRequest request) {
-        return orderService.createForPartnerId(request.partnerId(), request);
+        return orderService.createForPartnerId(request.partnerId(), request, new OrderService.Actor(
+                OrderConfirmation.ActorRole.COMPANY, jwt.getSubject(), jwt.getClaim("preferred_username")));
     }
 
     @PUT
