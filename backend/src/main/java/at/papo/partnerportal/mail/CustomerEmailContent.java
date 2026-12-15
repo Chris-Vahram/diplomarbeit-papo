@@ -24,7 +24,9 @@ final class CustomerEmailContent {
         Kunde kunde = email.kunde;
         String company = companyName(kunde.ownerPartner.company);
         String partner = kunde.ownerPartner.displayName();
-        String name = customerName(kunde);
+        // Greeting names the person (for FIRMA the contact person), partner notices the display name.
+        String person = kunde.personName();
+        String name = kunde.displayName();
         String subject;
         MailLayout mail = new MailLayout();
         if (redirected) {
@@ -36,7 +38,7 @@ final class CustomerEmailContent {
                 boolean reminder = email.type == CustomerEmail.Type.DOI_REMINDER;
                 String deadline = date(email.linkExpiresAt);
                 subject = (reminder ? "Erinnerung: " : "") + "Bitte bestätigen Sie Ihre Registrierung bei " + company;
-                mail.paragraph("Guten Tag " + name + ",")
+                mail.paragraph("Guten Tag " + person + ",")
                         .paragraph(partner + " hat Ihre Registrierung bei " + company
                                 + " vorbereitet, um in Ihrem Namen Bestellungen vorzubereiten und durchzuführen.");
                 if (reminder) {
@@ -88,10 +90,6 @@ final class CustomerEmailContent {
 
     private static String date(Instant instant) {
         return instant == null ? "" : DATE.format(instant);
-    }
-
-    private static String customerName(Kunde kunde) {
-        return (kunde.firstName != null && !kunde.firstName.isBlank() ? kunde.firstName + " " : "") + kunde.lastName;
     }
 
     private static String companyName(CompanyProfile profile) {

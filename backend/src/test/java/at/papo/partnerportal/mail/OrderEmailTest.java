@@ -88,6 +88,33 @@ class OrderEmailTest {
         assertTrue(sent.stream().allMatch(r -> r.recipientAddress.contains("***")), "address masked after sending");
     }
 
+    // add-customer-master-data: company customer with contact person and different delivery address.
+    @Test
+    void companyCustomerIsGreetedByContactAndGetsDeliveryAddress() {
+        long kundeId = at.papo.partnerportal.support.TestCustomers.confirmed("PARTNER-DEMO", "Huber", "muster@example.at");
+        QuarkusTransaction.requiringNew().run(() -> {
+            Kunde kunde = Kunde.findById(kundeId);
+            kunde.customerType = at.papo.partnerportal.customer.CustomerType.FIRMA;
+            kunde.companyName = "Muster GmbH";
+            kunde.salutation = at.papo.partnerportal.partner.Salutation.FRAU;
+            kunde.firstName = "Anna";
+            kunde.deliveryAddress = new at.papo.partnerportal.common.Address("Stadtplatz 2", "4600", "Wels", "DE");
+        });
+        long id = given().auth().oauth2(partnerToken).contentType("application/json")
+                .body(OrderConfirmations.confirm(partnerToken, "{\"kundeId\":" + kundeId + ",\"items\":[{\"productId\":"
+                        + OrderEmailTestSupport.productId() + ",\"quantity\":1}]}"))
+                .when().post("/api/partner/orders").then().statusCode(200).extract().jsonPath().getLong("id");
+        sender.sendDue();
+
+        String text = mailbox.getMailsSentTo("muster@example.at").get(0).getText();
+        assertTrue(text.contains("Guten Tag Anna Huber,"), text);
+        assertTrue(text.contains("Muster GmbH") && text.contains("z. Hd. Frau Anna Huber"), text);
+        assertTrue(text.contains("4600 Wels") && text.contains("Deutschland"), text);
+        assertFalse(text.contains("4020 Linz"), "billing address is not the delivery address");
+        assertTrue(mailbox.getMailsSentTo("partner-demo@example.at").stream()
+                .anyMatch(m -> m.getSubject().equals("Neue Bestellung Nr. " + id + " für Muster GmbH")));
+    }
+
     @Test
     void customerWithoutEmailGetsNoMail() {
         long id = order(partnerToken, "Ohne Mail", null).then().statusCode(200)

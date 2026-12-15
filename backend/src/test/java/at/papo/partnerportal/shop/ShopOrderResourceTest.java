@@ -114,6 +114,11 @@ class ShopOrderResourceTest {
             assertEquals(0, price.multiply(BigDecimal.valueOf(2)).compareTo(order.orderValue));
             assertEquals(0, price.compareTo(order.items.get(0).unitPriceSnapshot));
             assertEquals(KundeOrigin.SHOP, order.kunde.origin);
+            // add-customer-master-data: shop customers are private, dated, with free-text country.
+            assertEquals(at.papo.partnerportal.customer.CustomerType.PRIVAT, order.kunde.customerType);
+            assertTrue(order.kunde.createdAt != null);
+            assertEquals("Österreich", order.kunde.address.country);
+            assertEquals(null, order.kunde.salutation);
             assertEquals(order.partner.id, order.kunde.ownerPartner.id);
             CommissionRecord commission = CommissionRecord.find("order", order).firstResult();
             assertEquals(0, order.partner.commissionPercent.compareTo(commission.commissionPercentUsed));
