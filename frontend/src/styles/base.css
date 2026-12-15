@@ -2005,8 +2005,9 @@ modal-dialog[hidden] { display: none; }
 
 .form-step {
   min-height: 11rem;
-  padding-top: var(--spacing-4);
+  padding-top: var(--spacing-3);
   border-top: 0.0625rem solid var(--border-default);
+  border-radius: 0;
 }
 
 .form-step__title {
@@ -2755,7 +2756,7 @@ form-field {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
   align-items: end;
-  gap: var(--spacing-4) var(--spacing-6);
+  gap: var(--spacing-5) var(--spacing-6);
 }
 
 .customer-dialog__span-3 { grid-column: span 3; }
@@ -2764,7 +2765,29 @@ form-field {
 .customer-dialog__span-6 { grid-column: span 6; }
 .customer-dialog__span-12 { grid-column: 1 / -1; }
 
-.customer-dialog__grid .is-reserved { visibility: hidden; }
+.customer-dialog__grid form-field.is-inactive { opacity: 0.5; }
+
+.customer-create-dialog .consent-fields { margin-top: var(--spacing-2); }
+
+/* Sections (Person, Adressen) separated by a line; the floated legend sits below the line
+   instead of cutting into it. */
+.customer-create-dialog fieldset.customer-person,
+.customer-create-dialog fieldset.customer-address {
+  padding-top: var(--spacing-3);
+  border-top: 0.0625rem solid var(--border-default);
+  border-radius: 0;
+}
+
+.customer-create-dialog .customer-person > legend,
+.customer-create-dialog .customer-address > legend {
+  float: left;
+  width: 100%;
+}
+
+.customer-create-dialog .customer-person > legend + *,
+.customer-create-dialog .customer-address > legend + * {
+  clear: both;
+}
 
 .customer-person__row {
   display: grid;
@@ -2818,7 +2841,6 @@ form-field {
 
 @media (max-width: 56rem) {
   .customer-dialog__grid > * { grid-column: 1 / -1; }
-  .customer-dialog__grid .is-reserved { display: none; }
   .customer-person__row { grid-template-columns: 1fr 1fr; }
 }
 
@@ -3041,8 +3063,9 @@ form-field {
 .shop-panel__details dd { overflow-wrap: anywhere; }
 .shop-panel__section {
   margin-top: var(--spacing-5);
-  padding-top: var(--spacing-4);
+  padding-top: var(--spacing-3);
   border-top: 0.0625rem solid var(--border-default);
+  border-radius: 0;
 }
 .shop-panel__section h4 {
   margin: 0 0 var(--spacing-3);

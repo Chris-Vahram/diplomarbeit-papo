@@ -237,8 +237,8 @@ class CustomerDialog extends HTMLElement {
   // "Firma" shows the required company name and labels the person as contact person.
   syncType() {
     const company = this.form.elements.customerType.value === "FIRMA";
-    // Reserved space keeps the dialog size when switching Privat/Firma.
-    this.companyField.classList.toggle("is-reserved", !company);
+    // Always shown (disabled for Privat), so the dialog keeps its size and layout.
+    this.companyField.classList.toggle("is-inactive", !company);
     this.form.elements.companyName.required = company;
     this.form.elements.companyName.disabled = !company;
     this.personLegend.textContent = company ? "Kontaktperson" : "Person";
@@ -314,7 +314,7 @@ class CustomerDialog extends HTMLElement {
     this.pending = pending;
     this.form.querySelectorAll("input, select, button").forEach((control) => {
       if (control.closest("[data-consent]") && this.consent.hidden) return;
-      if (control.name === "companyName" && this.companyField.classList.contains("is-reserved")) return;
+      if (control.name === "companyName" && this.companyField.classList.contains("is-inactive")) return;
       control.disabled = pending;
     });
   }
