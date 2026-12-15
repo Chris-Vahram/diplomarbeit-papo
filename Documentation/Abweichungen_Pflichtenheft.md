@@ -154,8 +154,8 @@ igL/Reverse Charge, die Steuermatrix und die übrigen genannten Felder fehlen. B
 vorläufige Nummern `PAPO-<id>`.
 
 **Begründung:** Lieferland statt Rechnungsland ist eine Arbeitsannahme: Bei Waren an Privatkunden zählt in der
-Regel der Bestimmungsort, und so bleibt auch eine Lieferung an eine andere Adresse richtig bepreist. Für Shopkunden
-ist das Land Freitext, daher keine Zonenwahl im Shop. Provisionsmodell und
+Regel der Bestimmungsort, und so bleibt auch eine Lieferung an eine andere Adresse richtig bepreist. Der Shop zeigt
+öffentlich AT-Bruttopreise; Shopbestellungen bleiben daher in Zone AT, auch mit Land Deutschland. Provisionsmodell und
 Einschulungsfelder gehören zu 4T.1 und 4C, die übrigen Felder sind in der Aufgabenliste unter „Später“ geplant.
 Ohne BMD-Beispieldatei ist das Format der Artikelnummer eine Annahme (Buchstaben, Ziffern, `-`, `.`, `/`,
 höchstens 30 Zeichen).
@@ -305,6 +305,9 @@ Kontaktperson).
 **Was abweicht:**
 
 - **Land:** Auswahl nur „Österreich“ und „Deutschland“, gespeichert als `AT`/`DE`. Andere Länder sind nicht wählbar.
+  Seit `snapshot-order-addresses` gilt das auch für Shop-Kasse und Shop-Kundenkonto; eindeutige Ländertexte
+  bestehender Shopkunden wurden übernommen. Wer außerhalb von Österreich und Deutschland wohnt, kann im Shop nicht
+  bestellen.
 - **Sprache:** „Deutsch“ oder „Englisch“ wird nur gespeichert und angezeigt; Mails und Seiten bleiben deutsch.
 - **Firmenkunden:** keine UID-Nummer, kein Reverse-Charge; die Kontaktperson ist immer Pflicht.
 - **Bestandskunden:** Fehlende Anrede, Telefon, Sprache oder ein unklares Land werden nicht erfunden. Die Übersicht
@@ -319,7 +322,7 @@ DE (A-04). Übersetzte Inhalte, UID-Prüfung und Reverse-Charge wären eigene, g
 
 **Rückfragen an die Firma:**
 
-1. Werden Endkunden außerhalb von Österreich und Deutschland beliefert?
+1. Werden Endkunden außerhalb von Österreich und Deutschland beliefert, im Portal oder im Webshop?
 2. Soll die Sprache später Mails und Belege beeinflussen?
 3. Braucht es bei Firmenkunden eine UID-Nummer (z. B. für Reverse-Charge)?
 

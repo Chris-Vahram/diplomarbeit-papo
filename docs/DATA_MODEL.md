@@ -355,7 +355,7 @@ Bestellungen hinweg. Pflicht im Portal (`add-customer-master-data`): Kundentyp P
 bei Firma der Firmenname, Anrede, Vor- und Nachname (bei Firma die Kontaktperson), E-Mail,
 Telefon, Rechnungsadresse mit Land `AT`/`DE` und Sprache; die Lieferadresse ist optional. Der
 Anzeigename ist bei Firmen der Firmenname, sonst Vor- und Nachname. Shop-Kunden sind immer
-„Privat“ und behalten ihr Land als Freitext. `ownerPartner` scoped den Datensatz auf den anlegenden Partner — ein Partner
+„Privat“; seit `snapshot-order-addresses` wählen auch sie das Land `AT`/`DE`. `ownerPartner` scoped den Datensatz auf den anlegenden Partner — ein Partner
 sieht nie die Kunden eines anderen Partners; die Firma sieht Kundendaten nur
 indirekt über die Bestelldetails.
 

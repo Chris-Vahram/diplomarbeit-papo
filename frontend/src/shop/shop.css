@@ -1212,7 +1212,8 @@ a.shop-cart__name:hover { text-decoration: underline; }
 .shop-field[data-field="country"] { grid-column: span 3; }
 .shop-field > label { font-size: 0.875rem; font-weight: 600; line-height: 1.4; }
 .shop-field__optional { color: var(--shop-muted); font-weight: 400; }
-.shop-field input {
+.shop-field input,
+.shop-field select {
   width: 100%;
   min-height: 3rem;
   padding: 0.6875rem 0.875rem;
@@ -1225,12 +1226,15 @@ a.shop-cart__name:hover { text-decoration: underline; }
   caret-color: var(--shop-accent);
   transition: border-color 160ms ease, box-shadow 200ms var(--shop-ease);
 }
+.shop-field select:hover,
 .shop-field input:hover { border-color: color-mix(in srgb, var(--shop-text) 72%, var(--shop-surface)); }
+.shop-field select:focus-visible,
 .shop-field input:focus-visible {
   outline: none;
   border-color: var(--shop-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--shop-accent) 30%, transparent);
 }
+.shop-field select[aria-invalid],
 .shop-field input[aria-invalid] { border-color: var(--inquiry-error); }
 .shop-field__error { margin: 0; color: var(--inquiry-error); font-size: 0.8125rem; font-weight: 600; }
 .shop-checkout__form fieldset:disabled { opacity: 0.7; }

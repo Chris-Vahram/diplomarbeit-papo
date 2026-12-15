@@ -8,10 +8,9 @@ export function customerZone(kunde) {
   return delivery?.country === "DE" ? "DE" : "AT";
 }
 
-// Portal customers need AT/DE in billing and delivery address to be orderable; shop customers
-// keep free-text countries.
+// Billing and delivery address need AT/DE to be orderable, for portal and shop customers (D6).
 export function hasValidCountry(kunde) {
-  if (kunde.origin === "SHOP" || !kunde.address) return true;
+  if (!kunde.address) return true;
   return VALID_COUNTRIES.includes(kunde.address.country)
     && (!kunde.deliveryAddress || VALID_COUNTRIES.includes(kunde.deliveryAddress.country));
 }

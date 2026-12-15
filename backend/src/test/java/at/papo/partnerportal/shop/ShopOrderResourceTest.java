@@ -102,8 +102,22 @@ class ShopOrderResourceTest {
             Order order = Order.findById((long) number);
             assertEquals(at.papo.partnerportal.order.PriceZone.AT, order.priceZone);
             assertEquals(0, price.compareTo(order.items.get(0).unitPriceSnapshot));
-            assertEquals("Deutschland", order.shippingAddress.country);
+            assertEquals("DE", order.shippingAddress.country);
+            assertEquals("DE", order.kunde.address.country);
         });
+    }
+
+    @Test
+    void otherCountryIsRejected() {
+        String kennung = demoShop();
+        String lastName = "Shop-" + UUID.randomUUID();
+        Map<String, Object> body = checkout(lastName, List.of(line("Akkuschrauber 18V Set", 1)));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> customer = (Map<String, Object>) body.get("customer");
+        customer.put("country", "Schweiz");
+        visitor().body(body).when().post("/api/shop/" + kennung + "/orders")
+                .then().statusCode(400).body("message", org.hamcrest.Matchers.is("Bitte ein gültiges Land wählen."));
+        assertEquals(0L, ordersOf(lastName));
     }
 
     @Test
@@ -134,10 +148,10 @@ class ShopOrderResourceTest {
             assertEquals(0, price.multiply(BigDecimal.valueOf(2)).compareTo(order.orderValue));
             assertEquals(0, price.compareTo(order.items.get(0).unitPriceSnapshot));
             assertEquals(KundeOrigin.SHOP, order.kunde.origin);
-            // add-customer-master-data: shop customers are private, dated, with free-text country.
+            // add-customer-master-data: shop customers are private and dated; country AT/DE since D6.
             assertEquals(at.papo.partnerportal.customer.CustomerType.PRIVAT, order.kunde.customerType);
             assertTrue(order.kunde.createdAt != null);
-            assertEquals("Österreich", order.kunde.address.country);
+            assertEquals("AT", order.kunde.address.country);
             assertEquals(null, order.kunde.salutation);
             assertEquals(order.partner.id, order.kunde.ownerPartner.id);
             CommissionRecord commission = CommissionRecord.find("order", order).firstResult();

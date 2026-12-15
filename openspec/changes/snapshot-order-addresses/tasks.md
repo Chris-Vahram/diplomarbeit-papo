@@ -37,7 +37,10 @@
 
 ## 5. Shop country selection (added after code review, D6)
 
-- [ ] 5.1 Backend: `ShopOrderService` and `ShopCustomerService` accept only `AT`/`DE` (400 „Bitte ein gültiges Land wählen.“); `requireOrderable` checks the country for shop customers too; `CustomerMasterDataMigrationService` converts unambiguous shop customer and shop account countries. Tests: checkout with `DE` → stored `DE`, zone `AT`; "Schweiz" → 400, nothing stored; profile with "Schweiz" → 400; migration converts "Deutschland" of a shop customer and an account; portal order for a shop customer with "Ö" → 409.
-- [ ] 5.2 Frontend: country select in `shop-checkout.js` and `shop-account-page.js`, prefilled from profile; browser check at 1280 px and 390 px: guest checkout with „Deutschland“.
-- [ ] 5.3 Docs: A-09 (shop countries AT/DE, question other countries also for the shop), A-04 note removed; `partnerportal-quality` and `git diff --check`.
+- [x] 5.1 Backend: `ShopOrderService` and `ShopCustomerService` accept only `AT`/`DE` (400 „Bitte ein gültiges Land wählen.“); `requireOrderable` checks the country for shop customers too; `CustomerMasterDataMigrationService` converts unambiguous shop customer and shop account countries. Tests: checkout with `DE` → stored `DE`, zone `AT`; "Schweiz" → 400, nothing stored; profile with "Schweiz" → 400; migration converts "Deutschland" of a shop customer and an account; portal order for a shop customer with "Ö" → 409.
+- [x] 5.2 Frontend: country select in `shop-checkout.js` and `shop-account-page.js`, prefilled from profile; browser check at 1280 px and 390 px: guest checkout with „Deutschland“.
+  Ergebnis 15.12.2026 (lokal, Playwright, Shop `huemer-gmbh`), 1280 px und 390 px: Auswahl „Österreich“
+  (vorgewählt) und „Deutschland“; Gastbestellung mit München/„Deutschland“ → Bestätigung zeigt „Deutschland“,
+  Bestellung Herkunft Shop, Zone `AT`, Adresse mit Land `DE`. Keine Skriptfehler. Volle Testsuite 452/452 grün.
+- [x] 5.3 Docs: A-09 (shop countries AT/DE, question other countries also for the shop), A-04 note removed; `partnerportal-quality` and `git diff --check`.
 

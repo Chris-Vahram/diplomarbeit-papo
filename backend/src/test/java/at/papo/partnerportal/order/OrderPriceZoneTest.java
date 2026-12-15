@@ -118,6 +118,17 @@ class OrderPriceZoneTest {
     }
 
     @Test
+    void shopCustomerWithUnclearCountryBlocksPortalOrder() {
+        long kundeId = customer(k -> {
+            k.origin = at.papo.partnerportal.customer.KundeOrigin.SHOP;
+            k.doiStatus = null;
+            k.address.country = "Ö";
+        });
+        order(kundeId, article(true)).statusCode(409)
+                .body("message", is("Bitte zuerst das Land des Endkunden ergänzen."));
+    }
+
+    @Test
     void catalogShowsDerivedGermanGrossPrice() {
         int withDe = article(true);
         int withoutDe = article(false);

@@ -2,6 +2,7 @@ package at.papo.partnerportal.shop;
 
 import at.papo.partnerportal.common.AddressRequest;
 import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.customer.CustomerCountry;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.customer.KundeOrigin;
 import at.papo.partnerportal.customer.KundeRequest;
@@ -154,7 +155,11 @@ public class ShopOrderService {
         }
         String postalCode = required(customer.postalCode(), "Bitte eine Postleitzahl angeben.");
         String city = required(customer.city(), "Bitte einen Ort angeben.");
-        String country = clean(customer.country());
+        // Selection AT/DE like portal customers (snapshot-order-addresses D6).
+        String country = CustomerCountry.parse(customer.country());
+        if (country == null) {
+            throw new ApiException(400, CustomerCountry.INVALID_MESSAGE);
+        }
         String email = required(customer.email(), "Bitte eine E-Mail-Adresse angeben.");
         String firstName = clean(customer.firstName());
         String phone = clean(customer.phone());
@@ -170,7 +175,7 @@ public class ShopOrderService {
             throw new ApiException(400, "Die Telefonnummer ist ungültig.");
         }
         return new KundeRequest(lastName,
-                new AddressRequest(street, postalCode, city, country == null ? "Österreich" : country),
+                new AddressRequest(street, postalCode, city, country),
                 firstName, email, phone);
     }
 

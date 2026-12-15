@@ -206,7 +206,7 @@ function orderHtml(order) {
 // ---- Delivery data --------------------------------------------------------------------------
 
 function profileFormHtml(profile) {
-  const fields = PROFILE_FIELDS.map((field) => ({ ...field, value: profile[field.name] ?? (field.name === "country" ? "Österreich" : "") }));
+  const fields = PROFILE_FIELDS.map((field) => ({ ...field, value: profile[field.name] ?? (field.name === "country" ? "AT" : "") }));
   return `<form class="shop-panel shop-checkout__form shop-account__profile" data-profile novalidate>
     <fieldset>
       <legend class="shop-checkout__legend">Lieferdaten</legend>

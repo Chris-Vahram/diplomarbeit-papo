@@ -24,8 +24,8 @@ export function isOrderable(kunde) {
 export function notOrderableReason(kunde) {
   if (isOrderable(kunde)) return "";
   if (kunde.dataIncomplete) return "Daten unvollständig";
-  if (kunde.origin !== "SHOP" && kunde.doiStatus === "BESTAETIGT") return "Land fehlt";
-  return doiStatusLabel(kunde);
+  if (kunde.origin !== "SHOP" && kunde.doiStatus !== "BESTAETIGT") return doiStatusLabel(kunde);
+  return "Land fehlt";
 }
 
 // Text of the status badge, or "" for shop Endkunden.

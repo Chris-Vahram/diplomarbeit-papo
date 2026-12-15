@@ -108,6 +108,7 @@ class ShopCustomerAccountTest {
         customer.put("street", "Hauptplatz");
         customer.put("postalCode", "4020");
         customer.put("city", "Linz");
+        customer.put("country", "AT");
         customer.put("email", "kundin@example.test");
         long productId = QuarkusTransaction.requiringNew().call(
                 () -> Product.<Product>find("name", "Akkuschrauber 18V Set").firstResult().id);
@@ -196,7 +197,16 @@ class ShopCustomerAccountTest {
                 .body("lastName", is("Muster")).body("email", is("kontakt@example.test")).body("loginEmail", is(email));
         customer(token).when().get("/api/shop-customer/profile").then().statusCode(200)
                 .body("city", is("Linz")).body("phone", is("+43 732 123"))
-                .body("street", is("Landstraße 5"));
+                .body("street", is("Landstraße 5")).body("country", is("AT"));
+
+        // Country is a selection AT/DE (snapshot-order-addresses D6).
+        profile.put("country", "DE");
+        customer(token).body(profile).when().put("/api/shop-customer/profile").then().statusCode(200)
+                .body("country", is("DE"));
+        profile.put("country", "Schweiz");
+        customer(token).body(profile).when().put("/api/shop-customer/profile").then().statusCode(400)
+                .body("message", is("Bitte ein gültiges Land wählen."));
+        profile.put("country", "AT");
 
         profile.put("email", "kein-mail");
         customer(token).body(profile).when().put("/api/shop-customer/profile").then().statusCode(400)

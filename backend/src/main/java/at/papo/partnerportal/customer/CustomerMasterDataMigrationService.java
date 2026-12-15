@@ -7,8 +7,9 @@ import jakarta.transaction.Transactional;
 
 // add-customer-master-data D7, runs on every startup after PartnerMasterDataMigrationService.
 // Set-based and idempotent: customers without type become PRIVAT, unambiguous country texts of
-// portal customers become AT/DE. Everything else (shop rows, unclear countries, salutation,
-// telephone, language, creation date) stays as it is; nothing is invented.
+// customers and shop accounts become AT/DE (shop rows since snapshot-order-addresses D6).
+// Everything else (unclear countries, salutation, telephone, language, creation date) stays as it
+// is; nothing is invented.
 @ApplicationScoped
 public class CustomerMasterDataMigrationService {
 
@@ -27,8 +28,11 @@ public class CustomerMasterDataMigrationService {
     }
 
     private int country(String code, String names) {
-        return update("update kunde set country = '" + code + "' where origin = 'PORTAL'"
-                + " and lower(trim(country)) in (" + names + ") and country <> '" + code + "'");
+        String match = " lower(trim(country)) in (" + names + ") and country <> '" + code + "'";
+        return update("update kunde set country = '" + code + "' where" + match)
+                + update("update kunde set delivery_country = '" + code + "' where lower(trim(delivery_country)) in ("
+                        + names + ") and delivery_country <> '" + code + "'")
+                + update("update shop_customer_account set country = '" + code + "' where" + match);
     }
 
     private int update(String sql) {

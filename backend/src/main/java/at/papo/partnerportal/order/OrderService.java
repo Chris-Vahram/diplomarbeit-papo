@@ -273,9 +273,8 @@ public class OrderService {
         if (kunde.address == null) {
             throw new ApiException(409, "Bitte zuerst die Adresse des Endkunden ergänzen.");
         }
-        // The price zone needs a clear country (snapshot-order-addresses D3); shop customers keep free text.
-        if (kunde.origin != KundeOrigin.SHOP
-                && (!validCountry(kunde.address) || !validCountry(kunde.effectiveDeliveryAddress()))) {
+        // The price zone needs a clear country (snapshot-order-addresses D3/D6), shop customers included.
+        if (!validCountry(kunde.address) || !validCountry(kunde.effectiveDeliveryAddress())) {
             throw new ApiException(409, "Bitte zuerst das Land des Endkunden ergänzen.");
         }
     }
