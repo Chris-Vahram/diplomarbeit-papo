@@ -147,7 +147,10 @@ class PartnerOrderNewPage extends HTMLElement {
     for (const line of this.state.cart) line.product = byId.get(line.product.id) ?? line.product;
   }
 
+  // Re-prices first: the customer can change without a re-render (step "kunde"), and every guard
+  // (checkpoints, goToStep, submit) must judge the lines in the current zone.
   hasBlockedLines() {
+    this.syncCartZone();
     return this.state.cart.some((line) => line.product.noZonePrice);
   }
 
