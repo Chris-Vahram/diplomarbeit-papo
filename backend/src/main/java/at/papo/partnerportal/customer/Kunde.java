@@ -1,6 +1,7 @@
 package at.papo.partnerportal.customer;
 
 import at.papo.partnerportal.common.Address;
+import at.papo.partnerportal.legal.OrderConfirmation;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.partner.Salutation;
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
@@ -106,6 +107,18 @@ public class Kunde extends PanacheEntity {
     // Portal customer from before the DOI, confirmed by migration without authorization record.
     @Column(nullable = false, columnDefinition = "boolean not null default false")
     public boolean doiLegacy;
+
+    // Last edit by company or owning partner (company-endcustomer-overview D4); set only by
+    // KundeService.applyUpdate, null until the first edit. The subject is never sent to partners.
+    @Column(name = "last_changed_at")
+    public Instant lastChangedAt;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "last_changed_by_role", length = 10)
+    public OrderConfirmation.ActorRole lastChangedByRole;
+
+    @Column(name = "last_changed_by_subject", length = 64)
+    public String lastChangedBySubject;
 
     // Name shown everywhere (customer-management "Customer display name"), rules in CustomerNames.
     public String displayName() {

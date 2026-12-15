@@ -1,15 +1,15 @@
 ## 1. Backend: Firmenzugriff auf Endkunden
 
-- [ ] 1.1 Tests zuerst: `GET /api/company/customers` liefert alle Endkunden der Partner der eigenen Firma (Portal und Shop, auch von deaktivierten Partnern) mit Partnername, Partnernummer, Aktiv-Kennzeichen und letztem Bestelldatum; Endkunden einer zweiten Firma fehlen; Partnerrolle → 403, ohne Login → 401.
-- [ ] 1.2 `CompanyCustomerResource`, `KundeService.listForCompany` (eine Abfrage mit `join fetch` auf den Partner, D2), `CompanyKundeDto` mit eingebettetem `KundeDto` (D3). 1.1 grün.
-- [ ] 1.3 Tests zuerst: `GET /api/company/customers/{id}` liefert Stammdaten, Partner, DOI-Daten, Ermächtigung (Zeitpunkt, Textversionen; `null` bei Bestand und Shop) und Bestellungen (neueste zuerst); fremde oder unbekannte ID → 404 „Kunde nicht gefunden.“
-- [ ] 1.4 `findForCompanyOrThrow`, `detailForCompany`, `CompanyKundeDetailDto` (D2, D3). 1.3 grün.
+- [x] 1.1 Tests zuerst: `GET /api/company/customers` liefert alle Endkunden der Partner der eigenen Firma (Portal und Shop, auch von deaktivierten Partnern) mit Partnername, Partnernummer, Aktiv-Kennzeichen und letztem Bestelldatum; Endkunden einer zweiten Firma fehlen; Partnerrolle → 403, ohne Login → 401.
+- [x] 1.2 `CompanyCustomerResource`, `KundeService.listForCompany` (eine Abfrage mit `join fetch` auf den Partner, D2), `CompanyKundeDto` mit eingebettetem `KundeDto` (D3). 1.1 grün.
+- [x] 1.3 Tests zuerst: `GET /api/company/customers/{id}` liefert Stammdaten, Partner, DOI-Daten, Ermächtigung (Zeitpunkt, Textversionen; `null` bei Bestand und Shop) und Bestellungen (neueste zuerst); fremde oder unbekannte ID → 404 „Kunde nicht gefunden.“
+- [x] 1.4 `findForCompanyOrThrow`, `detailForCompany`, `CompanyKundeDetailDto` (D2, D3). 1.3 grün.
 
 ## 2. Backend: Bearbeitung und letzte Änderung
 
-- [ ] 2.1 Tests zuerst: Firma ändert Adresse eines bestätigten Portal-Endkunden → gespeichert, DOI bleibt bestätigt; Firma ändert E-Mail → `DOI_OFFEN`, DOI-Mail mit Besitzer-Partner und Partnerinfo in der Outbox; fehlendes Pflichtfeld → 400, nichts geändert; `ABGELAUFEN` → 409; Shop-Endkunde → 409 „Shop-Endkunden pflegen ihre Daten selbst.“; fremde ID → 404; Partnerrolle → 403; zusätzliches Partnerfeld im Body ändert den Besitzer nicht; bestehende Bestellungen behalten ihre gespeicherten Kundendaten.
-- [ ] 2.2 Tests zuerst: Bearbeitung durch Firma setzt `lastChangedAt`, Rolle `COMPANY` und Login-Subjekt; Bearbeitung durch Partner setzt Rolle `PARTNER`; Anlage, DOI-Bestätigung, Erinnerung und Löschschritte ändern die Werte nicht; Partner-Antworten enthalten Zeitpunkt und Rolle, aber kein Subjekt.
-- [ ] 2.3 Spalten `lastChangedAt`, `lastChangedByRole`, `lastChangedBySubject` an `Kunde` (D4); gemeinsame Methode `applyUpdate` für Partner- und Firmenweg, `updateForCompany` mit Shop- und Ablauf-Sperre (D1, D5, D7); `PUT /api/company/customers/{id}`; Kommentar in `KundeResource` anpassen. 2.1 und 2.2 grün, gesamte Backend-Suite grün (`-Dquarkus.http.test-port=8091`).
+- [x] 2.1 Tests zuerst: Firma ändert Adresse eines bestätigten Portal-Endkunden → gespeichert, DOI bleibt bestätigt; Firma ändert E-Mail → `DOI_OFFEN`, DOI-Mail mit Besitzer-Partner und Partnerinfo in der Outbox; fehlendes Pflichtfeld → 400, nichts geändert; `ABGELAUFEN` → 409; Shop-Endkunde → 409 „Shop-Endkunden pflegen ihre Daten selbst.“; fremde ID → 404; Partnerrolle → 403; zusätzliches Partnerfeld im Body ändert den Besitzer nicht; bestehende Bestellungen behalten ihre gespeicherten Kundendaten.
+- [x] 2.2 Tests zuerst: Bearbeitung durch Firma setzt `lastChangedAt`, Rolle `COMPANY` und Login-Subjekt; Bearbeitung durch Partner setzt Rolle `PARTNER`; Anlage, DOI-Bestätigung, Erinnerung und Löschschritte ändern die Werte nicht; Partner-Antworten enthalten Zeitpunkt und Rolle, aber kein Subjekt.
+- [x] 2.3 Spalten `lastChangedAt`, `lastChangedByRole`, `lastChangedBySubject` an `Kunde` (D4); gemeinsame Methode `applyUpdate` für Partner- und Firmenweg, `updateForCompany` mit Shop- und Ablauf-Sperre (D1, D5, D7); `PUT /api/company/customers/{id}`; Kommentar in `KundeResource` anpassen. 2.1 und 2.2 grün, gesamte Backend-Suite grün (`-Dquarkus.http.test-port=8091`).
 
 ## 3. Frontend
 

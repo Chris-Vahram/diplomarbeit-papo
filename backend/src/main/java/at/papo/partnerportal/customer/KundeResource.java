@@ -17,9 +17,9 @@ import org.eclipse.microprofile.jwt.JsonWebToken;
 
 import java.util.List;
 
-// Partner-facing only - a partner creates its own Kunden and selects confirmed ones while ordering
-// (customer-management spec). No company-facing management endpoint: the company
-// sees Kunde data only indirectly, through order detail (design.md).
+// Partner-facing - a partner creates its own Kunden and selects confirmed ones while ordering
+// (customer-management spec). The company sees and corrects the customers of its partners
+// through CompanyCustomerResource (company-endcustomer-overview).
 @Path("/api/partner/customers")
 @RolesAllowed("partner")
 @Produces(MediaType.APPLICATION_JSON)
@@ -54,7 +54,7 @@ public class KundeResource {
     @PUT
     @Path("/{id}")
     public KundeDto update(@PathParam("id") Long id, @Valid KundeRequest request) {
-        return kundeService.update(currentPartner.resolve(), id, request);
+        return kundeService.update(currentPartner.resolve(), id, request, jwt.getSubject());
     }
 
     // Manual deletion, only for customers without orders (customer-management spec).

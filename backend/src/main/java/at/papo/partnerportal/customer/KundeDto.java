@@ -2,6 +2,7 @@ package at.papo.partnerportal.customer;
 
 import at.papo.partnerportal.common.AddressRequest;
 import at.papo.partnerportal.doi.CustomerDoiService;
+import at.papo.partnerportal.legal.OrderConfirmation;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -36,7 +37,9 @@ public record KundeDto(
         CustomerLanguage language,
         AddressRequest deliveryAddress,
         Instant createdAt,
-        List<String> missingFields
+        List<String> missingFields,
+        Instant lastChangedAt,
+        OrderConfirmation.ActorRole lastChangedByRole
 ) {
     public static KundeDto from(Kunde kunde) {
         return from(kunde, null);
@@ -52,7 +55,8 @@ public record KundeDto(
                 kunde.doiStatus == DoiStatus.BESTAETIGT && kunde.address == null,
                 kunde.displayName(), kunde.customerType, kunde.companyName,
                 kunde.salutation == null ? null : kunde.salutation.name(), kunde.language,
-                AddressRequest.from(kunde.deliveryAddress), kunde.createdAt, missingFields(kunde));
+                AddressRequest.from(kunde.deliveryAddress), kunde.createdAt, missingFields(kunde),
+                kunde.lastChangedAt, kunde.lastChangedByRole);
     }
 
     static List<String> missingFields(Kunde kunde) {
