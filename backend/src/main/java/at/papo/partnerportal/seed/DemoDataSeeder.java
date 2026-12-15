@@ -13,7 +13,9 @@ import at.papo.partnerportal.business.TradeRegisterIdentifier;
 import at.papo.partnerportal.business.TradeRegisterIdentifierType;
 import at.papo.partnerportal.common.Address;
 import at.papo.partnerportal.customer.DoiStatus;
+import at.papo.partnerportal.customer.CustomerLanguage;
 import at.papo.partnerportal.customer.CustomerMasterDataMigrationService;
+import at.papo.partnerportal.customer.CustomerType;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.doi.CustomerDoiMigrationService;
 import at.papo.partnerportal.enablement.ProductEnablement;
@@ -421,23 +423,36 @@ public class DemoDataSeeder {
         Partner p2 = Partner.find("partnerNumber", "P-1002").firstResult();
         Partner p3 = Partner.find("partnerNumber", "P-1003").firstResult();
 
-        // Kunde names mirror Tobias's dashboard mockup. Scoped to the creating partner.
-        Kunde fischer = persistKunde(p1, "Fischer GmbH", null, "office@fischer-gmbh.example.at", address("Marktplatz", "1", "4020", "Linz"));
-        Kunde berger = persistKunde(p1, "Berger", "Anna", "anna.berger@example.at", address("Lindengasse", "8", "4040", "Linz"));
-        Kunde mueller = persistKunde(p1, "Müller", "Max", "max.mueller@example.at", address("Bahnhofstraße", "22", "4600", "Wels"));
-        Kunde hofer = persistKunde(p1, "Hofer", "Thomas", "thomas.hofer@example.at", address("Feldweg", "3", "4030", "Linz"));
-        Kunde koller = persistKunde(p1, "Koller", "Sabine", "sabine.koller@example.at", address("Seestraße", "14", "4810", "Gmunden"));
-        Kunde gruber = persistKunde(p2, "Gruber & Söhne GmbH", null, "office@gruber-soehne.example.at", address("Industriestraße", "7", "8010", "Graz"));
-        Kunde steiner = persistKunde(p2, "Steiner", "Julia", "julia.steiner@example.at", address("Murgasse", "5", "8020", "Graz"));
-        Kunde leitner = persistKunde(p3, "Leitner Vertrieb GmbH", null, "office@leitner-vertrieb.example.at", address("Dorfplatz", "2", "6020", "Innsbruck"));
+        // Kunde names mirror Tobias's dashboard mockup. Scoped to the creating partner. Complete
+        // master data (add-customer-master-data): company customers with contact person, one
+        // customer with a different delivery address in Germany.
+        Kunde fischer = company(persistKunde(p1, Salutation.HERR, "Franz", "Fischer", "office@fischer-gmbh.example.at",
+                "+43 732 111111", customerAddress("Marktplatz 1", "4020", "Linz")), "Fischer GmbH");
+        Kunde berger = persistKunde(p1, Salutation.FRAU, "Anna", "Berger", "anna.berger@example.at",
+                "+43 660 2222222", customerAddress("Lindengasse 8", "4040", "Linz"));
+        Kunde mueller = persistKunde(p1, Salutation.HERR, "Max", "Müller", "max.mueller@example.at",
+                "+43 664 3333333", customerAddress("Bahnhofstraße 22", "4600", "Wels"));
+        mueller.deliveryAddress = new Address("Ludwigstraße 5", "94032", "Passau", "DE");
+        Kunde hofer = persistKunde(p1, Salutation.HERR, "Thomas", "Hofer", "thomas.hofer@example.at",
+                "+43 732 444444", customerAddress("Feldweg 3", "4030", "Linz"));
+        Kunde koller = persistKunde(p1, Salutation.FRAU, "Sabine", "Koller", "sabine.koller@example.at",
+                "+43 7612 55555", customerAddress("Seestraße 14", "4810", "Gmunden"));
+        Kunde gruber = company(persistKunde(p2, Salutation.HERR, "Josef", "Gruber", "office@gruber-soehne.example.at",
+                "+43 316 666666", customerAddress("Industriestraße 7", "8010", "Graz")), "Gruber & Söhne GmbH");
+        Kunde steiner = persistKunde(p2, Salutation.FRAU, "Julia", "Steiner", "julia.steiner@example.at",
+                "+43 316 777777", customerAddress("Murgasse 5", "8020", "Graz"));
+        Kunde leitner = company(persistKunde(p3, Salutation.FRAU, "Lisa", "Leitner", "office@leitner-vertrieb.example.at",
+                "+43 512 888888", customerAddress("Dorfplatz 2", "6020", "Innsbruck")), "Leitner Vertrieb GmbH");
 
         // DOI demo (add-customer-double-opt-in D12): one customer waiting for confirmation and one
         // expired; both stay without orders. A confirmation link only exists for new creations.
-        Kunde wartet = persistKunde(p1, "Wartet", "Wilma", "wilma.wartet@example.at",
-                address("Neue Gasse", "4", "4020", "Linz"));
+        Kunde wartet = persistKunde(p1, Salutation.FRAU, "Wilma", "Wartet", "wilma.wartet@example.at",
+                "+43 732 999999", customerAddress("Neue Gasse 4", "4020", "Linz"));
         wartet.doiStatus = DoiStatus.OFFEN;
         wartet.doiDeadline = Instant.now().plus(Duration.ofDays(10));
-        Kunde abgelaufen = persistKunde(p1, "Abgelaufen", "Albert", "albert.abgelaufen@example.at", null);
+        // Expired: only type, name and e-mail are left (customer-double-opt-in partial deletion).
+        Kunde abgelaufen = persistKunde(p1, null, "Albert", "Abgelaufen", "albert.abgelaufen@example.at", null, null);
+        abgelaufen.language = null;
         abgelaufen.doiStatus = DoiStatus.ABGELAUFEN;
         abgelaufen.doiExpiredAt = Instant.now().minus(Duration.ofDays(2));
 
@@ -479,18 +494,35 @@ public class DemoDataSeeder {
 
     // Every demo customer has an e-mail (mandatory since the DOI), so order confirmations reach
     // Mailpit locally; example.at addresses never reach a real inbox.
-    private Kunde persistKunde(Partner owner, String lastName, String firstName, String email, Address address) {
+    private Kunde persistKunde(Partner owner, Salutation salutation, String firstName, String lastName, String email,
+            String phone, Address address) {
         Kunde kunde = new Kunde();
         kunde.ownerPartner = owner;
-        kunde.lastName = lastName;
+        kunde.customerType = CustomerType.PRIVAT;
+        kunde.salutation = salutation;
         kunde.firstName = firstName;
+        kunde.lastName = lastName;
         kunde.email = email;
+        kunde.phone = phone;
+        kunde.language = CustomerLanguage.DE;
         kunde.address = address;
+        kunde.createdAt = Instant.now();
         // Seeded portal customers count as confirmed; not legacy, they are demo data of the DOI stage.
         kunde.doiStatus = DoiStatus.BESTAETIGT;
         kunde.doiConfirmedAt = Instant.now();
         kunde.persist();
         return kunde;
+    }
+
+    private static Kunde company(Kunde kunde, String companyName) {
+        kunde.customerType = CustomerType.FIRMA;
+        kunde.companyName = companyName;
+        return kunde;
+    }
+
+    // Portal customer addresses store the country as ISO code (add-customer-master-data D2).
+    private static Address customerAddress(String street, String postalCode, String city) {
+        return new Address(street, postalCode, city, "AT");
     }
 
     // Released shop of partner-demo with a published "Kontakt" page carrying the inquiry form,

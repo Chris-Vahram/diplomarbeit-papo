@@ -9,7 +9,7 @@
 ## 2. Migration and demo data
 
 - [x] 2.1 `CustomerMasterDataMigrationService` after `PartnerMasterDataMigrationService` (D7); test: portal customers with " österreich", "Germany", "Ö" and a shop customer with "Österreich" → `AT`, `DE`, unchanged, unchanged; all typed `PRIVAT`; second run changes nothing.
-- [ ] 2.2 `DemoDataSeeder`: complete data for all demo customers (salutation, telephone, language, country `AT`), one company customer with contact person, one customer with different delivery address in `DE`. `./mvnw test -Dquarkus.http.test-port=8091` green.
+- [x] 2.2 `DemoDataSeeder`: complete data for all demo customers (salutation, telephone, language, country `AT`), one company customer with contact person, one customer with different delivery address in `DE`. `./mvnw test -Dquarkus.http.test-port=8091` green.
 - [ ] 2.3 Rehearsal (design Migration Plan 1) on local PostgreSQL in prod profile; record results here.
 
 ## 3. Frontend
