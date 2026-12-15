@@ -415,23 +415,22 @@ public class DemoDataSeeder {
         Partner p3 = Partner.find("partnerNumber", "P-1003").firstResult();
 
         // Kunde names mirror Tobias's dashboard mockup. Scoped to the creating partner.
-        Kunde fischer = persistKunde(p1, "Fischer GmbH", null, address("Marktplatz", "1", "4020", "Linz"));
-        Kunde berger = persistKunde(p1, "Berger", "Anna", address("Lindengasse", "8", "4040", "Linz"));
-        Kunde mueller = persistKunde(p1, "Müller", "Max", address("Bahnhofstraße", "22", "4600", "Wels"));
-        Kunde hofer = persistKunde(p1, "Hofer", "Thomas", address("Feldweg", "3", "4030", "Linz"));
-        Kunde koller = persistKunde(p1, "Koller", "Sabine", address("Seestraße", "14", "4810", "Gmunden"));
-        Kunde gruber = persistKunde(p2, "Gruber & Söhne GmbH", null, address("Industriestraße", "7", "8010", "Graz"));
-        Kunde steiner = persistKunde(p2, "Steiner", "Julia", address("Murgasse", "5", "8020", "Graz"));
-        Kunde leitner = persistKunde(p3, "Leitner Vertrieb GmbH", null, address("Dorfplatz", "2", "6020", "Innsbruck"));
+        Kunde fischer = persistKunde(p1, "Fischer GmbH", null, "office@fischer-gmbh.example.at", address("Marktplatz", "1", "4020", "Linz"));
+        Kunde berger = persistKunde(p1, "Berger", "Anna", "anna.berger@example.at", address("Lindengasse", "8", "4040", "Linz"));
+        Kunde mueller = persistKunde(p1, "Müller", "Max", "max.mueller@example.at", address("Bahnhofstraße", "22", "4600", "Wels"));
+        Kunde hofer = persistKunde(p1, "Hofer", "Thomas", "thomas.hofer@example.at", address("Feldweg", "3", "4030", "Linz"));
+        Kunde koller = persistKunde(p1, "Koller", "Sabine", "sabine.koller@example.at", address("Seestraße", "14", "4810", "Gmunden"));
+        Kunde gruber = persistKunde(p2, "Gruber & Söhne GmbH", null, "office@gruber-soehne.example.at", address("Industriestraße", "7", "8010", "Graz"));
+        Kunde steiner = persistKunde(p2, "Steiner", "Julia", "julia.steiner@example.at", address("Murgasse", "5", "8020", "Graz"));
+        Kunde leitner = persistKunde(p3, "Leitner Vertrieb GmbH", null, "office@leitner-vertrieb.example.at", address("Dorfplatz", "2", "6020", "Innsbruck"));
 
         // DOI demo (add-customer-double-opt-in D12): one customer waiting for confirmation and one
         // expired; both stay without orders. A confirmation link only exists for new creations.
-        Kunde wartet = persistKunde(p1, "Wartet", "Wilma", address("Neue Gasse", "4", "4020", "Linz"));
-        wartet.email = "wilma.wartet@example.at";
+        Kunde wartet = persistKunde(p1, "Wartet", "Wilma", "wilma.wartet@example.at",
+                address("Neue Gasse", "4", "4020", "Linz"));
         wartet.doiStatus = DoiStatus.OFFEN;
         wartet.doiDeadline = Instant.now().plus(Duration.ofDays(10));
-        Kunde abgelaufen = persistKunde(p1, "Abgelaufen", "Albert", null);
-        abgelaufen.email = "albert.abgelaufen@example.at";
+        Kunde abgelaufen = persistKunde(p1, "Abgelaufen", "Albert", "albert.abgelaufen@example.at", null);
         abgelaufen.doiStatus = DoiStatus.ABGELAUFEN;
         abgelaufen.doiExpiredAt = Instant.now().minus(Duration.ofDays(2));
 
@@ -471,11 +470,14 @@ public class DemoDataSeeder {
         order(p3, leitner, 70, OrderStatus.FULFILLED, line(bohr, 2), line(helm, 4));
     }
 
-    private Kunde persistKunde(Partner owner, String lastName, String firstName, Address address) {
+    // Every demo customer has an e-mail (mandatory since the DOI), so order confirmations reach
+    // Mailpit locally; example.at addresses never reach a real inbox.
+    private Kunde persistKunde(Partner owner, String lastName, String firstName, String email, Address address) {
         Kunde kunde = new Kunde();
         kunde.ownerPartner = owner;
         kunde.lastName = lastName;
         kunde.firstName = firstName;
+        kunde.email = email;
         kunde.address = address;
         // Seeded portal customers count as confirmed; not legacy, they are demo data of the DOI stage.
         kunde.doiStatus = DoiStatus.BESTAETIGT;
