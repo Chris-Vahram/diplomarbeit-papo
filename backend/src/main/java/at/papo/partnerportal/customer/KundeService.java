@@ -1,15 +1,19 @@
 package at.papo.partnerportal.customer;
 
+import at.papo.partnerportal.common.AddressRequest;
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.doi.CustomerDoiService;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.partner.Partner;
+import at.papo.partnerportal.partner.Salutation;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.regex.Pattern;
 
 // Kunde records are scoped per creating partner (design.md, "Kunde scoping").
 @ApplicationScoped
@@ -17,6 +21,9 @@ public class KundeService {
 
     @Inject
     CustomerDoiService doiService;
+
+    // Digits, spaces and + / - ( ), at most 30 characters; at least six digits are checked separately.
+    private static final Pattern PHONE = Pattern.compile("^[0-9 +/()\\-]{1,30}$");
 
     // Single grouped left-join query — no per-Kunde order lookups (design.md, decision 2).
     private static final String LIST_WITH_LAST_ORDER_DATE = """
@@ -41,6 +48,7 @@ public class KundeService {
     @Transactional
     public KundeDto create(Partner partner, KundeRequest request, String loginSubject) {
         CustomerDoiService.requireAuthorization(request.authorization());
+        validatePortal(request);
         Kunde kunde = createEntity(partner, request, KundeOrigin.PORTAL);
         doiService.startForNewCustomer(kunde, loginSubject);
         return KundeDto.from(kunde);
@@ -59,6 +67,8 @@ public class KundeService {
         kunde.firstName = request.firstName();
         kunde.email = request.email();
         kunde.phone = request.phone();
+        kunde.createdAt = Instant.now();
+        applyMasterData(kunde, request);
         kunde.persist();
         return kunde;
     }
@@ -71,12 +81,16 @@ public class KundeService {
         if (kunde.doiStatus == DoiStatus.ABGELAUFEN) {
             throw new ApiException(409, "Abgelaufene Endkunden können nicht bearbeitet werden.");
         }
+        if (kunde.origin != KundeOrigin.SHOP) {
+            validatePortal(request);
+        }
         boolean emailChanged = !normalizedEmail(kunde.email).equals(normalizedEmail(request.email()));
         kunde.lastName = request.lastName();
         kunde.address = request.address().toEntity();
         kunde.firstName = request.firstName();
         kunde.email = request.email();
         kunde.phone = request.phone();
+        applyMasterData(kunde, request);
         // The consent belongs to the address: a new address restarts the DOI (design D7).
         if (emailChanged && kunde.origin != KundeOrigin.SHOP) {
             doiService.restart(kunde);
@@ -103,6 +117,73 @@ public class KundeService {
             throw new ApiException(409, "Endkunden mit Bestellungen können nicht gelöscht werden.");
         }
         doiService.deleteManually(kunde);
+    }
+
+    // Fields of add-customer-master-data; a private customer keeps no company name (design D3).
+    private static void applyMasterData(Kunde kunde, KundeRequest request) {
+        kunde.customerType = request.customerType() == null ? CustomerType.PRIVAT : request.customerType();
+        kunde.companyName = kunde.customerType == CustomerType.FIRMA ? strip(request.companyName()) : null;
+        kunde.salutation = Salutation.parse(request.salutation());
+        kunde.language = request.language();
+        kunde.deliveryAddress = request.deliveryAddress() == null ? null : request.deliveryAddress().toEntity();
+    }
+
+    // Portal-only required fields (customer-management "Mandatory customer fields"); the shop
+    // checkout keeps its own validation.
+    static void validatePortal(KundeRequest request) {
+        if (request.customerType() == null) {
+            throw new ApiException(400, "Kundentyp ist erforderlich.");
+        }
+        if (request.customerType() == CustomerType.FIRMA && isBlank(request.companyName())) {
+            throw new ApiException(400, "Firmenname ist erforderlich.");
+        }
+        if (Salutation.parse(request.salutation()) == null) {
+            throw new ApiException(400, "Anrede ist erforderlich.");
+        }
+        if (isBlank(request.firstName())) {
+            throw new ApiException(400, "Vorname ist erforderlich.");
+        }
+        if (isBlank(request.phone())) {
+            throw new ApiException(400, "Telefonnummer ist erforderlich.");
+        }
+        String phone = request.phone().strip();
+        if (!PHONE.matcher(phone).matches() || phone.chars().filter(Character::isDigit).count() < 6) {
+            throw new ApiException(400, "Telefonnummer ist ungültig.");
+        }
+        if (request.language() == null) {
+            throw new ApiException(400, "Sprache ist erforderlich.");
+        }
+        requireCountry(request.address().country());
+        AddressRequest delivery = request.deliveryAddress();
+        if (delivery != null) {
+            if (isBlank(delivery.street())) {
+                throw new ApiException(400, "Lieferadresse: Straße und Hausnummer ist erforderlich.");
+            }
+            if (delivery.street().strip().length() > 255) {
+                throw new ApiException(400, "Lieferadresse: Straße und Hausnummer darf höchstens 255 Zeichen lang sein.");
+            }
+            if (isBlank(delivery.postalCode())) {
+                throw new ApiException(400, "Lieferadresse: Postleitzahl ist erforderlich.");
+            }
+            if (isBlank(delivery.city())) {
+                throw new ApiException(400, "Lieferadresse: Ort ist erforderlich.");
+            }
+            requireCountry(delivery.country());
+        }
+    }
+
+    private static void requireCountry(String country) {
+        if (!CustomerCountry.isValid(country)) {
+            throw new ApiException(400, "Bitte Österreich oder Deutschland wählen.");
+        }
+    }
+
+    private static boolean isBlank(String value) {
+        return value == null || value.isBlank();
+    }
+
+    private static String strip(String value) {
+        return value == null ? null : value.strip();
     }
 
     private static String normalizedEmail(String email) {

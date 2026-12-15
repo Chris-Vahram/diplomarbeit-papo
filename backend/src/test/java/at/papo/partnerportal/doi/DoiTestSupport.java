@@ -17,14 +17,15 @@ import static io.restassured.RestAssured.given;
 public final class DoiTestSupport {
 
     public static final String ADDRESS = "{\"street\":\"Hauptstraße\",\"postalCode\":\"4020\","
-            + "\"city\":\"Linz\",\"country\":\"Österreich\"}";
+            + "\"city\":\"Linz\",\"country\":\"AT\"}";
     public static final String ALL_CHECKED = "{\"authorization\":true,\"privacy\":true,\"withdrawal\":true,\"terms\":true}";
 
     private DoiTestSupport() {
     }
 
     public static String body(String lastName, String email, String authorization) {
-        return "{\"lastName\":\"" + lastName + "\",\"firstName\":\"Jürgen\",\"phone\":\"0732 1\","
+        return "{\"lastName\":\"" + lastName + "\",\"firstName\":\"Jürgen\",\"phone\":\"0732 123456\","
+                + "\"customerType\":\"PRIVAT\",\"salutation\":\"HERR\",\"language\":\"DE\","
                 + (email != null ? "\"email\":\"" + email + "\"," : "")
                 + (authorization != null ? "\"authorization\":" + authorization + "," : "")
                 + "\"address\":" + ADDRESS + "}";

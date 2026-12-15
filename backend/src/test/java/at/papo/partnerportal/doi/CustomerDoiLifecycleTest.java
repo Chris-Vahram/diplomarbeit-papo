@@ -69,7 +69,8 @@ class CustomerDoiLifecycleTest {
 
     private io.restassured.response.Response update(long id, String email) {
         return given().auth().oauth2(token).contentType("application/json")
-                .body("{\"lastName\":\"Geändert\",\"firstName\":\"Jürgen\",\"email\":\"" + email + "\",\"address\":"
+                .body("{\"lastName\":\"Geändert\"," + at.papo.partnerportal.support.CustomerJson.MASTER
+                        + "\"email\":\"" + email + "\",\"address\":"
                         + ADDRESS + "}")
                 .when().put("/api/partner/customers/" + id);
     }
