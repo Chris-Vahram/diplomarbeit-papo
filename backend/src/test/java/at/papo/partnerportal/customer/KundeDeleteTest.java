@@ -24,7 +24,7 @@ class KundeDeleteTest {
 
     private static final String CREATE = "{\"lastName\":\"Löschmich\",\"email\":\"loeschmich@example.at\","
             + "\"address\":{\"street\":\"Musterweg\",\"postalCode\":\"4020\",\"city\":\"Linz\","
-            + "\"country\":\"Österreich\"},\"authorization\":{\"authorization\":true,\"privacy\":true,"
+            + "\"country\":\"AT\"}," + at.papo.partnerportal.support.CustomerJson.MASTER + "\"authorization\":{\"authorization\":true,\"privacy\":true,"
             + "\"withdrawal\":true,\"terms\":true}}";
 
     @Inject

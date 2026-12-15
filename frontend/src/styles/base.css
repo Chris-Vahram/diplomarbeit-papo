@@ -2005,8 +2005,9 @@ modal-dialog[hidden] { display: none; }
 
 .form-step {
   min-height: 11rem;
-  padding-top: var(--spacing-4);
+  padding-top: var(--spacing-3);
   border-top: 0.0625rem solid var(--border-default);
+  border-radius: 0;
 }
 
 .form-step__title {
@@ -2558,6 +2559,12 @@ table .row-actions { flex-wrap: nowrap; }
 
 .customer-create-dialog__header h2 { margin: 0; }
 
+/* Line below the title of the wide end-customer form, like the section lines below it. */
+.customer-create-dialog:has(.customer-dialog__grid) .customer-create-dialog__header {
+  padding-bottom: var(--spacing-3);
+  border-bottom: 0.0625rem solid var(--border-default);
+}
+
 form-field {
   display: block;
   min-width: 0;
@@ -2718,6 +2725,135 @@ form-field {
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--font-size-xs);
+}
+
+/* Customer master data (add-customer-master-data D9): grouped fields without boxes. */
+.customer-create-dialog form-field[hidden],
+.customer-create-dialog fieldset[hidden] { display: none; }
+
+.customer-create-dialog fieldset:not(.consent-fields) {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.customer-create-dialog fieldset:not(.consent-fields) > legend {
+  margin-bottom: var(--spacing-2);
+  padding: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.customer-type__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-5);
+}
+
+/* Wide dialog on one shared 12-column grid, so fields of both halves sit on the same rows and
+   the whole form fits 1280x900 without scrolling. Nothing toggles display, so the size stays
+   the same for Privat/Firma and with or without delivery address. */
+.customer-create-dialog:has(.customer-dialog__grid) {
+  width: min(72rem, calc(100vw - 2rem));
+}
+
+.customer-dialog__grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--spacing-5) var(--spacing-6);
+}
+
+.customer-dialog__span-3 { grid-column: span 3; }
+.customer-dialog__span-4 { grid-column: span 4; }
+.customer-dialog__span-5 { grid-column: span 5; }
+.customer-dialog__span-6 { grid-column: span 6; }
+.customer-dialog__span-12 { grid-column: 1 / -1; }
+
+.customer-dialog__grid form-field.is-inactive { opacity: 0.5; }
+
+.customer-create-dialog .consent-fields { margin-top: var(--spacing-2); }
+
+/* Sections (Person, Adressen) separated by a line; the floated legend sits below the line
+   instead of cutting into it. */
+.customer-create-dialog fieldset.customer-person,
+.customer-create-dialog fieldset.customer-address {
+  padding-top: var(--spacing-3);
+  border-top: 0.0625rem solid var(--border-default);
+  border-radius: 0;
+}
+
+.customer-create-dialog .customer-person > legend,
+.customer-create-dialog .customer-address > legend {
+  float: left;
+  width: 100%;
+}
+
+.customer-create-dialog .customer-person > legend + *,
+.customer-create-dialog .customer-address > legend + * {
+  clear: both;
+}
+
+.customer-person__row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 2fr) 3fr 3fr 4fr 3fr;
+  align-items: end;
+  gap: var(--spacing-3) var(--spacing-5);
+}
+
+/* Both address halves have the same legend height, so their rows line up. */
+.customer-address {
+  align-self: start;
+}
+
+.customer-create-dialog .customer-address > legend {
+  display: flex;
+  align-items: center;
+  min-height: 1.75rem;
+}
+
+.customer-address > legend .checkbox-field {
+  font-weight: var(--font-weight-semibold);
+}
+
+.customer-address:disabled .address-fields {
+  opacity: 0.5;
+}
+
+/* Street and house number side by side (postal-address: split only in the end-customer form). */
+.address-fields.entity-form--grid:has(.address-fields__street) {
+  grid-template-columns: 0.8fr 1.4fr 1fr;
+}
+
+.address-fields .address-fields__street {
+  grid-column: span 2;
+}
+
+.radio-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: 2.75rem;
+  font-size: var(--font-size-sm);
+}
+
+
+.customer-dialog__created {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+@media (max-width: 56rem) {
+  .customer-dialog__grid > * { grid-column: 1 / -1; }
+  .customer-person__row { grid-template-columns: 1fr 1fr; }
+}
+
+@media (max-width: 40rem) {
+  .customer-person__row { grid-template-columns: 1fr; }
+  .address-fields.entity-form--grid:has(.address-fields__street) { grid-template-columns: 1fr 1fr; }
+  .address-fields .address-fields__street { grid-column: 1 / -1; }
 }
 
 .form-error {
@@ -2933,8 +3069,9 @@ form-field {
 .shop-panel__details dd { overflow-wrap: anywhere; }
 .shop-panel__section {
   margin-top: var(--spacing-5);
-  padding-top: var(--spacing-4);
+  padding-top: var(--spacing-3);
   border-top: 0.0625rem solid var(--border-default);
+  border-radius: 0;
 }
 .shop-panel__section h4 {
   margin: 0 0 var(--spacing-3);
@@ -4015,6 +4152,14 @@ legend {
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--font-size-sm);
+}
+
+/* "Rechnungsadresse" / "Lieferadresse" or both together (add-customer-master-data D5). */
+.kunde-details__label {
+  margin: var(--spacing-3) 0 var(--spacing-1);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
 }
 
 .cart__totals {

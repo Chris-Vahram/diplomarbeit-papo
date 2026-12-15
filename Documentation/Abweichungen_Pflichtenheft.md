@@ -90,8 +90,8 @@ vorbehalten.
 |---|---|
 | **Bezug** | Pflichtenheft §8.3 (Mindestdaten Neukunde) |
 | **Datum** | 30.11.2026 |
-| **Status** | entschieden (Team, Chris zugestimmt); vorläufig |
-| **Change** | `add-customer-double-opt-in` (umgesetzt 30.11.2026) |
+| **Status** | **geschlossen** am 15.12.2026 durch `add-customer-master-data`; Restpunkte in A-09 |
+| **Change** | `add-customer-double-opt-in` (umgesetzt 30.11.2026), `add-customer-master-data` |
 
 **Vorgabe im Pflichtenheft:** Pflichtfelder Anrede, Vorname, Nachname, E-Mail, Telefon, Rechnungsadresse,
 Land, Sprache, zugeordnete Partner-ID, DOI-Status und Frist, Anlagedatum; Lieferadresse bei Abweichung.
@@ -103,6 +103,10 @@ abweichende Lieferadresse fehlen vorerst.
 **Begründung:** Für das DOI-Verfahren ist nur die E-Mail zwingend. Die übrigen Felder werden gesammelt mit dem
 Kundentyp Privat/Firma (Test- und Änderungsliste Punkt 16) in einem eigenen Change umgesetzt, damit der
 DOI-Change klein und prüfbar bleibt. Die Abweichung ist vorläufig.
+
+**Schließung:** Seit `add-customer-master-data` sind Kundentyp, Anrede, Vorname, Nachname, E-Mail, Telefon,
+Rechnungsadresse mit Land und Sprache bei Anlage und Bearbeitung von Portal-Endkunden Pflicht; eine abweichende
+Lieferadresse ist möglich, das Anlagedatum wird gespeichert. Was davon noch abweicht, steht in A-09.
 
 ---
 
@@ -271,3 +275,39 @@ auffindbar ist.
 
 **Rückfrage an die Firma:** Reicht der Link auf die gespeicherte Fassung, oder sollen AGB und Widerrufsbelehrung als
 Anhang (Text oder PDF) mitgeschickt werden?
+
+---
+
+## A-09 — Kundenstammdaten: nur AT/DE, Sprache nur gespeichert, keine UID bei Firmenkunden
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §8.3 (Mindestdaten Neukunde), Test- und Änderungsliste vom 03.11.2026, Punkt 16 |
+| **Datum** | 15.12.2026 |
+| **Status** | entschieden (Team); mit Firma abzustimmen |
+| **Change** | `add-customer-master-data` |
+
+**Vorgabe:** Neukunden erhalten Anrede, Vor- und Nachname, E-Mail, Telefon, Rechnungsadresse, Lieferadresse bei
+Abweichung, Land, Sprache und Anlagedatum. Ein Endkunde kann eine Firma sein (Kundentyp, Firmenname,
+Kontaktperson).
+
+**Was abweicht:**
+
+- **Land:** Auswahl nur „Österreich“ und „Deutschland“, gespeichert als `AT`/`DE`. Andere Länder sind nicht wählbar.
+- **Sprache:** „Deutsch“ oder „Englisch“ wird nur gespeichert und angezeigt; Mails und Seiten bleiben deutsch.
+- **Firmenkunden:** keine UID-Nummer, kein Reverse-Charge; die Kontaktperson ist immer Pflicht.
+- **Bestandskunden:** Fehlende Anrede, Telefon, Sprache oder ein unklares Land werden nicht erfunden. Die Übersicht
+  zeigt „Angaben ergänzen“, Bestellungen bleiben möglich; beim nächsten Bearbeiten sind die Felder Pflicht.
+  Eindeutige Ländertexte („Österreich“, „Deutschland“ und Varianten) wurden automatisch übernommen, Bestandskunden
+  zeigen beim Anlagedatum „vor Einführung erfasst“.
+- **Lieferadresse:** Bis `snapshot-order-addresses` lesen Bestellansichten, Beleg und Mails die Adressen live aus dem
+  Endkunden; eine spätere Änderung wirkt auch auf bestehende Bestellungen.
+
+**Begründung:** Die Firma beliefert nach bisherigem Stand Österreich und Deutschland; Preiszonen gibt es nur für AT und
+DE (A-04). Übersetzte Inhalte, UID-Prüfung und Reverse-Charge wären eigene, größere Changes ohne geklärte Vorgaben.
+
+**Rückfragen an die Firma:**
+
+1. Werden Endkunden außerhalb von Österreich und Deutschland beliefert?
+2. Soll die Sprache später Mails und Belege beeinflussen?
+3. Braucht es bei Firmenkunden eine UID-Nummer (z. B. für Reverse-Charge)?

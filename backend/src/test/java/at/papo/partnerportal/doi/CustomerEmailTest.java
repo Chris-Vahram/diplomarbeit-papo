@@ -98,7 +98,8 @@ class CustomerEmailTest {
     void newLinkSupersedesUnsentOlderLink() {
         long id = createId(token, "Neue Adresse", "vorher@example.at");
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"lastName\":\"Neue Adresse\",\"email\":\"nachher@example.at\",\"address\":" + ADDRESS + "}")
+                .body("{\"lastName\":\"Neue Adresse\",\"email\":\"nachher@example.at\","
+                        + at.papo.partnerportal.support.CustomerJson.MASTER + "\"address\":" + ADDRESS + "}")
                 .when().put("/api/partner/customers/" + id)
                 .then().statusCode(200);
 

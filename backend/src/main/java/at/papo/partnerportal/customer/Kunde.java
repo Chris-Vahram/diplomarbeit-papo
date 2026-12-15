@@ -2,6 +2,7 @@ package at.papo.partnerportal.customer;
 
 import at.papo.partnerportal.common.Address;
 import at.papo.partnerportal.partner.Partner;
+import at.papo.partnerportal.partner.Salutation;
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.AttributeOverrides;
@@ -40,6 +41,38 @@ public class Kunde extends PanacheEntity {
 
     public String phone;
 
+    // Master data of add-customer-master-data (D1). All columns nullable so legacy rows and shop
+    // customers stay valid; required-ness of portal customers lives in KundeService.
+    // CustomerMasterDataMigrationService backfills PRIVAT.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "customer_type", length = 10)
+    public CustomerType customerType = CustomerType.PRIVAT;
+
+    @Column(name = "company_name")
+    public String companyName;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 10)
+    public Salutation salutation;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 2)
+    public CustomerLanguage language;
+
+    // Different delivery address ("Lieferadresse weicht ab"); null = deliver to the billing address.
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "street", column = @Column(name = "delivery_street", length = 512, nullable = true)),
+            @AttributeOverride(name = "postalCode", column = @Column(name = "delivery_postal_code", nullable = true)),
+            @AttributeOverride(name = "city", column = @Column(name = "delivery_city", nullable = true)),
+            @AttributeOverride(name = "country", column = @Column(name = "delivery_country", nullable = true))
+    })
+    public Address deliveryAddress;
+
+    // Null for customers created before add-customer-master-data ("vor Einführung erfasst").
+    @Column(name = "created_at")
+    public Instant createdAt;
+
     // Creating/owning partner — Kunde records are scoped per partner, see design.md.
     @ManyToOne(optional = false)
     public Partner ownerPartner;
@@ -73,4 +106,41 @@ public class Kunde extends PanacheEntity {
     // Portal customer from before the DOI, confirmed by migration without authorization record.
     @Column(nullable = false, columnDefinition = "boolean not null default false")
     public boolean doiLegacy;
+
+    // Name shown everywhere (customer-management "Customer display name"): company name for FIRMA,
+    // otherwise first and last name.
+    public String displayName() {
+        if (customerType == CustomerType.FIRMA && companyName != null && !companyName.isBlank()) {
+            return companyName.strip();
+        }
+        return personName();
+    }
+
+    // First and last name, blanks skipped; for FIRMA the contact person (mail greeting).
+    public String personName() {
+        return join(firstName, lastName);
+    }
+
+    // "z. Hd. Frau Anna Huber" below the company name in address blocks; null for PRIVAT.
+    public String contactLine() {
+        if (customerType != CustomerType.FIRMA) {
+            return null;
+        }
+        String person = join(salutation == null ? null : salutation.label, firstName, lastName);
+        return person.isEmpty() ? null : "z. Hd. " + person;
+    }
+
+    public Address effectiveDeliveryAddress() {
+        return deliveryAddress != null ? deliveryAddress : address;
+    }
+
+    private static String join(String... parts) {
+        StringBuilder text = new StringBuilder();
+        for (String part : parts) {
+            if (part != null && !part.isBlank()) {
+                text.append(text.isEmpty() ? "" : " ").append(part.strip());
+            }
+        }
+        return text.toString();
+    }
 }

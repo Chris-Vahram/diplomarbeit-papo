@@ -2,7 +2,7 @@
 // status) — shared by the company's and the partner's order-details overlay
 // (order-management spec). Uses data the list endpoints already return, no new fetch.
 import { escapeHtml } from "./html.js";
-import { formatEuro, formatNumber, formatDate, formatAddress } from "./format.js";
+import { formatEuro, formatNumber, formatDate, customerDlHtml } from "./format.js";
 import { itemsTableFragment } from "./order-form.js";
 import { orderTotalsHtml } from "./price.js";
 import { ORIGIN_LABELS } from "./origin.js";
@@ -26,7 +26,6 @@ function confirmationHtml(order) {
 }
 
 export function renderOrderDetailsHtml(order, { showPartner = false, showConfirmation = false } = {}) {
-  const kundeName = `${order.kunde.firstName ? escapeHtml(order.kunde.firstName) + " " : ""}${escapeHtml(order.kunde.lastName)}`;
   const items = order.items.map((item) => ({
     name: item.productName,
     quantity: item.quantity,
@@ -51,7 +50,7 @@ export function renderOrderDetailsHtml(order, { showPartner = false, showConfirm
           <dt>Bestellnummer</dt><dd>${order.id}</dd>
           <dt>Datum</dt><dd>${formatDate(order.orderDate)}</dd>
           ${showPartner ? `<dt>Partner</dt><dd>${escapeHtml(order.partnerName)}</dd>` : ""}
-          <dt>Endkunde</dt><dd>${kundeName}, ${escapeHtml(formatAddress(order.kunde.address))}</dd>
+          ${customerDlHtml(order.kunde)}
           <dt>Herkunft</dt><dd>${ORIGIN_LABELS[order.origin] ?? "Portal"}${order.origin === "SHOP" ? " (Bestellung im Webshop)" : ""}</dd>
           <dt>Status</dt><dd><status-badge status="${order.status.toLowerCase()}"></status-badge></dd>
           ${showConfirmation ? confirmationHtml(order) : ""}

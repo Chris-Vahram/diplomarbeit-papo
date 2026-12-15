@@ -160,7 +160,8 @@ public class CustomerDoiService {
                 DoiStatus.ABGELAUFEN, now, now.minus(REMINDER_WINDOW)).stream().map(k -> k.id).toList();
     }
 
-    // OFFEN past its deadline -> ABGELAUFEN: only first name, last name and e-mail stay.
+    // OFFEN past its deadline -> ABGELAUFEN: only customer type, company name, first name, last name
+    // and e-mail stay (customer-double-opt-in "Expiry with partial deletion").
     @Transactional(Transactional.TxType.REQUIRES_NEW)
     public void expire(Long kundeId) {
         Instant now = clock.now();
@@ -171,7 +172,10 @@ public class CustomerDoiService {
         kunde.doiStatus = DoiStatus.ABGELAUFEN;
         kunde.doiExpiredAt = now;
         kunde.address = null;
+        kunde.deliveryAddress = null;
         kunde.phone = null;
+        kunde.salutation = null;
+        kunde.language = null;
         CustomerDoiToken.update("usedAt = ?1 where kunde = ?2 and usedAt is null", now, kunde);
         customerEmailService.supersedeLinks(kunde);
         log(kunde, CustomerDeletionLog.Step.PARTIAL, DoiStatus.OFFEN, now);

@@ -3,7 +3,7 @@ package at.papo.partnerportal.mail;
 import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.commission.CommissionRecord;
 import at.papo.partnerportal.common.Address;
-import at.papo.partnerportal.customer.Kunde;
+import at.papo.partnerportal.customer.CustomerCountry;
 import at.papo.partnerportal.doi.LegalVersions;
 import at.papo.partnerportal.legal.OrderConfirmation;
 import at.papo.partnerportal.order.Order;
@@ -44,7 +44,7 @@ final class OrderEmailContent {
             case ORDER_CONFIRMATION -> {
                 subject = "Ihre Bestellung Nr. " + order.id + " ist eingegangen";
                 mail.title("Vielen Dank für Ihre Bestellung", number)
-                        .paragraph("Guten Tag " + customerName(order.kunde) + ",")
+                        .paragraph("Guten Tag " + order.kunde.personName() + ",")
                         .paragraph(order.origin == OrderOrigin.SHOP
                                 ? "Ihre Bestellung im Webshop von " + order.partner.displayName() + " ist bei "
                                         + sender + " eingegangen. Hier sehen Sie, was Sie bestellt haben."
@@ -62,7 +62,7 @@ final class OrderEmailContent {
             case SHIPPING_CONFIRMATION -> {
                 subject = "Ihre Bestellung Nr. " + order.id + " wurde abgeschlossen";
                 mail.title("Ihre Bestellung ist abgeschlossen", number)
-                        .paragraph("Guten Tag " + customerName(order.kunde) + ",")
+                        .paragraph("Guten Tag " + order.kunde.personName() + ",")
                         .paragraph("Ihre Bestellung bei " + sender + " wurde abgeschlossen. Sie umfasst diese Artikel:")
                         .section("Bestellte Artikel")
                         .items(items(order, false));
@@ -70,8 +70,8 @@ final class OrderEmailContent {
                 appendContact(mail, order);
             }
             case ORDER_NOTICE_PARTNER -> {
-                subject = "Neue Bestellung Nr. " + order.id + " für " + customerName(order.kunde);
-                mail.title("Neue Bestellung für " + customerName(order.kunde), number)
+                subject = "Neue Bestellung Nr. " + order.id + " für " + order.kunde.displayName();
+                mail.title("Neue Bestellung für " + order.kunde.displayName(), number)
                         .paragraph("Guten Tag,")
                         .paragraph("für Ihre Partnerfirma " + order.partner.displayName()
                                 + " wurde eine neue Bestellung erfasst.");
@@ -96,7 +96,7 @@ final class OrderEmailContent {
         if (withPartner) {
             mail.section("Übersicht").facts(List.of(
                     new String[] {"Partner", order.partner.displayName() + " (" + order.partner.partnerNumber + ")"},
-                    new String[] {"Endkunde", customerName(order.kunde)}));
+                    new String[] {"Endkunde", order.kunde.displayName()}));
         }
         mail.section("Artikel").items(items(order, true));
         List<String[]> totals = new ArrayList<>();
@@ -118,13 +118,20 @@ final class OrderEmailContent {
                 : new MailLayout.Item(item.quantity, item.product.name, null, null)).toList();
     }
 
+    // Delivery address read live from the customer until snapshot-order-addresses
+    // (add-customer-master-data D5): its own delivery address, otherwise the billing address.
     private static void appendDelivery(MailLayout mail, Order order) {
-        Address a = order.kunde.address;
+        Address a = order.kunde.effectiveDeliveryAddress();
         if (a == null) {
             return;
         }
-        mail.section("Lieferadresse")
-                .lines(List.of(customerName(order.kunde), a.street, a.postalCode + " " + a.city, a.country));
+        List<String> lines = new ArrayList<>();
+        lines.add(order.kunde.displayName());
+        if (order.kunde.contactLine() != null) {
+            lines.add(order.kunde.contactLine());
+        }
+        lines.addAll(List.of(a.street, a.postalCode + " " + a.city, CustomerCountry.label(a.country)));
+        mail.section("Lieferadresse").lines(lines);
     }
 
     // Links to the AGB and Widerrufsbelehrung versions stored on the order, never the current ones
@@ -175,10 +182,6 @@ final class OrderEmailContent {
             mail.paragraph("Sie haben am " + when + " bestätigt, dass Sie im Auftrag des Endkunden bestellen "
                     + "und dieser über Widerrufsbelehrung und AGB informiert wurde.");
         }
-    }
-
-    private static String customerName(Kunde kunde) {
-        return (kunde.firstName != null && !kunde.firstName.isBlank() ? kunde.firstName + " " : "") + kunde.lastName;
     }
 
     // Signed by the order's own company (add-company-tenancy D6), never by a singleton profile.

@@ -2,7 +2,10 @@
 // Extracted out of partner-order-new-page.js so the company's manual order-creation
 // flow (design.md risk note) reuses this instead of duplicating the whole page.
 import { escapeHtml } from "./html.js";
-import { formatEuro, formatNumber, formatAddress, formatDate } from "./format.js";
+import {
+  formatEuro, formatNumber, formatAddress, formatDate, customerName, customerContactLine, customerAddressBlocks,
+  customerDlHtml,
+} from "./format.js";
 import { isOrderable, doiStatusLabel } from "./doi.js";
 import { toCents, commissionCentsHalfUp } from "./money.js";
 import { cartTotals, orderTotalsHtml, priceStackHtml } from "./price.js";
@@ -10,17 +13,20 @@ import { cartTotals, orderTotalsHtml, priceStackHtml } from "./price.js";
 const MAX_SUGGESTIONS = 20;
 const percentFormat = new Intl.NumberFormat("de-AT", { maximumFractionDigits: 2 });
 
-// Full Endkunde details (name, address, contact) — shown on the partner
-// wizard's "Übersicht" and "Erfolg" steps so the partner can double-check who
-// the order is for, without duplicating the (differently-shaped) one-line
-// mention already baked into renderOrderConfirmationHtml below.
+// Full Endkunde details (name, "z. Hd." line, billing/delivery address blocks, contact) — shown
+// on the partner wizard's "Übersicht" step and in the company's manual order so the order's
+// recipient can be double-checked (add-customer-master-data D5).
 export function kundeDetailsHtml(kunde, { heading = "Endkunde" } = {}) {
-  const name = `${kunde.firstName ? escapeHtml(kunde.firstName) + " " : ""}${escapeHtml(kunde.lastName)}`;
+  const contactLine = customerContactLine(kunde);
+  const blocks = customerAddressBlocks(kunde).map((block) => `
+      <h3 class="kunde-details__label">${escapeHtml(block.label)}</h3>
+      <p class="kunde-details__address">${block.lines.map(escapeHtml).join("<br>")}</p>`).join("");
   return `
     <div class="kunde-details">
       <h2 class="kunde-details__heading">${escapeHtml(heading)}</h2>
-      <p class="kunde-details__name">${name}</p>
-      <p class="kunde-details__address">${escapeHtml(formatAddress(kunde.address))}</p>
+      <p class="kunde-details__name">${escapeHtml(customerName(kunde))}</p>
+      ${contactLine ? `<p class="kunde-details__contact">${escapeHtml(contactLine)}</p>` : ""}
+      ${blocks}
       ${kunde.email ? `<p class="kunde-details__contact">${escapeHtml(kunde.email)}</p>` : ""}
       ${kunde.phone ? `<p class="kunde-details__contact">${escapeHtml(kunde.phone)}</p>` : ""}
     </div>`;
@@ -34,7 +40,7 @@ function customerOptionsHtml(customers) {
       const orderable = isOrderable(c);
       const status = orderable ? "" : ` (${c.dataIncomplete ? "Daten unvollständig" : doiStatusLabel(c)})`;
       const address = c.address ? ` – ${formatAddress(c.address)}` : "";
-      return `<option value="${c.id}" ${orderable ? "" : "disabled"}>${escapeHtml(c.lastName)}${c.firstName ? ", " + escapeHtml(c.firstName) : ""}${escapeHtml(address)}${escapeHtml(status)}</option>`;
+      return `<option value="${c.id}" ${orderable ? "" : "disabled"}>${escapeHtml(customerName(c))}${escapeHtml(address)}${escapeHtml(status)}</option>`;
     })
     .join("");
 }
@@ -438,8 +444,6 @@ export function renderOrderConfirmationHtml(order, { showPartner = false, action
     lineTotal: item.lineTotal,
     lineNet: item.lineNetTotal,
   }));
-  const kundeName = `${order.kunde.firstName ? escapeHtml(order.kunde.firstName) + " " : ""}${escapeHtml(order.kunde.lastName)}`;
-
   return `
     <section class="order-confirmation">
       <h2>${isShipping ? `Bestellung Nr. ${order.id} abgeschlossen` : `Bestellung Nr. ${order.id} bestätigt`}</h2>
@@ -453,7 +457,7 @@ export function renderOrderConfirmationHtml(order, { showPartner = false, action
           </div>
         </header>
         ${showPartner ? `<p>Partner: ${escapeHtml(order.partnerName)}</p>` : ""}
-        <p>Endkunde: ${kundeName}, ${escapeHtml(formatAddress(order.kunde.address))}</p>
+        <dl class="profile-readonly">${customerDlHtml(order.kunde)}</dl>
         ${itemsTableFragment(items)}
         ${orderTotalsHtml({ gross: order.orderValue, net: order.netValue, tax: order.taxValue })}
         ${order.commissionValue != null ? `<p class="print-only">Provision (${percentFormat.format(order.commissionPercentUsed)} %): ${formatEuro(order.commissionValue)}</p>` : ""}

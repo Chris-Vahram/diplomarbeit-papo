@@ -85,8 +85,7 @@ public class CsvExportService {
     }
 
     private static String kundeName(Order order) {
-        String firstName = order.kunde.firstName;
-        return (firstName != null && !firstName.isBlank() ? firstName + " " : "") + order.kunde.lastName;
+        return order.kunde.displayName();
     }
 
     // Prefixes values that would be interpreted as a spreadsheet formula (leading

@@ -2,6 +2,7 @@ package at.papo.partnerportal.customer;
 
 import at.papo.partnerportal.product.Product;
 import at.papo.partnerportal.partner.Partner;
+import at.papo.partnerportal.support.CustomerJson;
 import at.papo.partnerportal.support.KeycloakTestTokens;
 import at.papo.partnerportal.support.OrderConfirmations;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -27,9 +28,9 @@ class KundeResourceTest {
     @Inject
     KundeService kundeService;
 
-    private static final String VALID_ADDRESS = "{\"street\":\"Musterweg\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}";
+    private static final String VALID_ADDRESS = "{\"street\":\"Musterweg\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"AT\"}";
     // E-mail and the four checkboxes are mandatory on creation (add-customer-double-opt-in).
-    private static final String MAIL_AND_AUTH = ",\"email\":\"kunde@example.at\",\"authorization\":{\"authorization\":true,"
+    private static final String MAIL_AND_AUTH = ",\"email\":\"kunde@example.at\"," + CustomerJson.MASTER + "\"authorization\":{\"authorization\":true,"
             + "\"privacy\":true,\"withdrawal\":true,\"terms\":true}";
 
     // Orders need a DOI-confirmed customer.
@@ -49,7 +50,7 @@ class KundeResourceTest {
         return "{\"street\":\"" + (blankField.equals("street") ? " " : "Musterweg 3")
                 + "\",\"postalCode\":\"" + (blankField.equals("postalCode") ? " " : "4020")
                 + "\",\"city\":\"" + (blankField.equals("city") ? " " : "Linz")
-                + "\",\"country\":\"" + (blankField.equals("country") ? " " : "Österreich") + "\"}";
+                + "\",\"country\":\"" + (blankField.equals("country") ? " " : "AT") + "\"}";
     }
 
     @Test
@@ -58,7 +59,7 @@ class KundeResourceTest {
 
         given().auth().oauth2(token).contentType("application/json")
                 .body("{\"lastName\":\"Gruber\",\"address\":{\"street\":\"Musterweg\","
-                        + "\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}" + MAIL_AND_AUTH + "}")
+                        + "\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"AT\"}" + MAIL_AND_AUTH + "}")
                 .when().post("/api/partner/customers")
                 .then().statusCode(200)
                 .body("lastName", is("Gruber"));
@@ -75,7 +76,7 @@ class KundeResourceTest {
 
         given().auth().oauth2(token).contentType("application/json")
                 .body("{\"lastName\":\"Ohne Bestellung\",\"address\":{\"street\":\"Musterweg\","
-                        + "\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}" + MAIL_AND_AUTH + "}")
+                        + "\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"AT\"}" + MAIL_AND_AUTH + "}")
                 .when().post("/api/partner/customers")
                 .then().statusCode(200)
                 .body("lastOrderDate", nullValue());
@@ -93,7 +94,7 @@ class KundeResourceTest {
 
         Number kundeId = given().auth().oauth2(token).contentType("application/json")
                 .body("{\"lastName\":\"Mit Bestellung\",\"address\":{\"street\":\"Musterweg\","
-                        + "\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}" + MAIL_AND_AUTH + "}")
+                        + "\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"AT\"}" + MAIL_AND_AUTH + "}")
                 .when().post("/api/partner/customers")
                 .then().statusCode(200)
                 .extract().path("id");
@@ -193,8 +194,8 @@ class KundeResourceTest {
 
     private Number createCustomer(String token, String lastName) {
         return given().auth().oauth2(token).contentType("application/json")
-                .body("{\"lastName\":\"" + lastName + "\",\"firstName\":\"Eva\",\"email\":\"eva@example.at\","
-                        + "\"phone\":\"0732 1234\",\"address\":" + VALID_ADDRESS + ",\"authorization\":{\"authorization\":true,"
+                .body("{\"lastName\":\"" + lastName + "\",\"email\":\"eva@example.at\"," + CustomerJson.MASTER
+                        + "\"address\":" + VALID_ADDRESS + ",\"authorization\":{\"authorization\":true,"
                         + "\"privacy\":true,\"withdrawal\":true,\"terms\":true}}")
                 .when().post("/api/partner/customers")
                 .then().statusCode(200).extract().path("id");
@@ -212,16 +213,16 @@ class KundeResourceTest {
 
         given().auth().oauth2(token).contentType("application/json")
                 .body("{\"lastName\":\"Größbacher\",\"address\":{\"street\":\"Hauptstraße\","
-                        + "\"postalCode\":\"8010\",\"city\":\"Graz\",\"country\":\"Österreich\"},"
-                        + "\"email\":\"eva@example.at\"}")
+                        + "\"postalCode\":\"8010\",\"city\":\"Graz\",\"country\":\"AT\"},"
+                        + CustomerJson.MASTER.replace("0732 123456", "0316 654321") + "\"email\":\"eva@example.at\"}")
                 .when().put("/api/partner/customers/" + id)
                 .then().statusCode(200)
                 .body("lastName", is("Größbacher"))
                 .body("address.street", is("Hauptstraße"))
-                .body("firstName", nullValue())
+                .body("firstName", is("Eva"))
                 .body("email", is("eva@example.at"))
                 .body("doiStatus", is("BESTAETIGT"))
-                .body("phone", nullValue())
+                .body("phone", is("0316 654321"))
                 .body("lastOrderDate", is(LocalDate.now().toString()));
 
         given().auth().oauth2(token)
@@ -240,7 +241,7 @@ class KundeResourceTest {
                 .body("{\"address\":" + VALID_ADDRESS + "}")
                 .when().put("/api/partner/customers/" + id).then().statusCode(400);
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"lastName\":\"Neu\",\"email\":\"eva@example.at\",\"address\":" + invalidAddress("city") + "}")
+                .body("{\"lastName\":\"Neu\",\"email\":\"eva@example.at\"," + CustomerJson.MASTER + "\"address\":" + invalidAddress("city") + "}")
                 .when().put("/api/partner/customers/" + id).then().statusCode(400);
 
         QuarkusTransaction.requiringNew().run(() -> {
@@ -265,7 +266,7 @@ class KundeResourceTest {
         try {
             for (long id : new long[] { foreignId, 999_999_999L }) {
                 given().auth().oauth2(token).contentType("application/json")
-                        .body("{\"lastName\":\"Übernommen\",\"email\":\"a@example.at\",\"address\":" + VALID_ADDRESS + "}")
+                        .body("{\"lastName\":\"Übernommen\",\"email\":\"a@example.at\"," + CustomerJson.MASTER + "\"address\":" + VALID_ADDRESS + "}")
                         .when().put("/api/partner/customers/" + id)
                         .then().statusCode(404)
                         .body("message", is("Kunde nicht gefunden."));
@@ -282,7 +283,7 @@ class KundeResourceTest {
         String partnerToken = tokens.tokenFor("partner-demo", "partner-demo");
         String companyToken = tokens.tokenFor("company-demo", "company-demo");
         Number id = createCustomer(partnerToken, "Rollentest");
-        String body = "{\"lastName\":\"Geändert\",\"email\":\"eva@example.at\",\"address\":" + VALID_ADDRESS + "}";
+        String body = "{\"lastName\":\"Geändert\",\"email\":\"eva@example.at\"," + CustomerJson.MASTER + "\"address\":" + VALID_ADDRESS + "}";
 
         given().contentType("application/json").body(body)
                 .when().put("/api/partner/customers/" + id).then().statusCode(401);

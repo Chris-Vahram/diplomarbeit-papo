@@ -1,7 +1,7 @@
 import { apiFetch, apiDownload } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { escapeHtml } from "../lib/html.js";
-import { formatNumber, formatDate } from "../lib/format.js";
+import { formatNumber, formatDate, customerName } from "../lib/format.js";
 import { renderOrderDetailsHtml } from "../lib/order-details.js";
 import { nameWithOriginHtml, originFilter } from "../lib/origin.js";
 import { refreshOrdersBadge } from "../lib/router.js";
@@ -148,8 +148,8 @@ class CompanyOrderListPage extends HTMLElement {
       status: o.status,
       partnerId: o.partnerId,
       partnerName: o.partnerName,
-      kundeName: `${o.kunde.firstName ? o.kunde.firstName + " " : ""}${o.kunde.lastName}`,
-      kundeCell: nameWithOriginHtml(`${o.kunde.firstName ? o.kunde.firstName + " " : ""}${o.kunde.lastName}`, o.origin),
+      kundeName: customerName(o.kunde),
+      kundeCell: nameWithOriginHtml(customerName(o.kunde), o.origin),
       origin: o.origin,
       orderValueLabel: formatNumber(o.orderValue),
       commissionLabel: o.commissionValue != null ? formatNumber(o.commissionValue) : "–",
@@ -301,7 +301,7 @@ class CompanyOrderListPage extends HTMLElement {
       };
       const renderAddress = () => {
         const kunde = customers.find((c) => c.id === readKundePayload(form).kundeId);
-        addressEl.innerHTML = kunde ? kundeDetailsHtml(kunde, { heading: "Rechnungs- und Lieferadresse" }) : "";
+        addressEl.innerHTML = kunde ? kundeDetailsHtml(kunde) : "";
       };
       form.elements.kundeId.addEventListener("change", renderAddress);
       wireConfirmation(form, form.querySelector('button[type="submit"]'));
