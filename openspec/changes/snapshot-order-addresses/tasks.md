@@ -34,3 +34,10 @@
 
 - [x] 4.1 `Documentation/Abweichungen_Pflichtenheft.md`: A-04 updated (zone by delivery country, question billing vs. delivery, commission on DE value), new entry for the backfill limit; `docs/DATA_MODEL.md`; task plan 2T.b status.
 - [x] 4.2 `partnerportal-quality` review and `git diff --check`; fix findings.
+
+## 5. Shop country selection (added after code review, D6)
+
+- [ ] 5.1 Backend: `ShopOrderService` and `ShopCustomerService` accept only `AT`/`DE` (400 „Bitte ein gültiges Land wählen.“); `requireOrderable` checks the country for shop customers too; `CustomerMasterDataMigrationService` converts unambiguous shop customer and shop account countries. Tests: checkout with `DE` → stored `DE`, zone `AT`; "Schweiz" → 400, nothing stored; profile with "Schweiz" → 400; migration converts "Deutschland" of a shop customer and an account; portal order for a shop customer with "Ö" → 409.
+- [ ] 5.2 Frontend: country select in `shop-checkout.js` and `shop-account-page.js`, prefilled from profile; browser check at 1280 px and 390 px: guest checkout with „Deutschland“.
+- [ ] 5.3 Docs: A-09 (shop countries AT/DE, question other countries also for the shop), A-04 note removed; `partnerportal-quality` and `git diff --check`.
+

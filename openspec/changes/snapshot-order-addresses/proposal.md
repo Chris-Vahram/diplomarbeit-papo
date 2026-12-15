@@ -11,6 +11,7 @@ The test and change list of 03.11.2026, point 16, requires that customer type, c
 - Articles without a DE zone cannot be ordered for a customer with delivery country `DE`; the catalog shows them as „Kein Preis für Deutschland“ and the server rejects them.
 - Catalog, cart and commission preview show the prices of the zone of the selected customer.
 - A portal customer without country `AT`/`DE` can no longer be ordered for („Bitte zuerst das Land des Endkunden ergänzen.“).
+- Shop checkout and shop customer profile use the same country selection „Österreich“/„Deutschland“ (`AT`/`DE`) instead of free text; unambiguous existing shop countries are converted once. Shop orders keep zone AT. Added after the code review of 15.12.2026: a portal order for a shop customer otherwise depended on how the country was typed.
 - One-time backfill: existing orders get the snapshot from the current customer data and zone `AT`; documented as a limit (not historically exact).
 
 Not in this change: reverse charge or tax rules by customer type, zone selection for shop orders, invoices.
@@ -26,9 +27,12 @@ _None._
 - `order-management`: customer and address snapshot on the order, price zone by delivery country, backfill of existing orders.
 - `partner-order-cart`: catalog and cart prices follow the zone of the selected customer; articles without DE zone are not orderable for DE customers.
 - `customer-management`: editing a customer no longer changes existing orders; a missing country blocks ordering.
+- `shop-checkout`: country as selection AT/DE, validated server-side.
+- `shop-customer-accounts`: profile country as selection AT/DE.
 
 ## Impact
 
 - Backend: `Order` (embedded snapshot fields, `priceZone`), `OrderItem.snapshot(product, zone)`, `OrderService` (zone selection, DE check, country block), company manual order, partner catalog DTO (DE gross price), `OrderDto`, `OrderEmailContent`, `CsvExportService`, shop order DTOs, new `OrderCustomerSnapshotMigrationService`.
+- Shop: `ShopOrderService`/`ShopOrderRequest` and `ShopCustomerService` country validation, `shop-checkout.js` and `shop-account-page.js` country select, `CustomerMasterDataMigrationService` also for shop customers and accounts.
 - Frontend: order wizard catalog/cart/commission preview, confirmation block, `order-details.js`, `order-form.js` print document, company order list, partner order list/dashboard names.
 - Docs: `Documentation/Abweichungen_Pflichtenheft.md` A-04 update (question billing vs. delivery country) and new entry for the backfill limit, `docs/DATA_MODEL.md`, task plan.

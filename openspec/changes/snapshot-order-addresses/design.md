@@ -29,11 +29,16 @@ The partner catalog DTO gains `grossPriceDe` (derived, null without DE zone). Th
 ### D5 Backfill
 `OrderCustomerSnapshotMigrationService` after `CustomerMasterDataMigrationService`: one `update orders o set … from kunde k where o.kunde_id = k.id and o.price_zone is null` copying name fields and `billing_*` from `k.address` and `shipping_*` from `coalesce(k.delivery_*, k.*)`, `price_zone = 'AT'`. `price_zone is null` marks "not yet snapshotted", so later edits are never copied again. Orders whose customer has no address keep empty address columns; views show „Adresse nicht gespeichert“. Items, totals and commissions untouched.
 
+### D6 Shop country as selection
+Added 15.12.2026 after the code review: a portal order for a shop customer took its zone from free text ("Deutschland" → AT, "DE" → DE). Checkout and customer profile get the portal selection „Österreich“/„Deutschland“ (`AT`/`DE`), the server accepts only these (400 „Bitte ein gültiges Land wählen.“). `CustomerMasterDataMigrationService` converts unambiguous texts of shop customers and shop accounts as it already does for portal customers; unclear texts stay and block portal orders like for portal customers (`requireOrderable` no longer exempts shop customers from the country check). Shop orders stay on zone AT; a public price per zone is a separate decision.
+*Alternative:* map free text when choosing the zone — keeps new free text coming in and two rules for one field.
+
 ## Risks / Trade-offs
 
 - [Backfill not historically exact] Customers edited before the change appear in old orders with their current data. → Documented as limit in `Abweichungen_Pflichtenheft.md`; only demo data exists.
 - [Client/server zone mismatch] Customer edited in another tab between selection and submission. → Server decides; on mismatch the order is stored with the server zone and the stored totals; the success view shows the stored totals. Acceptable because the confirmation step re-reads the customer.
 - [DE totals rounding] Gross DE is derived per unit like AT (`ArticleTax`), so preview and server use the same unit gross. → Test with 9.50 / 19 % → 11.31.
+- [Shop customers outside AT/DE] They can no longer order in the shop. → Same open company question as A-09 (countries delivered); documented there.
 - [Rollback] An older image ignores snapshot columns and reads the live customer; orders it creates have `price_zone` null and are backfilled on the next start.
 - [Commission on DE orders] Commission stays percent of gross order value, now in DE prices. → Consistent with current rule; mention in A-04.
 
