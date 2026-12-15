@@ -13,13 +13,13 @@
 
 ## 3. Frontend
 
-- [ ] 3.1 Route `/company/customers` mit Titel „Endkunden“, Icon und Navigationseintrag direkt nach „Partnerverwaltung“ in `lib/router.js`.
-- [ ] 3.2 `company-customer-list-page.js`: Tabelle (Name mit Herkunft, Partner mit Inaktiv-Kennzeichen, DOI-Badge, Ort, Anlagedatum, letzte Bestellung), Suche über Name, Firmenname, Vor-/Nachname, E-Mail, Ort; Filter Partner, DOI-Status (inkl. „ohne DOI“), Herkunft; Leer- und Fehlerzustand auf Deutsch.
-- [ ] 3.3 Detail-Modal: Stammdaten, Rechnungs- und Lieferadresse („wie Rechnungsadresse“), Partner, DOI-Verlauf, Ermächtigung bzw. „keine Ermächtigung erfasst“, Bestellungen, „Zuletzt geändert von Firma/Partner am …“ bzw. „keine Angabe“; „Bearbeiten“ nur für Portal-Endkunden außerhalb von `ABGELAUFEN`.
-- [ ] 3.4 `customer-dialog.js`: Attribut `endpoint` (Standard `/partner/customers`), Partner als nur lesbare Zeile im Firmenmodus, Hinweis bei E-Mail-Änderung wie beim Partner; im Partner-Dialog „Zuletzt von der Firma geändert am …“, wenn `lastChangedByRole == COMPANY` (D8).
-- [ ] 3.5 Playwright Desktop/Mobile: Firma sucht und filtert, öffnet Detail, korrigiert Adresse, ändert E-Mail (Status „offen“, Mail in Mailpit); Partner sieht danach den Firmenhinweis; Shop- und abgelaufene Endkunden ohne „Bearbeiten“; `node --check` für geänderte JS-Dateien.
+- [x] 3.1 Route `/company/customers` mit Titel „Endkunden“, Icon und Navigationseintrag direkt nach „Partnerverwaltung“ in `lib/router.js`.
+- [x] 3.2 `company-customer-list-page.js`: Tabelle (Name mit Herkunft, Partner mit Inaktiv-Kennzeichen, DOI-Badge, Ort, Anlagedatum, letzte Bestellung), Suche über Name, Firmenname, Vor-/Nachname, E-Mail, Ort; Filter Partner, DOI-Status (inkl. „ohne DOI“), Herkunft; Leer- und Fehlerzustand auf Deutsch.
+- [x] 3.3 Detail-Modal: Stammdaten, Rechnungs- und Lieferadresse („wie Rechnungsadresse“), Partner, DOI-Verlauf, Ermächtigung bzw. „keine Ermächtigung erfasst“, Bestellungen, „Zuletzt geändert von Firma/Partner am …“ bzw. „keine Angabe“; „Bearbeiten“ nur für Portal-Endkunden außerhalb von `ABGELAUFEN`.
+- [x] 3.4 `customer-dialog.js`: Attribut `endpoint` (Standard `/partner/customers`), Partner als nur lesbare Zeile im Firmenmodus, Hinweis bei E-Mail-Änderung wie beim Partner; im Partner-Dialog „Zuletzt von der Firma geändert am …“, wenn `lastChangedByRole == COMPANY` (D8).
+- [x] 3.5 Playwright Desktop/Mobile: Firma sucht und filtert, öffnet Detail, korrigiert Adresse, ändert E-Mail (Status „offen“, Mail in Mailpit); Partner sieht danach den Firmenhinweis; Shop- und abgelaufene Endkunden ohne „Bearbeiten“; `node --check` für geänderte JS-Dateien.
 
 ## 4. Dokumentation und Abschluss
 
-- [ ] 4.1 `Documentation/Abweichungen_Pflichtenheft.md` A-11 prüfen und an die Umsetzung angleichen (Status, Change); Aufgabe 3T im Aufgabenplan auf erledigt setzen; FSD-Abschnitt Endkundenverwaltung nachziehen.
+- [x] 4.1 `Documentation/Abweichungen_Pflichtenheft.md` A-11 prüfen und an die Umsetzung angleichen (Status, Change); Aufgabe 3T im Aufgabenplan auf erledigt setzen; FSD-Abschnitt Endkundenverwaltung nachziehen.
 - [ ] 4.2 Qualitätsprüfung (`partnerportal-quality`), `openspec validate --strict`, `git diff --check`; Change archivieren.

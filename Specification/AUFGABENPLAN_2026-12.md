@@ -27,7 +27,7 @@ Erledigt: DOI mit Ermächtigung (Punkt 3), durchsichtiger Dialog (Punkt 2), 0C.1
 | 2T | Kunden-Mindestdaten + Kundentyp Privat/Firma; schließt A-02 | §8.3, Punkt 16 | M | Tobias | 1T | 2T.a `add-customer-master-data` umgesetzt (15.12.2026, A-02 geschlossen, neu A-09); 2T.b `snapshot-order-addresses` umgesetzt (15.12.2026, Zone nach Lieferland, Snapshot an der Bestellung; A-04 ergänzt, neu A-10) |
 | 3C.1 | Import-Musterdatei + Datenexport Partner und Artikel | Punkt 13 | S | Chris | 1C, 2C.1 | PR offen (`add-import-template-and-export`, 13.12.) |
 | 3C.2 | Datenexport Endkunden | Punkt 13 | XS | Chris | **2T** | Kundenfelder stehen mit 2T.a fest |
-| 3T | Endkunden-Übersicht für die Firma | Punkt 4 | M | Tobias | 2T | offen |
+| 3T | Endkunden-Übersicht für die Firma | Punkt 4 | M | Tobias | 2T | umgesetzt (15.12.2026, `company-endcustomer-overview`; A-11) |
 | 4C | Datenmodell Schulung und Warenbesitz (Fachbereiche, Einschulungsberechtigung), nur Modell + Firmenpflege | §11, Modul B | L | Chris | 1C | geplant (`add-partner-training-model`, Codex-Planreview eingearbeitet; Firmenfragen Q1–Q10 offen) |
 | 4C.2 | Einschulungsvorgang (Zuteilung, Status, Nachweis, Kundenmail) | §11.4–11.6 | M–L | Chris | 4C, **4T.1**; *Firmenregeln* | offen (aus 4C herausgelöst) |
 | 4T.1 | Provision neu (PP-Basis, Karrierestufen, Bewegungen, „Vorläufige Werte“) | Punkt 8; §6, §10 | XL | Tobias | 1C; *Firmenregeln* | offen |

@@ -181,6 +181,8 @@ The system shall allow a partner to select an existing end customer or create a 
 
 > **Update 30.11.2026 (`add-customer-double-opt-in`, Pflichtenheft der Firma §8.1–8.3):** E-mail is mandatory for portal end customers. Creation requires four confirmed checkboxes (authorization, privacy, withdrawal, terms) and starts a double opt-in; only confirmed customers can be ordered for (also FR-11). New customers are created only in the creation dialog, no longer inside the order. Deviations A-01 to A-03 are documented in `Documentation/Abweichungen_Pflichtenheft.md`.
 
+> **Update 15.12.2026 (`company-endcustomer-overview`, Test- und Änderungsliste Punkt 4):** The company sees all end customers of its own partners (portal and shop) on the page „Endkunden“ with search, filters by partner, DOI status and origin, and a detail view (master data, addresses, partner, DOI data, authorization record, orders). It corrects portal end customers with the same mandatory fields and rules as the partner; a changed e-mail restarts the DOI. Shop and expired end customers are read-only for the company. The customer stores the last change (time, company or partner, login); the partner's edit dialog shows a company change. Reassignment, deletion by the company and a full change log are not included (deviation A-11).
+
 ### FR-11 Partner-Driven Order Creation
 The system shall allow a partner to create an order for a selected end customer, containing one or more enabled articles each with a quantity.
 
