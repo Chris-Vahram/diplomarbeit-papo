@@ -28,4 +28,4 @@
 ## 4. Documentation and completion
 
 - [x] 4.1 `Documentation/Abweichungen_Pflichtenheft.md`: A-02 closed, new A-09 (only AT/DE, language stored only, no VAT-ID for company customers, legacy customers without invented data) with questions to the company; `docs/DATA_MODEL.md`; `CLAUDE.md` key decision on Kunde; task plan 2T.a status.
-- [ ] 4.2 `partnerportal-quality` review and `git diff --check`; fix findings.
+- [x] 4.2 `partnerportal-quality` review and `git diff --check`; fix findings.
