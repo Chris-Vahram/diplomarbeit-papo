@@ -7,6 +7,7 @@ import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.doi.LegalVersions;
 import at.papo.partnerportal.legal.OrderConfirmation;
 import at.papo.partnerportal.order.Order;
+import at.papo.partnerportal.order.OrderOrigin;
 import io.quarkus.mailer.Mail;
 
 import java.math.BigDecimal;
@@ -38,29 +39,40 @@ final class OrderEmailContent {
         if (redirected) {
             mail.banner("Testumleitung – ursprünglich an: " + roleLabel(email.recipientRole));
         }
+        String number = "Bestellung Nr. " + order.id + " vom " + order.orderDate.format(DATE);
         switch (email.type) {
             case ORDER_CONFIRMATION -> {
                 subject = "Ihre Bestellung Nr. " + order.id + " ist eingegangen";
-                mail.paragraph("Guten Tag " + customerName(order.kunde) + ",")
-                        .paragraph("vielen Dank für Ihre Bestellung bei " + order.partner.displayName()
-                                + ". Folgende Artikel haben wir erhalten:")
+                mail.title("Vielen Dank für Ihre Bestellung", number)
+                        .paragraph("Guten Tag " + customerName(order.kunde) + ",")
+                        .paragraph(order.origin == OrderOrigin.SHOP
+                                ? "Ihre Bestellung im Webshop von " + order.partner.displayName() + " ist bei "
+                                        + sender + " eingegangen. Hier sehen Sie, was Sie bestellt haben."
+                                : order.partner.displayName() + " hat in Ihrem Auftrag eine Bestellung bei " + sender
+                                        + " aufgegeben. Hier sehen Sie, was für Sie bestellt wurde.")
+                        .section("Bestellte Artikel")
                         .items(items(order, false));
                 appendDelivery(mail, order);
+                mail.section("Wie geht es weiter?")
+                        .paragraph("Wir bearbeiten Ihre Bestellung und schicken Ihnen eine weitere E-Mail, "
+                                + "sobald sie abgeschlossen ist.");
                 appendLegalTexts(mail, order, baseUrl);
-                mail.paragraph("Bei Fragen wenden Sie sich bitte an " + order.partner.displayName() + ".");
+                appendContact(mail, order);
             }
             case SHIPPING_CONFIRMATION -> {
                 subject = "Ihre Bestellung Nr. " + order.id + " wurde abgeschlossen";
-                mail.paragraph("Guten Tag " + customerName(order.kunde) + ",")
-                        .paragraph("Ihre Bestellung Nr. " + order.id + " vom " + order.orderDate.format(DATE)
-                                + " wurde abgeschlossen:")
+                mail.title("Ihre Bestellung ist abgeschlossen", number)
+                        .paragraph("Guten Tag " + customerName(order.kunde) + ",")
+                        .paragraph("Ihre Bestellung bei " + sender + " wurde abgeschlossen. Sie umfasst diese Artikel:")
+                        .section("Bestellte Artikel")
                         .items(items(order, false));
                 appendDelivery(mail, order);
-                mail.paragraph("Bei Fragen wenden Sie sich bitte an " + order.partner.displayName() + ".");
+                appendContact(mail, order);
             }
             case ORDER_NOTICE_PARTNER -> {
                 subject = "Neue Bestellung Nr. " + order.id + " für " + customerName(order.kunde);
-                mail.paragraph("Guten Tag,")
+                mail.title("Neue Bestellung für " + customerName(order.kunde), number)
+                        .paragraph("Guten Tag,")
                         .paragraph("für Ihre Partnerfirma " + order.partner.displayName()
                                 + " wurde eine neue Bestellung erfasst.");
                 appendConfirmation(mail, order);
@@ -68,7 +80,8 @@ final class OrderEmailContent {
             }
             case ORDER_NOTICE_COMPANY -> {
                 subject = "Neue Bestellung Nr. " + order.id + " von " + order.partner.displayName();
-                mail.paragraph("Guten Tag,")
+                mail.title("Neue Bestellung von " + order.partner.displayName(), number)
+                        .paragraph("Guten Tag,")
                         .paragraph("im Partnerportal ist eine neue Bestellung eingegangen.");
                 appendBusiness(mail, order, true);
             }
@@ -79,23 +92,22 @@ final class OrderEmailContent {
 
     private static void appendBusiness(MailLayout mail, Order order, boolean withPartner) {
         NumberFormat eur = NumberFormat.getCurrencyInstance(DE_AT);
-        List<String[]> facts = new ArrayList<>();
+        // Number and date are in the title; the partner notice names the end customer in the title too.
         if (withPartner) {
-            facts.add(new String[] {"Partner", order.partner.displayName() + " (" + order.partner.partnerNumber + ")"});
+            mail.section("Übersicht").facts(List.of(
+                    new String[] {"Partner", order.partner.displayName() + " (" + order.partner.partnerNumber + ")"},
+                    new String[] {"Endkunde", customerName(order.kunde)}));
         }
-        facts.add(new String[] {"Bestellnummer", String.valueOf(order.id)});
-        facts.add(new String[] {"Datum", order.orderDate.format(DATE)});
-        facts.add(new String[] {"Endkunde", customerName(order.kunde)});
-        mail.facts(facts).items(items(order, true));
+        mail.section("Artikel").items(items(order, true));
         List<String[]> totals = new ArrayList<>();
-        totals.add(new String[] {"Bestellwert", eur.format(order.orderValue) + " inkl. USt (netto "
-                + eur.format(order.netValue) + ")"});
+        totals.add(new String[] {"Bestellwert inkl. USt", eur.format(order.orderValue)});
+        totals.add(new String[] {"Netto", eur.format(order.netValue)});
         CommissionRecord commission = CommissionRecord.find("order", order).firstResult();
         if (commission != null) {
             totals.add(new String[] {"Provision", eur.format(commission.commissionValue) + " ("
                     + commission.commissionPercentUsed.stripTrailingZeros().toPlainString() + " %)"});
         }
-        mail.facts(totals);
+        mail.totals(totals);
     }
 
     private static List<MailLayout.Item> items(Order order, boolean withPrices) {
@@ -111,7 +123,8 @@ final class OrderEmailContent {
         if (a == null) {
             return;
         }
-        mail.lines("Lieferadresse", List.of(customerName(order.kunde), a.street, a.postalCode + " " + a.city, a.country));
+        mail.section("Lieferadresse")
+                .lines(List.of(customerName(order.kunde), a.street, a.postalCode + " " + a.city, a.country));
     }
 
     // Links to the AGB and Widerrufsbelehrung versions stored on the order, never the current ones
@@ -122,10 +135,29 @@ final class OrderEmailContent {
         }
         boolean placeholder = LegalVersions.PLACEHOLDER.equals(order.termsVersion)
                 || LegalVersions.PLACEHOLDER.equals(order.withdrawalVersion);
-        mail.links("Rechtstexte zu Ihrer Bestellung", List.of(
+        mail.section("Rechtstexte zu Ihrer Bestellung")
+                .paragraph("Für Ihre Bestellung gelten diese Fassungen:")
+                .links(List.of(
                         new String[] {"AGB", baseUrl + "/rechtstexte/agb/" + order.termsVersion},
-                        new String[] {"Widerrufsbelehrung", baseUrl + "/rechtstexte/widerruf/" + order.withdrawalVersion}),
-                placeholder ? LegalVersions.PLACEHOLDER_NOTICE : null);
+                        new String[] {"Widerrufsbelehrung", baseUrl + "/rechtstexte/widerruf/" + order.withdrawalVersion}));
+        if (placeholder) {
+            mail.warning(LegalVersions.PLACEHOLDER_NOTICE);
+        }
+    }
+
+    // Who answers questions: the partner who placed the order, with e-mail and phone if known.
+    private static void appendContact(MailLayout mail, Order order) {
+        List<String> lines = new ArrayList<>();
+        lines.add(order.partner.displayName());
+        if (order.partner.email != null && !order.partner.email.isBlank()) {
+            lines.add("E-Mail: " + order.partner.email);
+        }
+        if (order.partner.phone != null && !order.partner.phone.isBlank()) {
+            lines.add("Telefon: " + order.partner.phone);
+        }
+        mail.section("Fragen zu Ihrer Bestellung")
+                .paragraph("Bitte wenden Sie sich an:")
+                .lines(lines);
     }
 
     // When the legal confirmation of a portal order was recorded (D10); shop orders have none.
