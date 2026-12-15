@@ -20,8 +20,15 @@
 
 ## 3. Frontend
 
-- [ ] 3.1 Wizard: zone from selected customer, catalog/cart/commission preview with zone prices, „Preise für Deutschland“, „Kein Preis für Deutschland“, blocked „Weiter“ for flagged lines, customer „Land fehlt“ not orderable. Same for company manual order.
-- [ ] 3.2 Order details, printed document, company order list, partner order list and dashboard read the snapshot; „Adresse nicht gespeichert“ for empty snapshots. Browser check at 1280 px and 390 px: DE customer order end to end as `partner-demo`, then edit the customer and confirm the old order is unchanged.
+- [x] 3.1 Wizard: zone from selected customer, catalog/cart/commission preview with zone prices, „Preise für Deutschland“, „Kein Preis für Deutschland“, blocked „Weiter“ for flagged lines, customer „Land fehlt“ not orderable. Same for company manual order.
+- [x] 3.2 Order details, printed document, company order list, partner order list and dashboard read the snapshot; „Adresse nicht gespeichert“ for empty snapshots. Browser check at 1280 px and 390 px: DE customer order end to end as `partner-demo`, then edit the customer and confirm the old order is unchanged.
+  Ergebnis 15.12.2026 (lokal, Playwright, `partner-demo`/`company-demo`), 1280 px und 390 px: Max Müller
+  (Lieferadresse Passau/DE) → „Preise für Deutschland“, Schutzhelm „Kein Preis für Deutschland“ und nicht
+  bestellbar; Bestellung Zone `DE`, Gesamtwert 89,15 € und Provision 7,49 € gleich der Vorschau. Wechsel von
+  Fischer (AT) mit Schutzhelm zu Müller: Zeile markiert, Summe ohne sie, „Weiter“ gesperrt. Kunde danach in
+  „Müller-Neu“/Regensburg geändert: alte Bestellung zeigt weiter Max Müller/Passau, neue Bestellung die neuen
+  Daten. Firmen-Bestellung: gleiche Kennzeichnung in Zeile, Vorschlagsliste und Zusammenfassung, Absenden durch
+  Formularprüfung blockiert. Keine Skriptfehler.
 
 ## 4. Documentation and completion
 

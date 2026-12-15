@@ -594,7 +594,8 @@ public class DemoDataSeeder {
         order.orderDate = LocalDate.now().minusDays(daysAgo);
         order.status = status;
         order.snapshotCustomer(kunde);
-        // Every seed customer lives in Austria (see address helper), so zone AT.
+        // Seed history stays in zone AT like orders from before the zone rule; not every seed
+        // article has a DE price (Müller delivers to Passau).
         order.priceZone = PriceZone.AT;
 
         for (OrderLine l : lines) {

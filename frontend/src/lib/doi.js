@@ -1,6 +1,7 @@
 // DOI status of portal Endkunden (customer-double-opt-in spec): German labels, badge markup and
 // the order rule. Shop Endkunden have no DOI status and stay orderable.
 import { escapeHtml } from "./html.js";
+import { hasValidCountry } from "./price-zone.js";
 
 const dateFormat = new Intl.DateTimeFormat("de-AT", {
   day: "2-digit",
@@ -15,8 +16,16 @@ export function formatInstantDate(iso) {
 }
 
 export function isOrderable(kunde) {
-  if (kunde.dataIncomplete) return false;
+  if (kunde.dataIncomplete || !hasValidCountry(kunde)) return false;
   return kunde.origin === "SHOP" || kunde.doiStatus === "BESTAETIGT";
+}
+
+// Why a customer cannot be chosen for an order, "" when it can.
+export function notOrderableReason(kunde) {
+  if (isOrderable(kunde)) return "";
+  if (kunde.dataIncomplete) return "Daten unvollständig";
+  if (kunde.origin !== "SHOP" && kunde.doiStatus === "BESTAETIGT") return "Land fehlt";
+  return doiStatusLabel(kunde);
 }
 
 // Text of the status badge, or "" for shop Endkunden.
