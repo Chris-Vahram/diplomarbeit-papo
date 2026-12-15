@@ -1,0 +1,21 @@
+## 1. Backend — snapshot and zone
+
+- [ ] 1.1 `PriceZone`; `Order` snapshot fields with `billing_*`/`shipping_*` columns, `priceZone`, `snapshotCustomer(Kunde)`, display-name/contact-line helpers shared with `Kunde` (design D1). Unit tests: private and company customer, with and without delivery address.
+- [ ] 1.2 `OrderItem.snapshot(product, zone)` with DE values and derived DE gross; `OrderService` zone selection, country block and DE availability check for partner and company manual orders; shop orders zone AT (D3). REST tests: AT customer, DE delivery country (9.50/19 % → 11.31), article without DE zone → 409 and nothing stored, country "Ö" → 409, shop order with "Deutschland" → zone AT.
+- [ ] 1.3 Readers on the snapshot: `OrderDto` customer snapshot, `OrderEmailContent`, `CsvExportService`, shop confirmation/account DTOs (D2). Test: edit customer after order → detail DTO, mail content and CSV unchanged.
+- [ ] 1.4 Partner catalog DTO `grossPriceDe`; test for article with and without DE zone.
+
+## 2. Migration
+
+- [ ] 2.1 `OrderCustomerSnapshotMigrationService` (D5); test: legacy orders get snapshot and zone AT, customer with delivery address → shipping from delivery, customer without address → empty, totals and commission unchanged, second run after customer edit changes nothing.
+- [ ] 2.2 Rehearsal (design Migration Plan 2) on local PostgreSQL; record results here. `./mvnw test -Dquarkus.http.test-port=8091` green.
+
+## 3. Frontend
+
+- [ ] 3.1 Wizard: zone from selected customer, catalog/cart/commission preview with zone prices, „Preise für Deutschland“, „Kein Preis für Deutschland“, blocked „Weiter“ for flagged lines, customer „Land fehlt“ not orderable. Same for company manual order.
+- [ ] 3.2 Order details, printed document, company order list, partner order list and dashboard read the snapshot; „Adresse nicht gespeichert“ for empty snapshots. Browser check at 1280 px and 390 px: DE customer order end to end as `partner-demo`, then edit the customer and confirm the old order is unchanged.
+
+## 4. Documentation and completion
+
+- [ ] 4.1 `Documentation/Abweichungen_Pflichtenheft.md`: A-04 updated (zone by delivery country, question billing vs. delivery, commission on DE value), new entry for the backfill limit; `docs/DATA_MODEL.md`; task plan 2T.b status.
+- [ ] 4.2 `partnerportal-quality` review and `git diff --check`; fix findings.

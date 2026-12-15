@@ -1,0 +1,25 @@
+## 1. Backend — model and validation
+
+- [ ] 1.1 `CustomerType`, `CustomerLanguage`, `CustomerCountry` (labels, `label(String)` tolerant of other values); `Kunde`: `customerType`, `companyName`, `salutation`, `language`, `deliveryAddress` (overridden nullable `delivery_*` columns), `createdAt`, `displayName()`, `personName()`, `contactLine()`, `effectiveDeliveryAddress()` (design D1, D4, D5). Unit tests for display name, contact line and effective delivery address.
+- [ ] 1.2 `KundeRequest`/`KundeDto` with the new fields, `displayName` and `missingFields`; `KundeService.validatePortal` for create and update of portal customers, company name cleared for `PRIVAT`, `createdAt` set on creation (D3, D6). REST tests: complete private and company customer, each missing field, invalid telephone, unknown salutation, country "CH"/"Österreich" → 400, delivery address with missing postal code, type change to private clears company name, legacy customer edit requires the missing values.
+- [ ] 1.3 Shop path unchanged: shop checkout creates a `PRIVAT` customer without new required fields; existing shop tests green plus one test asserting type `PRIVAT` and `createdAt`.
+- [ ] 1.4 Replace every backend customer-name assembly with `displayName()`/`personName()`/`contactLine()` (order and customer mails, CSV export, shop DTOs); order mails use `effectiveDeliveryAddress()` and country labels. Verify with `grep` that no `kunde.firstName + …` concatenation remains; mail tests for a company customer greeting and a different delivery address.
+- [ ] 1.5 `CustomerDoiService.expire` clears salutation, delivery address and language, keeps type and company name (D8); extend the expiry test.
+
+## 2. Migration and demo data
+
+- [ ] 2.1 `CustomerMasterDataMigrationService` after `PartnerMasterDataMigrationService` (D7); test: portal customers with " österreich", "Germany", "Ö" and a shop customer with "Österreich" → `AT`, `DE`, unchanged, unchanged; all typed `PRIVAT`; second run changes nothing.
+- [ ] 2.2 `DemoDataSeeder`: complete data for all demo customers (salutation, telephone, language, country `AT`), one company customer with contact person, one customer with different delivery address in `DE`. `./mvnw test -Dquarkus.http.test-port=8091` green.
+- [ ] 2.3 Rehearsal (design Migration Plan 1) on local PostgreSQL in prod profile; record results here.
+
+## 3. Frontend
+
+- [ ] 3.1 `address-fields.js` option `countries` (select, „Bitte wählen“ for unknown values); `format.js` maps `AT`/`DE` to names; shared helper for one or two labelled address blocks.
+- [ ] 3.2 `customer-dialog.js` create/edit form per D9 (type radio, conditional company name and „Kontaktperson“ legend, salutation, telephone, language, delivery-address checkbox, „Angelegt am“); German validation messages; initial focus on the first field. Browser check at 1280 px and 390 px.
+- [ ] 3.3 Overview „Meine Endkunden“: display name, „Firma“ marker, badge „Angaben ergänzen“ with missing fields, search over company/first/last name.
+- [ ] 3.4 Display name and address blocks in order wizard selection and confirmation step, company manual order, order details, printed document, partner dashboard and order lists. Browser check: company customer with delivery address through a complete order as `partner-demo`, then in the company order view.
+
+## 4. Documentation and completion
+
+- [ ] 4.1 `Documentation/Abweichungen_Pflichtenheft.md`: A-02 closed, new A-09 (only AT/DE, language stored only, no VAT-ID for company customers, legacy customers without invented data) with questions to the company; `docs/DATA_MODEL.md`; `CLAUDE.md` key decision on Kunde; task plan 2T.a status.
+- [ ] 4.2 `partnerportal-quality` review and `git diff --check`; fix findings.
