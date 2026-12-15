@@ -2559,6 +2559,12 @@ table .row-actions { flex-wrap: nowrap; }
 
 .customer-create-dialog__header h2 { margin: 0; }
 
+/* Line below the title of the wide end-customer form, like the section lines below it. */
+.customer-create-dialog:has(.customer-dialog__grid) .customer-create-dialog__header {
+  padding-bottom: var(--spacing-3);
+  border-bottom: 0.0625rem solid var(--border-default);
+}
+
 form-field {
   display: block;
   min-width: 0;
