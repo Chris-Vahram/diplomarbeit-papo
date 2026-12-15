@@ -1,8 +1,11 @@
 package at.papo.partnerportal.customer;
 
+import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.common.AddressRequest;
 import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.doi.CustomerAuthorization;
 import at.papo.partnerportal.doi.CustomerDoiService;
+import at.papo.partnerportal.legal.OrderConfirmation;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.partner.Salutation;
@@ -73,11 +76,30 @@ public class KundeService {
         return kunde;
     }
 
-    // Edits the shared record in place, so existing orders show the new data too
-    // (no snapshot - edit-partner-end-customers design).
+    // Edits the customer record; orders keep the customer data stored at submission.
     @Transactional
-    public KundeDto update(Partner partner, Long id, KundeRequest request) {
+    public KundeDto update(Partner partner, Long id, KundeRequest request, String loginSubject) {
         Kunde kunde = findOwnedOrThrow(partner, id);
+        applyUpdate(kunde, request, OrderConfirmation.ActorRole.PARTNER, loginSubject);
+        return KundeDto.from(kunde, lastOrderDate(kunde));
+    }
+
+    // Company correction (company-endcustomer-overview D1/D5): same rules as the partner edit,
+    // shop customers stay read-only. The owner never changes: KundeRequest has no partner field.
+    @Transactional
+    public CompanyKundeDetailDto updateForCompany(CompanyProfile company, Long id, KundeRequest request,
+                                                  String loginSubject) {
+        Kunde kunde = findForCompanyOrThrow(company, id);
+        if (kunde.origin == KundeOrigin.SHOP) {
+            throw new ApiException(409, "Shop-Endkunden pflegen ihre Daten selbst.");
+        }
+        applyUpdate(kunde, request, OrderConfirmation.ActorRole.COMPANY, loginSubject);
+        return detail(kunde);
+    }
+
+    // Shared edit of partner and company: validation, master data, DOI restart on a new e-mail
+    // and the last-change marker (D4).
+    private void applyUpdate(Kunde kunde, KundeRequest request, OrderConfirmation.ActorRole role, String loginSubject) {
         if (kunde.doiStatus == DoiStatus.ABGELAUFEN) {
             throw new ApiException(409, "Abgelaufene Endkunden können nicht bearbeitet werden.");
         }
@@ -95,11 +117,54 @@ public class KundeService {
         if (emailChanged && kunde.origin != KundeOrigin.SHOP) {
             doiService.restart(kunde);
         }
-        LocalDate lastOrderDate = Kunde.getEntityManager()
+        kunde.lastChangedAt = Instant.now();
+        kunde.lastChangedByRole = role;
+        kunde.lastChangedBySubject = loginSubject;
+    }
+
+    private static LocalDate lastOrderDate(Kunde kunde) {
+        return Kunde.getEntityManager()
                 .createQuery("select max(o.orderDate) from Order o where o.kunde = :kunde", LocalDate.class)
                 .setParameter("kunde", kunde)
                 .getSingleResult();
-        return KundeDto.from(kunde, lastOrderDate);
+    }
+
+    // --- Company view (company-endcustomer-overview) ---
+
+    // One query with the owning partner fetched (D2); customers of inactive partners included.
+    public List<CompanyKundeDto> listForCompany(CompanyProfile company) {
+        List<Object[]> rows = Kunde.getEntityManager()
+                .createQuery("""
+                        select k, max(o.orderDate)
+                        from Kunde k join fetch k.ownerPartner p left join Order o on o.kunde = k
+                        where p.company = :company
+                        group by k, p
+                        """, Object[].class)
+                .setParameter("company", company)
+                .getResultList();
+        return rows.stream()
+                .map(row -> CompanyKundeDto.from((Kunde) row[0], (LocalDate) row[1]))
+                .toList();
+    }
+
+    public CompanyKundeDetailDto detailForCompany(CompanyProfile company, Long id) {
+        return detail(findForCompanyOrThrow(company, id));
+    }
+
+    private static CompanyKundeDetailDto detail(Kunde kunde) {
+        CustomerAuthorization authorization = CustomerAuthorization
+                .<CustomerAuthorization>find("kundeId = ?1 order by id", kunde.id).firstResult();
+        List<Order> orders = Order.<Order>find("kunde = ?1 order by orderDate desc, id desc", kunde).list();
+        return CompanyKundeDetailDto.from(kunde, authorization, orders);
+    }
+
+    // A customer of another company looks like a missing one (D2).
+    public Kunde findForCompanyOrThrow(CompanyProfile company, Long id) {
+        Kunde kunde = Kunde.find("id = ?1 and ownerPartner.company = ?2", id, company).firstResult();
+        if (kunde == null) {
+            throw new ApiException(404, "Kunde nicht gefunden.");
+        }
+        return kunde;
     }
 
     @Transactional

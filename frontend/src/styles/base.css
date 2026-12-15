@@ -2928,7 +2928,7 @@ form-field {
   color: var(--text-secondary);
 }
 
-.profile-readonly dd { margin: 0; }
+.profile-readonly dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
 .trade-proof-card {
   max-width: 52rem;

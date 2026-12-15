@@ -353,3 +353,56 @@ Provisionen blieben unverändert.
 
 **Begründung:** Der historische Stand ist nirgends gespeichert und lässt sich nicht rekonstruieren; auf der VM gibt es
 nur Demodaten.
+
+---
+
+## A-11 — Endkundenverwaltung der Firma: ohne Zuteilung, Löschen und vollständiges Protokoll
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §4 (Rolle EFP-Backend, Zugriffsschutz), §14, §15; Test- und Änderungsliste vom 03.11.2026, Punkt 4 |
+| **Datum** | 15.12.2026 |
+| **Status** | umgesetzt am 15.12.2026 (Team entschieden); Rückfragen mit Firma abzustimmen |
+| **Change** | `company-endcustomer-overview` |
+
+**Vorgabe:** Die Firma braucht eine Übersicht über alle registrierten Endkunden: suchen, einsehen und bei Bedarf
+bearbeiten, mit DOI-Status und Zuordnung zum Partner (Punkt 4). Nach §4 umfasst die Rolle der Firma
+„Gesamtverwaltung, Freigaben, Zuteilungen, Korrekturen, Statusänderungen, Regelpflege und Protokolle“. Der Zugriff
+eines Partners auf fremde Endkunden ist zu verweigern und zu protokollieren.
+
+**Umsetzung:** Die Firmenseite „Endkunden“ zeigt alle Portal- und Shop-Endkunden der eigenen Partner mit Suche,
+Filtern nach Partner, DOI-Status und Herkunft sowie einer Detailansicht (Stammdaten, Adressen, Partner, DOI-Verlauf,
+Ermächtigung, Bestellungen). Die Firma bearbeitet Portal-Endkunden mit denselben Pflichtfeldern und Regeln wie der
+Partner; eine geänderte E-Mail startet das DOI neu. Am Endkunden wird gespeichert, wann zuletzt geändert wurde und
+ob von der Firma oder vom Partner.
+
+**Was abweicht:**
+
+1. **Keine Zuteilung:** Ein Endkunde kann nicht auf einen anderen Partner umgehängt werden; der Partner wird nur
+   angezeigt.
+2. **Kein Löschen durch die Firma:** Löschen bleibt dem Partner vorbehalten (nur ohne Bestellungen) und den
+   automatischen DOI-Löschschritten.
+3. **Kein vollständiges Änderungsprotokoll:** Gespeichert wird nur die letzte Änderung (Zeitpunkt, Firma oder
+   Partner, Login), nicht die alten und neuen Werte.
+4. **Abgewiesene Zugriffe werden nicht protokolliert:** Ein Partner erhält bei fremden Endkunden weiterhin
+   „Kunde nicht gefunden“; ein Eintrag darüber wird nicht geschrieben.
+5. **Shop-Endkunden nur lesbar:** Shop-Endkunden pflegen ihre Daten über ihr Kundenkonto; die Firma kann sie nur
+   ansehen.
+6. **Abgelaufene Endkunden gesperrt:** Endkunden mit abgelaufenem DOI kann auch die Firma nicht bearbeiten; der
+   Weg zurück führt über die Erinnerung des Partners (A-01).
+
+**Begründung:** Punkt 4 verlangt Suchen, Einsehen und Bearbeiten; die Zuordnung soll „ersichtlich“ sein. Ein
+Umhängen berührt bestehende Bestellungen, Provisionen und die Sichtbarkeit beim bisherigen Partner (BR-05) und
+braucht dafür Regeln der Firma. Ein vollständiges Protokoll mit Feldwerten speichert zusätzliche Personendaten und
+braucht eine Aufbewahrungsregel, die nicht vorliegt. Die Angabe der letzten Änderung macht Korrekturen der Firma für
+den Partner sichtbar, ohne neue Personendaten anzulegen.
+
+**Rückfragen an die Firma:**
+
+1. Soll die Firma Endkunden einem anderen Partner zuteilen können? Wenn ja: Bleiben bestehende Bestellungen und
+   Provisionen beim bisherigen Partner?
+2. Reicht die Angabe „zuletzt geändert von Firma/Partner am …“, oder wird ein vollständiges Änderungsprotokoll mit
+   alten und neuen Werten gebraucht? Wie lange wäre es aufzubewahren?
+3. Sollen abgewiesene Zugriffe von Partnern auf fremde Endkunden protokolliert werden, und wer wertet dieses
+   Protokoll aus?
+4. Soll die Firma Endkunden löschen können, zum Beispiel auf Wunsch des Endkunden?
