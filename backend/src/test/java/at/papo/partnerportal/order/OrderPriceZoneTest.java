@@ -17,6 +17,7 @@ import java.util.function.Consumer;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 // Price zone per portal order (snapshot-order-addresses D3).
@@ -114,5 +115,15 @@ class OrderPriceZoneTest {
         order(kundeId, article(true)).statusCode(409)
                 .body("message", is("Bitte zuerst das Land des Endkunden ergänzen."));
         assertEquals(0L, QuarkusTransaction.requiringNew().call(() -> Order.count("kunde.id", kundeId)));
+    }
+
+    @Test
+    void catalogShowsDerivedGermanGrossPrice() {
+        int withDe = article(true);
+        int withoutDe = article(false);
+        given().auth().oauth2(partner()).when().get("/api/partner/products").then().statusCode(200)
+                .body("find { it.id == " + withDe + " }.price", is(12.0f))
+                .body("find { it.id == " + withDe + " }.grossPriceDe", is(11.31f))
+                .body("find { it.id == " + withoutDe + " }.grossPriceDe", nullValue());
     }
 }
