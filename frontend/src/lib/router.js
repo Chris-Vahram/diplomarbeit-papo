@@ -13,6 +13,7 @@ const routes = {
   "/company/categories": { tag: "company-category-list-page", role: "company", title: "Artikelkategorien" },
   "/company/partners": { tag: "company-partner-list-page", role: "company", title: "Partnerverwaltung" },
   "/company/orders": { tag: "company-order-list-page", role: "company", title: "Bestellungen" },
+  "/company/customers": { tag: "company-customer-list-page", role: "company", title: "Endkunden" },
   "/company/import": { tag: "company-import-page", role: "company", title: "Datenimport" },
   "/partner/dashboard": { tag: "partner-dashboard-page", role: "partner", title: "Partner-Dashboard" },
   "/partner/products": { tag: "partner-product-list-page", role: "partner", title: "Meine Artikel" },
@@ -33,6 +34,7 @@ const NAV_ICONS = {
   "/company/categories": "tags",
   "/company/partners": "users",
   "/company/orders": "shopping-cart",
+  "/company/customers": "contact",
   "/company/import": "upload",
   "/partner/dashboard": "layout-dashboard",
   "/partner/products": "package",
@@ -147,6 +149,7 @@ function renderNav() {
         ["/company/profile", "Firmenprofil"],
         ["/company/orders", "Bestellungen"],
         ["/company/partners", "Partnerverwaltung"],
+        ["/company/customers", "Endkunden"],
         ["/company/products", "Artikelverwaltung"],
         ["/company/import", "Datenimport"],
       ]
@@ -341,6 +344,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   import("../pages/company-category-list-page.js");
   import("../pages/company-partner-list-page.js");
   import("../pages/company-order-list-page.js");
+  import("../pages/company-customer-list-page.js");
   import("../pages/company-import-page.js");
   import("../pages/partner-dashboard-page.js");
   import("../pages/partner-product-list-page.js");

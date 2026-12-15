@@ -1,5 +1,6 @@
 // <customer-dialog> - create/edit dialog for the partner's own Endkunden, shared by "Meine
-// Endkunden" and the order wizard (add-customer-double-opt-in D10). Creation requires the e-mail
+// Endkunden" and the order wizard (add-customer-double-opt-in D10). With endpoint="/company/customers"
+// the company edits a customer of its partners (company-endcustomer-overview D8); it never creates. Creation requires the e-mail
 // and the four checkboxes (customer-double-opt-in spec); the customer then waits for its DOI.
 // Master data per add-customer-master-data D9: type Privat/Firma, contact person, salutation,
 // telephone, language, AT/DE country and an optional different delivery address.
@@ -8,6 +9,7 @@
 import { apiFetch } from "../lib/api.js";
 import { showToast } from "./toast-notice.js";
 import { escapeHtml } from "../lib/html.js";
+import { formatInstantDate } from "../lib/doi.js";
 import {
   addressFieldsHtml, readAddress, fillAddress, setAddressRequired, CUSTOMER_COUNTRIES,
 } from "../lib/address-fields.js";
@@ -44,6 +46,7 @@ function loadConsentTexts() {
 class CustomerDialog extends HTMLElement {
   connectedCallback() {
     if (this.dialog) return;
+    this.endpoint = this.getAttribute("endpoint") ?? "/partner/customers";
     const id = `customer-dialog-${Math.random().toString(36).slice(2, 8)}`;
     this.innerHTML = `
       <dialog class="customer-create-dialog" aria-labelledby="${id}-title">
@@ -208,7 +211,8 @@ class CustomerDialog extends HTMLElement {
     this.prepare();
   }
 
-  openEdit(kunde, opener) {
+  // partnerName: the owning partner, shown read-only in the company dialog.
+  openEdit(kunde, opener, partnerName = null) {
     this.editing = kunde;
     this.opener = opener;
     this.heading.textContent = "Endkunde bearbeiten";
@@ -226,9 +230,15 @@ class CustomerDialog extends HTMLElement {
     elements.phone.value = kunde.phone ?? "";
     // Legacy customers without language choose it again instead of a silent default.
     elements.language.value = kunde.language ?? "";
-    this.created.textContent = kunde.createdAt
-      ? `Angelegt am ${new Date(kunde.createdAt).toLocaleDateString("de-AT", { day: "2-digit", month: "2-digit", year: "numeric" })}`
-      : "Angelegt am: vor Einführung erfasst";
+    const info = [kunde.createdAt
+      ? `Angelegt am ${formatInstantDate(kunde.createdAt)}`
+      : "Angelegt am: vor Einführung erfasst"];
+    if (partnerName) info.unshift(`Partner: ${partnerName}`);
+    // Partner dialog only: the company corrected this customer last (D8).
+    if (!partnerName && kunde.lastChangedByRole === "COMPANY") {
+      info.push(`Zuletzt von der Firma geändert am ${formatInstantDate(kunde.lastChangedAt)}`);
+    }
+    this.created.textContent = info.join(" · ");
     this.created.hidden = false;
     this.setConsentActive(false);
     this.prepare();
@@ -371,8 +381,8 @@ class CustomerDialog extends HTMLElement {
     this.setPending(true);
     try {
       const customer = editing
-        ? await apiFetch(`/partner/customers/${editing.id}`, { method: "PUT", body: JSON.stringify(payload) })
-        : await apiFetch("/partner/customers", { method: "POST", body: JSON.stringify(payload) });
+        ? await apiFetch(`${this.endpoint}/${editing.id}`, { method: "PUT", body: JSON.stringify(payload) })
+        : await apiFetch(this.endpoint, { method: "POST", body: JSON.stringify(payload) });
       this.setPending(false);
       this.close();
       this.dispatchEvent(new CustomEvent("customer-saved", {
