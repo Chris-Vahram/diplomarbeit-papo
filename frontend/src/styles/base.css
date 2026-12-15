@@ -2720,6 +2720,52 @@ form-field {
   font-size: var(--font-size-xs);
 }
 
+/* Customer master data (add-customer-master-data D9): grouped fields without boxes. */
+.customer-create-dialog form-field[hidden],
+.customer-create-dialog fieldset[hidden] { display: none; }
+
+.customer-create-dialog fieldset:not(.consent-fields) {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.customer-create-dialog fieldset:not(.consent-fields) > legend {
+  margin-bottom: var(--spacing-2);
+  padding: 0;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.customer-type {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-2) var(--spacing-5);
+}
+
+.radio-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-2);
+  min-height: 2.75rem;
+  font-size: var(--font-size-sm);
+}
+
+.customer-person > .entity-form--grid {
+  grid-template-columns: minmax(7rem, 0.7fr) 1fr 1fr;
+}
+
+.customer-dialog__created {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+
+@media (max-width: 40rem) {
+  .customer-person > .entity-form--grid { grid-template-columns: 1fr; }
+}
+
 .form-error {
   margin: var(--spacing-2) 0 0;
   color: var(--color-error);
@@ -4015,6 +4061,14 @@ legend {
   margin: 0;
   color: var(--text-secondary);
   font-size: var(--font-size-sm);
+}
+
+/* "Rechnungsadresse" / "Lieferadresse" or both together (add-customer-master-data D5). */
+.kunde-details__label {
+  margin: var(--spacing-3) 0 var(--spacing-1);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
 }
 
 .cart__totals {

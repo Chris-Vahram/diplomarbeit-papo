@@ -1,6 +1,6 @@
 import { apiFetch } from "../lib/api.js";
 import { ensureValidSession, getSession } from "../lib/auth.js";
-import { formatEuro, formatNumber, formatDate } from "../lib/format.js";
+import { formatEuro, formatNumber, formatDate, customerName } from "../lib/format.js";
 import { filterByPeriod, fulfilledTotals, trailingMonths, monthlyRevenue, previousPeriod, trendInfo, trailingWindowTrend, toLocalIsoDate, presetPeriod } from "../lib/dashboard-data.js";
 import { escapeHtml } from "../lib/html.js";
 import { renderMonthChart, periodPickerHtml, wirePeriodPicker, periodText } from "../lib/dashboard-ui.js";
@@ -14,9 +14,7 @@ const STATUS_META = {
   fulfilled: { label: "Abgeschlossen", bg: "--status-fulfilled-bg" },
 };
 
-function kundeName(kunde) {
-  return `${kunde.firstName ? kunde.firstName + " " : ""}${kunde.lastName}`;
-}
+const kundeName = customerName;
 
 class PartnerDashboardPage extends HTMLElement {
   connectedCallback() {

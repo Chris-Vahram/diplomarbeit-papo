@@ -1,6 +1,6 @@
 import { apiFetch } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
-import { formatAddress, formatDate } from "../lib/format.js";
+import { formatAddress, formatDate, customerName } from "../lib/format.js";
 import { nameWithOriginHtml, originFilter } from "../lib/origin.js";
 import { doiBadgeHtml, DOI_SORT_RANK } from "../lib/doi.js";
 import { escapeHtml } from "../lib/html.js";
@@ -98,7 +98,8 @@ class PartnerCustomerListPage extends HTMLElement {
     ];
     this.table.emptyMessage = "Noch keine Endkunden angelegt.";
     this.table.retry = () => this.load();
-    this.table.searchKeys = ["name"];
+    // Company, first and last name, so a company customer is also found by its contact person.
+    this.table.searchKeys = ["name", "searchNames"];
     this.table.pageSize = 20;
 
     this.createButton = this.querySelector("#new-customer-btn");
@@ -170,7 +171,7 @@ class PartnerCustomerListPage extends HTMLElement {
     if (!kunde) return;
     this.deleteId = kunde.id;
     this.deleteOpener = button;
-    this.querySelector("[data-delete-name]").textContent = `${kunde.firstName ? kunde.firstName + " " : ""}${kunde.lastName}`;
+    this.querySelector("[data-delete-name]").textContent = customerName(kunde);
     this.deleteModal.open();
     this.querySelector("[data-delete-cancel]").focus();
   }
@@ -233,8 +234,11 @@ class PartnerCustomerListPage extends HTMLElement {
           const badge = dormant && k.lastOrderDate ? ` <span class="dormant-badge">Inaktiv</span>` : "";
           return {
             id: k.id,
-            name: `${k.firstName ? k.firstName + " " : ""}${k.lastName}`,
-            nameCell: clampHtml(nameWithOriginHtml(`${k.firstName ? k.firstName + " " : ""}${k.lastName}`, k.origin), `${k.firstName ?? ""} ${k.lastName}`.trim()),
+            name: customerName(k),
+            searchNames: [k.companyName, k.firstName, k.lastName].filter(Boolean).join(" "),
+            nameCell: clampHtml(nameWithOriginHtml(customerName(k), k.origin)
+              + (k.customerType === "FIRMA" ? ` <span class="origin-badge" title="Firmenkunde">Firma</span>` : ""),
+              customerName(k)),
             origin: k.origin,
             doiCell: doiBadgeHtml(k),
             doiStatus: k.doiStatus ?? "",

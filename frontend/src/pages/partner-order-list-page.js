@@ -1,5 +1,5 @@
 import { apiFetch } from "../lib/api.js";
-import { formatNumber, formatDate } from "../lib/format.js";
+import { formatNumber, formatDate, customerName } from "../lib/format.js";
 import { renderOrderDetailsHtml } from "../lib/order-details.js";
 import { nameWithOriginHtml, originFilter } from "../lib/origin.js";
 
@@ -60,8 +60,8 @@ class PartnerOrderListPage extends HTMLElement {
         orderDate: formatDate(o.orderDate),
         orderDateIso: o.orderDate,
         status: o.status,
-        kundeName: `${o.kunde.firstName ? o.kunde.firstName + " " : ""}${o.kunde.lastName}`,
-        kundeCell: nameWithOriginHtml(`${o.kunde.firstName ? o.kunde.firstName + " " : ""}${o.kunde.lastName}`, o.origin),
+        kundeName: customerName(o.kunde),
+        kundeCell: nameWithOriginHtml(customerName(o.kunde), o.origin),
         origin: o.origin,
         orderValueLabel: formatNumber(o.orderValue),
         commissionLabel: o.commissionValue != null ? formatNumber(o.commissionValue) : "–",

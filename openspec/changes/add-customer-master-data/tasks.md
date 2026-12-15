@@ -20,10 +20,10 @@
 
 ## 3. Frontend
 
-- [ ] 3.1 `address-fields.js` option `countries` (select, „Bitte wählen“ for unknown values); `format.js` maps `AT`/`DE` to names; shared helper for one or two labelled address blocks.
-- [ ] 3.2 `customer-dialog.js` create/edit form per D9 (type radio, conditional company name and „Kontaktperson“ legend, salutation, telephone, language, delivery-address checkbox, „Angelegt am“); German validation messages; initial focus on the first field. Browser check at 1280 px and 390 px.
-- [ ] 3.3 Overview „Meine Endkunden“: display name, „Firma“ marker, badge „Angaben ergänzen“ with missing fields, search over company/first/last name.
-- [ ] 3.4 Display name and address blocks in order wizard selection and confirmation step, company manual order, order details, printed document, partner dashboard and order lists. Browser check: company customer with delivery address through a complete order as `partner-demo`, then in the company order view.
+- [x] 3.1 `address-fields.js` option `countries` (select, „Bitte wählen“ for unknown values); `format.js` maps `AT`/`DE` to names; shared helper for one or two labelled address blocks.
+- [x] 3.2 `customer-dialog.js` create/edit form per D9 (type radio, conditional company name and „Kontaktperson“ legend, salutation, telephone, language, delivery-address checkbox, „Angelegt am“); German validation messages; initial focus on the first field. Browser check at 1280 px and 390 px.
+- [x] 3.3 Overview „Meine Endkunden“: display name, „Firma“ marker, badge „Angaben ergänzen“ with missing fields, search over company/first/last name.
+- [x] 3.4 Display name and address blocks in order wizard selection and confirmation step, company manual order, order details, printed document, partner dashboard and order lists. Browser check: company customer with delivery address through a complete order as `partner-demo`, then in the company order view.
 
 ## 4. Documentation and completion
 

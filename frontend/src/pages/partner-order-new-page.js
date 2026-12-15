@@ -12,6 +12,7 @@ import {
   wireCartSummaryThumbs,
 } from "../lib/order-cart.js";
 import { escapeHtml } from "../lib/html.js";
+import { customerName, formatAddress } from "../lib/format.js";
 import {
   loadConfirmationTexts,
   confirmationBlockHtml,
@@ -123,7 +124,7 @@ class PartnerOrderNewPage extends HTMLElement {
 
   kundeDisplayName() {
     const kunde = this.selectedKunde();
-    return kunde ? `${kunde.firstName ? `${kunde.firstName} ` : ""}${kunde.lastName}` : "";
+    return kunde ? customerName(kunde) : "";
   }
 
   // The Endkunde this order is for; shown in full on "Übersicht" (kundeDetailsHtml).
@@ -297,13 +298,13 @@ class PartnerOrderNewPage extends HTMLElement {
     const renderOptions = () => {
       const needle = search.value.trim().toLocaleLowerCase("de-AT");
       const matches = this.customers.filter((kunde) =>
-        [kunde.firstName, kunde.lastName, ...Object.values(kunde.address ?? {})]
+        [kunde.companyName, kunde.firstName, kunde.lastName, ...Object.values(kunde.address ?? {})]
           .filter(Boolean).join(" ").toLocaleLowerCase("de-AT").includes(needle),
       );
 
       list.innerHTML = matches.map((kunde) => {
-        const name = `${kunde.firstName ? `${kunde.firstName} ` : ""}${kunde.lastName}`;
-        const address = Object.values(kunde.address ?? {}).filter(Boolean).join(" ");
+        const name = customerName(kunde);
+        const address = kunde.address ? formatAddress(kunde.address) : "";
         const selected = this.state.kundeId === kunde.id;
         const orderable = isOrderable(kunde);
         // Unconfirmed Endkunden are listed with their status but cannot be chosen.
@@ -414,7 +415,7 @@ class PartnerOrderNewPage extends HTMLElement {
       <div class="wizard-step--uebersicht">
         <p>Bitte Adresse und Warenkorb überprüfen.</p>
         <div class="uebersicht-layout">
-          ${kunde ? kundeDetailsHtml(kunde, { heading: "Rechnungs- und Lieferadresse" }) : "<div></div>"}
+          ${kunde ? kundeDetailsHtml(kunde) : "<div></div>"}
           <div class="cart cart--summary" id="cart-step-root">${cartSummaryHtml(this.state.cart, this.commissionPercent, { showSubmit: false })}</div>
         </div>
         <div class="wizard-step__actions">

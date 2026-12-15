@@ -1,3 +1,5 @@
+import { escapeHtml } from "./html.js";
+
 // German (Austria) presentation formatting - the app is German-only, de-AT is
 // hardcoded (design.md). Callers keep handling null/undefined (existing "–" fallbacks).
 
@@ -21,7 +23,40 @@ export function formatNumber(value) {
 // into one display string for read-only contexts (dropdowns, confirmations, details).
 export function formatAddress(address) {
   if (!address) return "";
-  return `${address.street}, ${address.postalCode} ${address.city}, ${address.country}`;
+  return `${address.street}, ${address.postalCode} ${address.city}, ${countryName(address.country)}`;
+}
+
+// Portal customers store AT/DE (add-customer-master-data D2); any other value is shown unchanged.
+const COUNTRY_NAMES = { AT: "Österreich", DE: "Deutschland" };
+export function countryName(value) {
+  return COUNTRY_NAMES[value] ?? value ?? "";
+}
+
+export const SALUTATION_LABELS = { HERR: "Herr", FRAU: "Frau", DIVERS: "Divers" };
+
+// Display name from the API (company name for "Firma"); fallback for older payloads.
+export function customerName(kunde) {
+  if (!kunde) return "";
+  return kunde.displayName || [kunde.firstName, kunde.lastName].filter((part) => part?.trim()).join(" ");
+}
+
+// "z. Hd. Frau Anna Huber" below the company name; null for private customers.
+export function customerContactLine(kunde) {
+  if (kunde?.customerType !== "FIRMA") return null;
+  const person = [SALUTATION_LABELS[kunde.salutation], kunde.firstName, kunde.lastName]
+    .filter((part) => part?.trim()).join(" ");
+  return person ? `z. Hd. ${person}` : null;
+}
+
+// One block "Rechnungs- und Lieferadresse" or two blocks "Rechnungsadresse" + "Lieferadresse"
+// (customer-management "Different delivery address"); each block is a list of address lines.
+export function customerAddressBlocks(kunde) {
+  if (!kunde?.address) return [];
+  const lines = (address) => [address.street, `${address.postalCode} ${address.city}`, countryName(address.country)];
+  return kunde.deliveryAddress
+    ? [{ label: "Rechnungsadresse", lines: lines(kunde.address) },
+      { label: "Lieferadresse", lines: lines(kunde.deliveryAddress) }]
+    : [{ label: "Rechnungs- und Lieferadresse", lines: lines(kunde.address) }];
 }
 
 // ISO "YYYY-MM-DD" -> "dd.MM.yyyy" (zero-padded). Parses the parts manually and
@@ -34,4 +69,12 @@ export function formatDate(isoString) {
     month: "2-digit",
     year: "numeric",
   }).format(new Date(year, month - 1, day));
+}
+
+// <dt>/<dd> rows for a <dl>: "Endkunde" (display name, "z. Hd." line) and the address block(s).
+export function customerDlHtml(kunde) {
+  const head = [customerName(kunde), customerContactLine(kunde)].filter(Boolean).map(escapeHtml).join("<br>");
+  const blocks = customerAddressBlocks(kunde)
+    .map((block) => `<dt>${block.label}</dt><dd>${block.lines.map(escapeHtml).join("<br>")}</dd>`).join("");
+  return `<dt>Endkunde</dt><dd>${head}</dd>${blocks}`;
 }
