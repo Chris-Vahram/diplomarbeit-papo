@@ -107,40 +107,21 @@ public class Kunde extends PanacheEntity {
     @Column(nullable = false, columnDefinition = "boolean not null default false")
     public boolean doiLegacy;
 
-    // Name shown everywhere (customer-management "Customer display name"): company name for FIRMA,
-    // otherwise first and last name.
+    // Name shown everywhere (customer-management "Customer display name"), rules in CustomerNames.
     public String displayName() {
-        if (customerType == CustomerType.FIRMA && companyName != null && !companyName.isBlank()) {
-            return companyName.strip();
-        }
-        return personName();
+        return CustomerNames.displayName(customerType, companyName, firstName, lastName);
     }
 
     // First and last name, blanks skipped; for FIRMA the contact person (mail greeting).
     public String personName() {
-        return join(firstName, lastName);
+        return CustomerNames.join(firstName, lastName);
     }
 
-    // "z. Hd. Frau Anna Huber" below the company name in address blocks; null for PRIVAT.
     public String contactLine() {
-        if (customerType != CustomerType.FIRMA) {
-            return null;
-        }
-        String person = join(salutation == null ? null : salutation.label, firstName, lastName);
-        return person.isEmpty() ? null : "z. Hd. " + person;
+        return CustomerNames.contactLine(customerType, salutation, firstName, lastName);
     }
 
     public Address effectiveDeliveryAddress() {
         return deliveryAddress != null ? deliveryAddress : address;
-    }
-
-    private static String join(String... parts) {
-        StringBuilder text = new StringBuilder();
-        for (String part : parts) {
-            if (part != null && !part.isBlank()) {
-                text.append(text.isEmpty() ? "" : " ").append(part.strip());
-            }
-        }
-        return text.toString();
     }
 }

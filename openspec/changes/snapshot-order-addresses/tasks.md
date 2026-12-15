@@ -1,6 +1,6 @@
 ## 1. Backend — snapshot and zone
 
-- [ ] 1.1 `PriceZone`; `Order` snapshot fields with `billing_*`/`shipping_*` columns, `priceZone`, `snapshotCustomer(Kunde)`, display-name/contact-line helpers shared with `Kunde` (design D1). Unit tests: private and company customer, with and without delivery address.
+- [x] 1.1 `PriceZone`; `Order` snapshot fields with `billing_*`/`shipping_*` columns, `priceZone`, `snapshotCustomer(Kunde)`, display-name/contact-line helpers shared with `Kunde` (design D1). Unit tests: private and company customer, with and without delivery address.
 - [ ] 1.2 `OrderItem.snapshot(product, zone)` with DE values and derived DE gross; `OrderService` zone selection, country block and DE availability check for partner and company manual orders; shop orders zone AT (D3). REST tests: AT customer, DE delivery country (9.50/19 % → 11.31), article without DE zone → 409 and nothing stored, country "Ö" → 409, shop order with "Deutschland" → zone AT.
 - [ ] 1.3 Readers on the snapshot: `OrderDto` customer snapshot, `OrderEmailContent`, `CsvExportService`, shop confirmation/account DTOs (D2). Test: edit customer after order → detail DTO, mail content and CSV unchanged.
 - [ ] 1.4 Partner catalog DTO `grossPriceDe`; test for article with and without DE zone.
