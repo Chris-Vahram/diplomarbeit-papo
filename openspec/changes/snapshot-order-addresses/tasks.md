@@ -8,7 +8,15 @@
 ## 2. Migration
 
 - [x] 2.1 `OrderCustomerSnapshotMigrationService` (D5); test: legacy orders get snapshot and zone AT, customer with delivery address → shipping from delivery, customer without address → empty, totals and commission unchanged, second run after customer edit changes nothing.
-- [ ] 2.2 Rehearsal (design Migration Plan 2) on local PostgreSQL; record results here. `./mvnw test -Dquarkus.http.test-port=8091` green.
+- [x] 2.2 Rehearsal (design Migration Plan 2) on local PostgreSQL; record results here. `./mvnw test -Dquarkus.http.test-port=8091` green.
+  Ergebnis 15.12.2026 (Prod-Profil `update`, eigene DB, `main` = `6bd3929` mit Demo-Seed): 21 Bestellungen
+  Σ 3931,20 / netto 3276,00, Provisionen Σ 317,98. Vorher eingefügt: Kunde 1 (4 Bestellungen) mit Lieferadresse
+  München/DE, Kunde 8 (3 Bestellungen) ohne Adresse. Nach Start der neuen Version: alle 21 Zone `AT`, keine ohne Zone;
+  Name, Typ, Rechnungs- und Lieferadresse stimmen bei allen Bestellungen mit Adresse mit dem Kunden überein
+  (0 Abweichungen); Kunde 1 → Rechnung Linz, Lieferung München; Kunde 8 → Adressen leer. Summen und Provisionen
+  unverändert. Kunde 2 danach umbenannt und nach Steyr verlegt, zweiter Start: Prüfsumme der Tabelle `orders`
+  identisch, Bestellungen zeigen weiter „Berger/Linz“. Rollback: alte Version startet auf dem migrierten Schema ohne
+  Fehler. Volle Testsuite 450/450 grün.
 
 ## 3. Frontend
 

@@ -13,11 +13,16 @@ public record EnablementDto(
         boolean available,
         boolean enabled,
         BigDecimal taxRatePercent,
-        BigDecimal netPrice
+        BigDecimal netPrice,
+        // Zone DE for the company manual order (snapshot-order-addresses D4); null without DE zone.
+        BigDecimal grossPriceDe,
+        BigDecimal netPriceDe,
+        BigDecimal taxRateDe
 ) {
     public static EnablementDto from(Product product, boolean enabled) {
         return new EnablementDto(product.id, product.articleNumber, product.name, product.price,
                 product.articleCategory == null ? null : product.articleCategory.name,
-                product.available, enabled, product.taxRatePercent, product.netPriceAt);
+                product.available, enabled, product.taxRatePercent, product.netPriceAt,
+                PartnerProductDto.grossDe(product), product.netPriceDe, product.taxRateDe);
     }
 }

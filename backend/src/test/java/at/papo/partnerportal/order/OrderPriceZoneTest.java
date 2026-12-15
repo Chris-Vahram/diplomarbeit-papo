@@ -124,6 +124,7 @@ class OrderPriceZoneTest {
         given().auth().oauth2(partner()).when().get("/api/partner/products").then().statusCode(200)
                 .body("find { it.id == " + withDe + " }.price", is(12.0f))
                 .body("find { it.id == " + withDe + " }.grossPriceDe", is(11.31f))
+                .body("find { it.id == " + withDe + " }.taxRateDe", is(19.0f))
                 .body("find { it.id == " + withoutDe + " }.grossPriceDe", nullValue());
     }
 }
