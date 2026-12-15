@@ -41,7 +41,7 @@ Every order SHALL store a price zone `AT` or `DE` and SHALL snapshot the article
 ## ADDED Requirements
 
 ### Requirement: Ordering requires a valid customer country
-A portal order SHALL be rejected with 409 „Bitte zuerst das Land des Endkunden ergänzen.“ when the customer's billing or delivery country is not `AT` or `DE`. The order wizard and the company manual order SHALL show such a customer as not orderable with the reason „Land fehlt“.
+A portal order SHALL be rejected with 409 „Bitte zuerst das Land des Endkunden ergänzen.“ when the customer's billing or delivery country is not `AT` or `DE`; this applies to portal and shop customers alike. The order wizard and the company manual order SHALL show such a customer as not orderable with the reason „Land fehlt“.
 
 #### Scenario: Legacy customer with unclear country
 - **WHEN** a partner submits an order for a confirmed customer whose country is "Ö"

@@ -27,8 +27,10 @@ export function orderTotalsHtml({ gross, net, tax }, { live = false } = {}) {
     </dl>`;
 }
 
-// Totals of not yet stored lines [{ product, quantity }] — same rounding as the backend.
-export function cartTotals(lines) {
+// Totals of not yet stored lines [{ product, quantity }] — same rounding as the backend. Lines
+// without a price in the order's zone (product.noZonePrice) are not counted.
+export function cartTotals(allLines) {
+  const lines = allLines.filter((l) => !l.product.noZonePrice);
   const grossCents = lines.reduce((sum, l) => sum + toCents(l.product.price) * l.quantity, 0);
   const netCents = netCentsHalfUp(lines.map((l) => ({
     grossCents: toCents(l.product.price) * l.quantity,

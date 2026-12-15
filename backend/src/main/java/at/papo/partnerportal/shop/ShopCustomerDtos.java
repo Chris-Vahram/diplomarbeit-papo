@@ -1,6 +1,5 @@
 package at.papo.partnerportal.shop;
 
-import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.order.Order;
 
 import java.math.BigDecimal;
@@ -38,12 +37,13 @@ public final class ShopCustomerDtos {
     public record Address(String firstName, String lastName, String street, String postalCode,
                           String city, String country, String email, String phone) {
 
-        static Address of(Kunde kunde) {
-            var address = kunde.address;
-            return new Address(kunde.firstName, kunde.lastName,
+        // Delivery data of an order as stored at submission (snapshot-order-addresses D2); contact data live.
+        static Address of(Order order) {
+            var address = order.shippingAddress;
+            return new Address(order.customerFirstName, order.customerLastName,
                     address == null ? null : address.street,
                     address == null ? null : address.postalCode, address == null ? null : address.city,
-                    address == null ? null : address.country, kunde.email, kunde.phone);
+                    address == null ? null : address.country, order.kunde.email, order.kunde.phone);
         }
     }
 
@@ -57,7 +57,7 @@ public final class ShopCustomerDtos {
                             item.unitPriceSnapshot.multiply(BigDecimal.valueOf(item.quantity))))
                     .toList();
             return new CustomerOrder(order.id, order.orderDate, order.status.name(), order.orderValue, lines,
-                    Address.of(order.kunde), order.partner.displayName());
+                    Address.of(order), order.partner.displayName());
         }
     }
 

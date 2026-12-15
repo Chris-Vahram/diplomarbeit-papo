@@ -52,11 +52,36 @@ export function customerContactLine(kunde) {
 // (customer-management "Different delivery address"); each block is a list of address lines.
 export function customerAddressBlocks(kunde) {
   if (!kunde?.address) return [];
-  const lines = (address) => [address.street, `${address.postalCode} ${address.city}`, countryName(address.country)];
-  return kunde.deliveryAddress
-    ? [{ label: "Rechnungsadresse", lines: lines(kunde.address) },
-      { label: "Lieferadresse", lines: lines(kunde.deliveryAddress) }]
-    : [{ label: "Rechnungs- und Lieferadresse", lines: lines(kunde.address) }];
+  return addressBlocks(kunde.address, kunde.deliveryAddress);
+}
+
+function addressLines(address) {
+  return [address.street, `${address.postalCode} ${address.city}`, countryName(address.country)];
+}
+
+function addressBlocks(billing, delivery) {
+  return delivery
+    ? [{ label: "Rechnungsadresse", lines: addressLines(billing) },
+      { label: "Lieferadresse", lines: addressLines(delivery) }]
+    : [{ label: "Rechnungs- und Lieferadresse", lines: addressLines(billing) }];
+}
+
+const ADDRESS_FIELDS = ["street", "postalCode", "city", "country"];
+
+// Same blocks for the customer stored with an order (order.customer, snapshot-order-addresses D2):
+// one block when both addresses are equal; "Adresse nicht gespeichert" when none was stored.
+export function orderCustomerDlHtml(customer) {
+  const head = [customer?.displayName, customer?.contactLine].filter(Boolean).map(escapeHtml).join("<br>");
+  const billing = customer?.billingAddress;
+  const delivery = customer?.deliveryAddress;
+  const same = billing && delivery && ADDRESS_FIELDS.every((field) => billing[field] === delivery[field]);
+  const blocks = billing
+    ? addressBlocks(billing, same ? null : delivery)
+    : delivery ? [{ label: "Lieferadresse", lines: addressLines(delivery) }] : [];
+  const blocksHtml = blocks.length
+    ? blocks.map((block) => `<dt>${block.label}</dt><dd>${block.lines.map(escapeHtml).join("<br>")}</dd>`).join("")
+    : `<dt>Adresse</dt><dd>Adresse nicht gespeichert</dd>`;
+  return `<dt>Endkunde</dt><dd>${head}</dd>${blocksHtml}`;
 }
 
 // ISO "YYYY-MM-DD" -> "dd.MM.yyyy" (zero-padded). Parses the parts manually and
@@ -69,12 +94,4 @@ export function formatDate(isoString) {
     month: "2-digit",
     year: "numeric",
   }).format(new Date(year, month - 1, day));
-}
-
-// <dt>/<dd> rows for a <dl>: "Endkunde" (display name, "z. Hd." line) and the address block(s).
-export function customerDlHtml(kunde) {
-  const head = [customerName(kunde), customerContactLine(kunde)].filter(Boolean).map(escapeHtml).join("<br>");
-  const blocks = customerAddressBlocks(kunde)
-    .map((block) => `<dt>${block.label}</dt><dd>${block.lines.map(escapeHtml).join("<br>")}</dd>`).join("");
-  return `<dt>Endkunde</dt><dd>${head}</dd>${blocks}`;
 }

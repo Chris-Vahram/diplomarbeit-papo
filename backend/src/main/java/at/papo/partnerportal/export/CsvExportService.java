@@ -54,7 +54,7 @@ public class CsvExportService {
                     return new String[] {
                             formatDate(order.orderDate),
                             sanitizeFormula(order.partner.displayName()),
-                            sanitizeFormula(kundeName(order)),
+                            sanitizeFormula(order.customerDisplayName()),
                             formatMoney(order.orderValue),
                             formatMoney(order.netValue),
                             formatMoney(order.taxValue),
@@ -82,10 +82,6 @@ public class CsvExportService {
                         formatMoney(record.commissionPercentUsed),
                         formatMoney(record.commissionValue),
                 });
-    }
-
-    private static String kundeName(Order order) {
-        return order.kunde.displayName();
     }
 
     // Prefixes values that would be interpreted as a spreadsheet formula (leading

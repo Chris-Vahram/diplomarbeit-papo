@@ -180,6 +180,14 @@ erDiagram
         BigDecimal orderValue "10.2, brutto, aus OrderItems abgeleitet"
         BigDecimal netValue "10.2, netto, abgeleitet"
         BigDecimal taxValue "10.2, USt = brutto - netto"
+        String priceZone "AT, DE; nach Lieferland, Shop immer AT"
+        String customerType "Snapshot Endkunde beim Absenden"
+        String customerCompanyName "Snapshot"
+        String customerSalutation "Snapshot"
+        String customerFirstName "Snapshot"
+        String customerLastName "Snapshot"
+        Address billing "billing_*, Snapshot Rechnungsadresse"
+        Address shipping "shipping_*, Lieferadresse oder Kopie der Rechnungsadresse"
     }
 
     ORDER_ITEM {
@@ -311,7 +319,8 @@ Bestandsartikeln ohne Satz 20 % und lässt den Preis unverändert als Brutto ste
 Seit `extend-article-master` (04.12.2026) ist `netPriceAt` (vier Nachkommastellen) der Stammwert;
 `price` wird daraus abgeleitet (Brutto je Stück, kaufmännisch auf Cent). Vier Nachkommastellen
 stellen jeden zweistelligen Bruttopreis exakt wieder her. Optional gibt es eine Preiszone DE
-(`netPriceDe`, `taxRateDe` 19/7/0); Bestellungen nutzen immer AT. `articleNumber` ist die sichtbare
+(`netPriceDe`, `taxRateDe` 19/7/0); seit `snapshot-order-addresses` nutzen Portalbestellungen mit
+Lieferland DE diese Zone, alle anderen AT. `articleNumber` ist die sichtbare
 BMD-Artikelnummer (Text, führende Nullen bleiben, eindeutig je Firma über `articleNumberNormalized`).
 `pp`, `qp`, `productGroup` (A–E) und der optionale `specialistArea` (Fachbereich-Katalog der Firma,
 Tabelle `specialist_areas`) ergänzen den Stamm. `ArticleMasterMigrationService` füllt beim Start
@@ -346,7 +355,7 @@ Bestellungen hinweg. Pflicht im Portal (`add-customer-master-data`): Kundentyp P
 bei Firma der Firmenname, Anrede, Vor- und Nachname (bei Firma die Kontaktperson), E-Mail,
 Telefon, Rechnungsadresse mit Land `AT`/`DE` und Sprache; die Lieferadresse ist optional. Der
 Anzeigename ist bei Firmen der Firmenname, sonst Vor- und Nachname. Shop-Kunden sind immer
-„Privat“ und behalten ihr Land als Freitext. `ownerPartner` scoped den Datensatz auf den anlegenden Partner — ein Partner
+„Privat“; seit `snapshot-order-addresses` wählen auch sie das Land `AT`/`DE`. `ownerPartner` scoped den Datensatz auf den anlegenden Partner — ein Partner
 sieht nie die Kunden eines anderen Partners; die Firma sieht Kundendaten nur
 indirekt über die Bestelldetails.
 
@@ -375,10 +384,19 @@ erhalten Netto/USt beim Start mit 20 % (nur Anzeige, Provisionen bleiben unverä
 Status-Workflow `SUBMITTED → REVIEWED → FULFILLED`, nur von der Firma
 änderbar.
 
+Seit `snapshot-order-addresses` (15.12.2026) speichert die Bestellung beim Absenden den Endkunden:
+Kundentyp, Firmenname, Anrede, Vor- und Nachname, Rechnungsadresse (`billing_*`) und Lieferadresse
+(`shipping_*`, ohne eigene Lieferadresse eine Kopie der Rechnungsadresse), dazu `priceZone`
+(`DE` bei Lieferland DE, sonst `AT`; Shop immer `AT`). Ansichten, Beleg, Mails und CSV-Export lesen diese
+Werte; `kunde_id` bleibt für Zuordnung, Dashboard und Provision. `OrderCustomerSnapshotMigrationService`
+füllt Bestandsbestellungen (`price_zone` leer) einmalig aus den aktuellen Kundendaten mit Zone AT
+(Grenze siehe A-10 in `Documentation/Abweichungen_Pflichtenheft.md`).
+
 ### OrderItem
 Eine Bestellzeile (Artikel + Menge). `unitPriceSnapshot` speichert den
 Bruttopreis, `taxRatePercentSnapshot` den Steuersatz, seit `extend-article-master` auch
-`unitNetSnapshot`, `ppSnapshot`, `qpSnapshot` und `productGroupSnapshot` (AT-Werte; bei älteren
+`unitNetSnapshot`, `ppSnapshot`, `qpSnapshot` und `productGroupSnapshot` (Werte der Preiszone der
+Bestellung, DE-Brutto aus DE-Netto abgeleitet; bei älteren
 Zeilen leer, deren Summen bleiben unverändert) zum Bestellzeitpunkt — schützt historische Bestellungen und
 Provisionen vor späteren zentralen Preisänderungen.
 

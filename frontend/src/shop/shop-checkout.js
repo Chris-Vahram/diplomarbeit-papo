@@ -193,13 +193,21 @@ function announce(section, text) {
 
 // ---- Checkout ---------------------------------------------------------------------------
 
+export const COUNTRIES = [{ value: "AT", label: "Österreich" }, { value: "DE", label: "Deutschland" }];
+
+// Stored code to name; older free-text values are shown unchanged.
+export function countryLabel(value) {
+  return COUNTRIES.find((country) => country.value === value)?.label ?? value;
+}
+
 export const FIELDS = [
   { name: "firstName", label: "Vorname", optional: true, autocomplete: "given-name", max: 120 },
   { name: "lastName", label: "Nachname", autocomplete: "family-name", max: 120, missing: "Bitte einen Nachnamen angeben." },
   { name: "street", label: "Straße und Hausnummer", autocomplete: "address-line1", max: 255, missing: "Bitte Straße und Hausnummer angeben.", wide: true },
   { name: "postalCode", label: "PLZ", autocomplete: "postal-code", max: 120, inputmode: "numeric", missing: "Bitte eine Postleitzahl angeben.", narrow: true },
   { name: "city", label: "Ort", autocomplete: "address-level2", max: 120, missing: "Bitte einen Ort angeben.", wide: true },
-  { name: "country", label: "Land", autocomplete: "country-name", max: 120, value: "Österreich", missing: "Bitte ein Land angeben." },
+  // Selection AT/DE like portal customers (snapshot-order-addresses D6).
+  { name: "country", label: "Land", autocomplete: "country", options: COUNTRIES, value: "AT", missing: "Bitte ein Land wählen." },
   { name: "email", label: "E-Mail", type: "email", autocomplete: "email", inputmode: "email", max: 254, missing: "Bitte eine E-Mail-Adresse angeben." },
   { name: "phone", label: "Telefon", type: "tel", optional: true, autocomplete: "tel", inputmode: "tel", max: 40 },
 ];
@@ -218,10 +226,15 @@ export function fieldHtml(field, prefix = "co") {
   const id = `${prefix}-${field.name}`;
   return `<div class="shop-field${field.wide ? " shop-field--wide" : ""}${field.narrow ? " shop-field--narrow" : ""}" data-field="${field.name}">
     <label for="${id}">${escapeHtml(field.label)}${field.optional && !field.quiet ? ' <span class="shop-field__optional">optional</span>' : ""}</label>
-    <input id="${id}" name="${field.name}" type="${field.type ?? "text"}" autocomplete="${field.autocomplete}"
+    ${field.options
+      ? `<select id="${id}" name="${field.name}" autocomplete="${field.autocomplete}"
+      ${field.optional ? "" : 'required aria-required="true"'} aria-describedby="${id}-error">
+      ${field.options.map((option) => `<option value="${option.value}"${option.value === field.value ? " selected" : ""}>${escapeHtml(option.label)}</option>`).join("")}
+    </select>`
+      : `<input id="${id}" name="${field.name}" type="${field.type ?? "text"}" autocomplete="${field.autocomplete}"
       maxlength="${field.max}" ${field.inputmode ? `inputmode="${field.inputmode}"` : ""}
       ${field.optional ? "" : 'required aria-required="true"'} aria-describedby="${id}-error"
-      value="${escapeHtml(field.value ?? "")}" />
+      value="${escapeHtml(field.value ?? "")}" />`}
     <p class="shop-field__error" id="${id}-error" hidden></p>
   </div>`;
 }
@@ -360,7 +373,7 @@ export function setError(form, name, text) {
   const error = wrapper.querySelector(".shop-field__error");
   error.textContent = text ?? "";
   error.hidden = !text;
-  wrapper.querySelector("input").toggleAttribute("aria-invalid", Boolean(text));
+  wrapper.querySelector("input, select").toggleAttribute("aria-invalid", Boolean(text));
 }
 
 async function submit(form, section, { api, shop, key, summary, account }) {
@@ -418,7 +431,7 @@ function addressLines(person) {
     [person.firstName, person.lastName ?? person.name].filter(Boolean).join(" "),
     person.street,
     [person.postalCode, person.city].filter(Boolean).join(" "),
-    person.country,
+    countryLabel(person.country),
   ].filter(Boolean).map(escapeHtml).join("<br />");
 }
 

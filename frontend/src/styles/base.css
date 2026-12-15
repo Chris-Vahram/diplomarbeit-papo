@@ -4532,6 +4532,35 @@ partner-order-new-page > .back-link { align-self: flex-start; }
   font-weight: var(--font-weight-semibold);
 }
 
+/* Price zone of the order (snapshot-order-addresses D4): note above the cart in zone DE and
+   lines without a DE price, which block "Weiter" until removed. */
+.cart-zone-note {
+  flex: 0 0 auto;
+  margin: 0 0 var(--spacing-3);
+  padding: var(--spacing-1) var(--spacing-3);
+  border-radius: var(--radius-md);
+  background: var(--color-warning-50);
+  color: var(--color-warning-800);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+
+.product-card__no-price {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.cart-line--no-price .cart-line__name,
+.cart-line__no-price {
+  color: var(--color-error);
+}
+
+.cart-line__no-price {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+}
+
 .cart--preview .cart-step-body {
   flex: 1;
   min-height: 0;

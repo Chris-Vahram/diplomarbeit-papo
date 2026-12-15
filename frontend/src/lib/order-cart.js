@@ -6,6 +6,7 @@ import { escapeHtml } from "./html.js";
 import { formatEuro } from "./format.js";
 import { commissionCentsHalfUp } from "./money.js";
 import { cartTotals, netOf, orderTotalsHtml, priceStackHtml } from "./price.js";
+import { NO_ZONE_PRICE } from "./price-zone.js";
 
 // Demo data is tiny; at the reference ~800 articles this caps the rendered grid
 // so search/category narrowing (not a full-catalog render) becomes the normal
@@ -36,18 +37,19 @@ function filterCatalog(products, term, category) {
 }
 
 function productCardHtml(product) {
-  const disabled = !product.available;
+  const noPrice = product.noZonePrice;
+  const disabled = !product.available || noPrice;
   return `
     <article class="product-card${disabled ? " product-card--disabled" : ""}" data-product-id="${product.id}">
       ${thumbHtml(product.imageUrl, "product-card__thumb")}
       <div class="product-card__body">
         <div class="product-card__name">${escapeHtml(product.name)}</div>
         ${product.category ? `<div class="product-card__category">${escapeHtml(product.category)}</div>` : ""}
-        <div class="product-card__price">${priceStackHtml(product.price, product.netPrice ?? netOf(product.price, product.taxRatePercent), { taxLabel: true })}</div>
+        <div class="product-card__price">${noPrice ? `<span class="product-card__no-price">${NO_ZONE_PRICE}</span>` : priceStackHtml(product.price, product.netPrice ?? netOf(product.price, product.taxRatePercent), { taxLabel: true })}</div>
       </div>
       ${
         disabled
-          ? `<button type="button" class="product-card__add-btn button-primary" data-add-to-cart disabled>Nicht verfügbar</button>`
+          ? `<button type="button" class="product-card__add-btn button-primary" data-add-to-cart disabled>${noPrice ? NO_ZONE_PRICE : "Nicht verfügbar"}</button>`
           : `<div class="product-card__add-row">
                <input type="number" class="product-card__qty" data-qty min="1" step="1" value="1" aria-label="Menge" />
                <button type="button" class="product-card__add-btn button-primary" data-add-to-cart>In den Warenkorb</button>
@@ -89,18 +91,20 @@ export function catalogStepHtml(products) {
     </div>`;
 }
 
-// Line total as gross with the line's net value below (article-tax spec).
+// Line total as gross with the line's net value below (article-tax spec); a line without a
+// price in the order's zone shows that instead.
 function lineTotalHtml(product, quantity) {
+  if (product.noZonePrice) return `<span class="cart-line__no-price">${NO_ZONE_PRICE}</span>`;
   const { gross, net } = cartTotals([{ product, quantity }]);
   return priceStackHtml(gross, net);
 }
 
 function cartLineHtml({ product, quantity }) {
   return `
-    <div class="cart-line" data-product-id="${product.id}">
+    <div class="cart-line${product.noZonePrice ? " cart-line--no-price" : ""}" data-product-id="${product.id}">
       ${thumbHtml(product.imageUrl, "cart-line__thumb")}
       <div class="cart-line__name">${escapeHtml(product.name)}</div>
-      <span class="cart-line__unit-price">${formatEuro(product.price)}</span>
+      <span class="cart-line__unit-price">${product.noZonePrice ? "–" : formatEuro(product.price)}</span>
       <input type="number" class="cart-line__quantity" data-quantity min="1" step="1" value="${quantity}" aria-label="Menge" />
       <span class="cart-line__total" data-line-total>${lineTotalHtml(product, quantity)}</span>
       <button type="button" class="cart-line__remove" data-remove>Entfernen</button>

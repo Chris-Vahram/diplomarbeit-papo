@@ -1,11 +1,18 @@
 package at.papo.partnerportal.order;
 
+import at.papo.partnerportal.common.Address;
+import at.papo.partnerportal.customer.CustomerNames;
+import at.papo.partnerportal.customer.CustomerType;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.partner.Partner;
+import at.papo.partnerportal.partner.Salutation;
 import at.papo.partnerportal.product.ArticleTax;
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
+import jakarta.persistence.AttributeOverride;
+import jakarta.persistence.AttributeOverrides;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -73,6 +80,78 @@ public class Order extends PanacheEntity {
 
     @Column(length = 32)
     public String withdrawalVersion;
+
+    // Customer at submission (snapshot-order-addresses D1): views, documents, mails and exports read
+    // these, never the live Kunde. price_zone null = not yet snapshotted (legacy row before
+    // OrderCustomerSnapshotMigrationService).
+    @Enumerated(EnumType.STRING)
+    @Column(name = "customer_type", length = 10)
+    public CustomerType customerType;
+
+    @Column(name = "customer_company_name")
+    public String customerCompanyName;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "customer_salutation", length = 10)
+    public Salutation customerSalutation;
+
+    @Column(name = "customer_first_name")
+    public String customerFirstName;
+
+    @Column(name = "customer_last_name")
+    public String customerLastName;
+
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "street", column = @Column(name = "billing_street", length = 512, nullable = true)),
+            @AttributeOverride(name = "postalCode", column = @Column(name = "billing_postal_code", nullable = true)),
+            @AttributeOverride(name = "city", column = @Column(name = "billing_city", nullable = true)),
+            @AttributeOverride(name = "country", column = @Column(name = "billing_country", nullable = true))
+    })
+    public Address billingAddress;
+
+    // The customer's different delivery address, otherwise a copy of the billing address.
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "street", column = @Column(name = "shipping_street", length = 512, nullable = true)),
+            @AttributeOverride(name = "postalCode", column = @Column(name = "shipping_postal_code", nullable = true)),
+            @AttributeOverride(name = "city", column = @Column(name = "shipping_city", nullable = true)),
+            @AttributeOverride(name = "country", column = @Column(name = "shipping_country", nullable = true))
+    })
+    public Address shippingAddress;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "price_zone", length = 2)
+    public PriceZone priceZone;
+
+    // Copies name and addresses of the customer at submission; the zone is set by the caller.
+    public void snapshotCustomer(Kunde kunde) {
+        customerType = kunde.customerType;
+        customerCompanyName = kunde.companyName;
+        customerSalutation = kunde.salutation;
+        customerFirstName = kunde.firstName;
+        customerLastName = kunde.lastName;
+        billingAddress = copy(kunde.address);
+        shippingAddress = copy(kunde.effectiveDeliveryAddress());
+    }
+
+    public String customerDisplayName() {
+        return CustomerNames.displayName(customerType, customerCompanyName, customerFirstName, customerLastName);
+    }
+
+    // First and last name, for the mail greeting.
+    public String customerPersonName() {
+        return CustomerNames.join(customerFirstName, customerLastName);
+    }
+
+    public String customerContactLine() {
+        return CustomerNames.contactLine(customerType, customerSalutation, customerFirstName, customerLastName);
+    }
+
+    // Own instance: an embeddable must never be shared between two entities.
+    private static Address copy(Address address) {
+        return address == null ? null : new Address(address.street, address.postalCode, address.city, address.country);
+    }
 
     // Sets gross/net/tax from the item snapshots (gross, rate and, for new items, net).
     public void applyTotalsFromItems() {

@@ -23,7 +23,9 @@ import at.papo.partnerportal.legal.LegalTextArchive;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.order.OrderItem;
 import at.papo.partnerportal.order.OrderStatus;
+import at.papo.partnerportal.order.OrderCustomerSnapshotMigrationService;
 import at.papo.partnerportal.order.OriginMigrationService;
+import at.papo.partnerportal.order.PriceZone;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.partner.PartnerMasterDataMigrationService;
 import at.papo.partnerportal.partner.Salutation;
@@ -103,6 +105,9 @@ public class DemoDataSeeder {
     CustomerDoiMigrationService customerDoiMigrationService;
 
     @Inject
+    OrderCustomerSnapshotMigrationService orderCustomerSnapshotMigrationService;
+
+    @Inject
     LegalTextArchive legalTextArchive;
 
     @Inject
@@ -158,6 +163,7 @@ public class DemoDataSeeder {
         partnerMasterDataMigrationService.migrate();
         originMigrationService.migrate();
         customerMasterDataMigrationService.migrate();
+        orderCustomerSnapshotMigrationService.migrate();
         customerDoiMigrationService.migrate();
         legalTextArchive.migrate();
     }
@@ -587,13 +593,17 @@ public class DemoDataSeeder {
         order.kunde = kunde;
         order.orderDate = LocalDate.now().minusDays(daysAgo);
         order.status = status;
+        order.snapshotCustomer(kunde);
+        // Seed history stays in zone AT like orders from before the zone rule; not every seed
+        // article has a DE price (Müller delivers to Passau).
+        order.priceZone = PriceZone.AT;
 
         for (OrderLine l : lines) {
             OrderItem item = new OrderItem();
             item.order = order;
             item.product = l.product();
             item.quantity = l.quantity();
-            item.snapshot(l.product());
+            item.snapshot(l.product(), order.priceZone);
             order.items.add(item);
         }
         order.applyTotalsFromItems();

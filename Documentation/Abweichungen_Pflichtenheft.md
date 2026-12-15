@@ -131,14 +131,14 @@ behandelt werden (Punkt der Checkliste „Vor echten Daten“).
 
 ---
 
-## A-04 — Artikelstamm: Preiszone immer AT, weitere §5.1-Felder später
+## A-04 — Artikelstamm: Preiszone nach Lieferland nur AT/DE, weitere §5.1-Felder später
 
 | | |
 |---|---|
 | **Bezug** | Pflichtenheft §5.1, §5.2, §5.4 |
-| **Datum** | 04.12.2026 |
-| **Status** | vorläufig (Chris entschieden) |
-| **Change** | `extend-article-master` |
+| **Datum** | 04.12.2026, ergänzt 15.12.2026 |
+| **Status** | vorläufig (Chris entschieden); Zonenwahl mit Firma abzustimmen |
+| **Change** | `extend-article-master`, `snapshot-order-addresses` |
 
 **Vorgabe im Pflichtenheft:** Nettopreis je Preiszone (mindestens AT und DE, igL/Reverse Charge je Geschäftsfall),
 MwSt. je Land, dazu Provisionsmodell, Einschulung erforderlich, Besitz qualifiziert, Gutschein/Aktion, Shopstatus
@@ -146,13 +146,24 @@ mit Gültigkeit, Seriennummernführung und maximale Warenkorbmenge je Artikel.
 
 **Was abweicht:** Umgesetzt sind Artikelnummer, Nettopreis und Steuersatz AT (Pflicht) und DE (optional), PP, QP,
 Produktgruppe A–E, Produktkategorie (über die bestehenden Artikelkategorien) und Fachbereich (Katalog je Firma).
-Jede Bestellung verwendet die Preiszone AT; DE-Preise stehen nur im Artikelstamm. igL/Reverse Charge, die
-Steuermatrix und die übrigen genannten Felder fehlen. Bestehende Artikel erhalten vorläufige Nummern `PAPO-<id>`.
+Seit `snapshot-order-addresses` (15.12.2026) wählt jede Portalbestellung die Zone nach dem **Lieferland** des
+Endkunden: `DE` bei Lieferadresse in Deutschland, sonst `AT`; die Zone wird an der Bestellung gespeichert. Artikel
+ohne DE-Preis sind für solche Endkunden nicht bestellbar („Kein Preis für Deutschland“). Shopbestellungen bleiben in
+Zone AT. Die Provision bleibt ein Prozentsatz vom Bestellwert, bei Zone DE also vom Wert in DE-Preisen.
+igL/Reverse Charge, die Steuermatrix und die übrigen genannten Felder fehlen. Bestehende Artikel erhalten
+vorläufige Nummern `PAPO-<id>`.
 
-**Begründung:** Für die Zonenwahl fehlt noch das Land des Endkunden (Change 2T). Provisionsmodell und
+**Begründung:** Lieferland statt Rechnungsland ist eine Arbeitsannahme: Bei Waren an Privatkunden zählt in der
+Regel der Bestimmungsort, und so bleibt auch eine Lieferung an eine andere Adresse richtig bepreist. Der Shop zeigt
+öffentlich AT-Bruttopreise; Shopbestellungen bleiben daher in Zone AT, auch mit Land Deutschland. Provisionsmodell und
 Einschulungsfelder gehören zu 4T.1 und 4C, die übrigen Felder sind in der Aufgabenliste unter „Später“ geplant.
 Ohne BMD-Beispieldatei ist das Format der Artikelnummer eine Annahme (Buchstaben, Ziffern, `-`, `.`, `/`,
 höchstens 30 Zeichen).
+
+**Rückfragen an die Firma:**
+
+1. Bestimmt das Rechnungsland oder das Lieferland die Preiszone einer Bestellung?
+2. Wird die Provision bei Bestellungen nach Deutschland vom Wert in DE-Preisen berechnet?
 
 ---
 
@@ -294,20 +305,51 @@ Kontaktperson).
 **Was abweicht:**
 
 - **Land:** Auswahl nur „Österreich“ und „Deutschland“, gespeichert als `AT`/`DE`. Andere Länder sind nicht wählbar.
+  Seit `snapshot-order-addresses` gilt das auch für Shop-Kasse und Shop-Kundenkonto; eindeutige Ländertexte
+  bestehender Shopkunden wurden übernommen. Wer außerhalb von Österreich und Deutschland wohnt, kann im Shop nicht
+  bestellen.
 - **Sprache:** „Deutsch“ oder „Englisch“ wird nur gespeichert und angezeigt; Mails und Seiten bleiben deutsch.
 - **Firmenkunden:** keine UID-Nummer, kein Reverse-Charge; die Kontaktperson ist immer Pflicht.
 - **Bestandskunden:** Fehlende Anrede, Telefon, Sprache oder ein unklares Land werden nicht erfunden. Die Übersicht
   zeigt „Angaben ergänzen“, Bestellungen bleiben möglich; beim nächsten Bearbeiten sind die Felder Pflicht.
   Eindeutige Ländertexte („Österreich“, „Deutschland“ und Varianten) wurden automatisch übernommen, Bestandskunden
   zeigen beim Anlagedatum „vor Einführung erfasst“.
-- **Lieferadresse:** Bis `snapshot-order-addresses` lesen Bestellansichten, Beleg und Mails die Adressen live aus dem
-  Endkunden; eine spätere Änderung wirkt auch auf bestehende Bestellungen.
+- **Lieferadresse:** Seit `snapshot-order-addresses` (15.12.2026) speichert jede Bestellung Name und Adressen des
+  Endkunden beim Absenden; spätere Änderungen am Endkunden wirken nur auf neue Bestellungen (siehe A-10).
 
 **Begründung:** Die Firma beliefert nach bisherigem Stand Österreich und Deutschland; Preiszonen gibt es nur für AT und
 DE (A-04). Übersetzte Inhalte, UID-Prüfung und Reverse-Charge wären eigene, größere Changes ohne geklärte Vorgaben.
 
 **Rückfragen an die Firma:**
 
-1. Werden Endkunden außerhalb von Österreich und Deutschland beliefert?
+1. Werden Endkunden außerhalb von Österreich und Deutschland beliefert, im Portal oder im Webshop?
 2. Soll die Sprache später Mails und Belege beeinflussen?
 3. Braucht es bei Firmenkunden eine UID-Nummer (z. B. für Reverse-Charge)?
+
+---
+
+## A-10 — Bestandsbestellungen: Kundendaten aus dem Stand bei Einführung
+
+| | |
+|---|---|
+| **Bezug** | Test- und Änderungsliste vom 03.11.2026, Punkt 16 (Kundendaten korrekt in Bestellung und Rechnungsadresse) |
+| **Datum** | 15.12.2026 |
+| **Status** | entschieden (Team) |
+| **Change** | `snapshot-order-addresses` |
+
+**Vorgabe:** Kundentyp, Firmenname, Kontaktperson und Rechnungsadresse sollen korrekt in die Bestellung übernommen
+werden.
+
+**Umsetzung:** Jede neue Bestellung speichert beim Absenden Kundentyp, Firmenname, Anrede, Vor- und Nachname,
+Rechnungsadresse und Lieferadresse (die Rechnungsadresse, wenn keine eigene Lieferadresse besteht). Ansichten,
+Beleg, Mails, CSV-Export und Shop-Bestellansichten lesen diese Werte. E-Mail und Telefon werden weiter aus dem
+Endkunden gelesen.
+
+**Was abweicht:** Bestellungen von vor der Änderung hatten keine eigenen Kundendaten. Sie wurden beim ersten Start
+einmalig mit den **damals aktuellen** Daten des Endkunden und der Zone AT befüllt. Wurde ein Endkunde davor
+geändert, zeigt eine alte Bestellung diese geänderten Daten, nicht den historischen Stand. Bestellungen, deren
+Endkunde keine Adresse mehr hat (abgelaufenes DOI), zeigen „Adresse nicht gespeichert“. Positionen, Summen und
+Provisionen blieben unverändert.
+
+**Begründung:** Der historische Stand ist nirgends gespeichert und lässt sich nicht rekonstruieren; auf der VM gibt es
+nur Demodaten.

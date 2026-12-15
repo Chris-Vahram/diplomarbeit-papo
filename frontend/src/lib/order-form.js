@@ -4,9 +4,10 @@
 import { escapeHtml } from "./html.js";
 import {
   formatEuro, formatNumber, formatAddress, formatDate, customerName, customerContactLine, customerAddressBlocks,
-  customerDlHtml,
+  orderCustomerDlHtml,
 } from "./format.js";
-import { isOrderable, doiStatusLabel } from "./doi.js";
+import { isOrderable, notOrderableReason } from "./doi.js";
+import { NO_ZONE_PRICE, ZONE_DE_NOTE } from "./price-zone.js";
 import { toCents, commissionCentsHalfUp } from "./money.js";
 import { cartTotals, orderTotalsHtml, priceStackHtml } from "./price.js";
 
@@ -38,7 +39,7 @@ function customerOptionsHtml(customers) {
   return customers
     .map((c) => {
       const orderable = isOrderable(c);
-      const status = orderable ? "" : ` (${c.dataIncomplete ? "Daten unvollständig" : doiStatusLabel(c)})`;
+      const status = orderable ? "" : ` (${notOrderableReason(c)})`;
       const address = c.address ? ` – ${formatAddress(c.address)}` : "";
       return `<option value="${c.id}" ${orderable ? "" : "disabled"}>${escapeHtml(customerName(c))}${escapeHtml(address)}${escapeHtml(status)}</option>`;
     })
@@ -87,8 +88,13 @@ function filterProducts(products, term) {
   );
 }
 
+// Unavailable articles and, in zone DE, articles without DE price cannot be chosen.
+function isChoosable(product) {
+  return product.available && !product.noZonePrice;
+}
+
 function suggestionHtml(product, index, lineId) {
-  const disabled = !product.available;
+  const disabled = !isChoosable(product);
   return `
     <li
       role="option"
@@ -99,8 +105,8 @@ function suggestionHtml(product, index, lineId) {
     >
       <span class="product-combobox__option-name">${escapeHtml(product.name)}</span>
       <span class="product-combobox__option-category">${escapeHtml(product.category ?? "")}</span>
-      <span class="product-combobox__option-price">${formatEuro(product.price)}</span>
-      ${disabled ? `<span class="product-combobox__option-unavailable">(nicht verfügbar)</span>` : ""}
+      <span class="product-combobox__option-price">${product.noZonePrice ? "" : formatEuro(product.price)}</span>
+      ${disabled ? `<span class="product-combobox__option-unavailable">(${product.noZonePrice ? NO_ZONE_PRICE : "nicht verfügbar"})</span>` : ""}
     </li>`;
 }
 
@@ -151,7 +157,12 @@ function wireComboboxLine(lineEl, products, lineId, notify) {
   function updateLineDisplay() {
     const product = selectedProduct();
     const quantity = Number(quantityInput.value) || 0;
-    if (product) {
+    // A line chosen before the customer changed to zone DE may lack a DE price: it blocks the submit.
+    searchInput.setCustomValidity(product?.noZonePrice ? `${NO_ZONE_PRICE} – bitte Artikel entfernen.` : "");
+    if (product?.noZonePrice) {
+      unitPriceEl.textContent = NO_ZONE_PRICE;
+      lineTotalEl.textContent = "–";
+    } else if (product) {
       unitPriceEl.textContent = formatEuro(product.price);
       const line = cartTotals([{ product, quantity }]);
       lineTotalEl.innerHTML = priceStackHtml(line.gross, line.net);
@@ -173,7 +184,7 @@ function wireComboboxLine(lineEl, products, lineId, notify) {
 
   function selectableIndexes() {
     return currentMatches.reduce((acc, p, i) => {
-      if (p.available) acc.push(i);
+      if (isChoosable(p)) acc.push(i);
       return acc;
     }, []);
   }
@@ -191,7 +202,7 @@ function wireComboboxLine(lineEl, products, lineId, notify) {
   }
 
   function choose(product) {
-    if (!product.available) return;
+    if (!isChoosable(product)) return;
     hiddenInput.value = String(product.id);
     searchInput.value = product.name;
     closeListbox();
@@ -281,8 +292,9 @@ function wireComboboxLine(lineEl, products, lineId, notify) {
     getSelection() {
       const product = selectedProduct();
       const quantity = Number(quantityInput.value) || 0;
-      return { product, quantity, lineTotalCents: product ? toCents(product.price) * quantity : 0 };
+      return { product, quantity, lineTotalCents: product && !product.noZonePrice ? toCents(product.price) * quantity : 0 };
     },
+    refresh: updateLineDisplay,
     handleOutsideClick(event) {
       if (!lineEl.contains(event.target)) closeListbox();
     },
@@ -336,6 +348,8 @@ export function wireArticleLines(form, products, onLinesChange) {
   document.addEventListener("click", handleDocumentClick);
 
   addLine();
+  // Called after the caller replaced entries of `products` (price zone changed).
+  return { refresh: () => lineControllers.forEach((controller) => controller.refresh()) };
 }
 
 export function readKundePayload(form) {
@@ -384,9 +398,15 @@ function commissionLineHtml(percent, netCents) {
 // Live order-summary panel (order-form-experience spec): tracks the composed
 // order as the partner/company works. `commissionPercent` is null until known
 // (company flow, before a partner is chosen) - the commission line is then omitted.
-export function renderOrderSummaryHtml({ items, commissionPercent }) {
+export function renderOrderSummaryHtml({ items: allItems, commissionPercent, zone = "AT" }) {
+  const note = zone === "DE" ? `<p class="cart-zone-note">${ZONE_DE_NOTE}</p>` : "";
+  const blocked = allItems.filter((i) => i.product.noZonePrice);
+  const items = allItems.filter((i) => !i.product.noZonePrice);
+  const blockedHtml = blocked.length
+    ? `<p class="form-error" role="alert">${NO_ZONE_PRICE}: ${blocked.map((i) => escapeHtml(i.product.name)).join(", ")} – bitte entfernen.</p>`
+    : "";
   if (items.length === 0) {
-    return `<div class="order-summary order-summary--empty"><p>Noch keine Artikel</p></div>`;
+    return `<div class="order-summary order-summary--empty">${note}${blockedHtml}<p>Noch keine Artikel</p></div>`;
   }
   const rows = items.map((i) => {
     const line = cartTotals([i]);
@@ -402,6 +422,8 @@ export function renderOrderSummaryHtml({ items, commissionPercent }) {
   const totals = cartTotals(items);
   return `
     <div class="order-summary">
+      ${note}
+      ${blockedHtml}
       ${itemsTableFragment(rows)}
       ${orderTotalsHtml(totals, { live: true })}
       ${commissionPercent != null ? commissionLineHtml(commissionPercent, totals.netCents) : ""}
@@ -457,7 +479,7 @@ export function renderOrderConfirmationHtml(order, { showPartner = false, action
           </div>
         </header>
         ${showPartner ? `<p>Partner: ${escapeHtml(order.partnerName)}</p>` : ""}
-        <dl class="profile-readonly">${customerDlHtml(order.kunde)}</dl>
+        <dl class="profile-readonly">${orderCustomerDlHtml(order.customer)}</dl>
         ${itemsTableFragment(items)}
         ${orderTotalsHtml({ gross: order.orderValue, net: order.netValue, tax: order.taxValue })}
         ${order.commissionValue != null ? `<p class="print-only">Provision (${percentFormat.format(order.commissionPercentUsed)} %): ${formatEuro(order.commissionValue)}</p>` : ""}

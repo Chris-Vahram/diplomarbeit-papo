@@ -161,7 +161,7 @@ class PartnerDashboardPage extends HTMLElement {
     const latest = [...inRange].sort((a, b) => b.orderDate.localeCompare(a.orderDate)).slice(0, 5);
     this.table.rows = latest.map((o) => ({
       orderDate: formatDate(o.orderDate),
-      kundeName: kundeName(o.kunde),
+      kundeName: kundeName(o.customer),
       orderValueLabel: formatNumber(o.orderValue),
       statusBadge: `<status-badge status="${o.status.toLowerCase()}"></status-badge>`,
     }));
@@ -172,7 +172,7 @@ class PartnerDashboardPage extends HTMLElement {
     const byKunde = new Map();
     for (const o of inRange) {
       const key = o.kunde.id;
-      const entry = byKunde.get(key) ?? { name: kundeName(o.kunde), value: 0 };
+      const entry = byKunde.get(key) ?? { name: kundeName(o.customer), value: 0 };
       entry.value += o.orderValue;
       byKunde.set(key, entry);
     }

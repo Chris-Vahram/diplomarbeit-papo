@@ -185,7 +185,7 @@ Each Kunde record SHALL be owned by the partner who created it. A partner SHALL 
 - **THEN** the linked Kunde's data is visible as part of that order's detail (company sees all orders, and therefore all linked Kunden through them)
 
 ### Requirement: Partner can edit own end customer
-A partner SHALL be able to edit all master data of an end customer they own (customer type, company name, salutation, first and last name, e-mail, telephone, billing address, different delivery address, language) from the "Meine Endkunden" list, unless the customer is in `DOI_ABGELAUFEN`. The creation date SHALL NOT be editable. The same mandatory-field validation as creation SHALL apply. A changed e-mail address SHALL restart the DOI process as defined in `customer-double-opt-in`. The update SHALL be resolved against the authenticated partner on the server; it SHALL NOT be possible to update another partner's customer. Changes SHALL apply to the customer record itself and are therefore visible in all orders that reference it.
+A partner SHALL be able to edit all master data of an end customer they own (customer type, company name, salutation, first and last name, e-mail, telephone, billing address, different delivery address, language) from the "Meine Endkunden" list, unless the customer is in `DOI_ABGELAUFEN`. The creation date SHALL NOT be editable. The same mandatory-field validation as creation SHALL apply. A changed e-mail address SHALL restart the DOI process as defined in `customer-double-opt-in`. The update SHALL be resolved against the authenticated partner on the server; it SHALL NOT be possible to update another partner's customer. Changes SHALL apply to the customer record and to future orders only; existing orders keep the customer data stored at submission.
 
 #### Scenario: Partner corrects a customer
 - **WHEN** a partner opens "Bearbeiten" for one of their customers, changes the address and saves
@@ -205,7 +205,7 @@ A partner SHALL be able to edit all master data of an end customer they own (cus
 
 #### Scenario: Delivery address removed
 - **WHEN** a partner unticks „Lieferadresse weicht ab“ and saves
-- **THEN** the stored delivery address is removed and orders use the billing address for delivery
+- **THEN** the stored delivery address is removed and future orders use the billing address for delivery
 
 #### Scenario: Expired customer
 - **WHEN** a partner tries to edit a customer in `DOI_ABGELAUFEN`
@@ -223,9 +223,9 @@ A partner SHALL be able to edit all master data of an end customer they own (cus
 - **WHEN** a company user calls the partner customer update endpoint
 - **THEN** the request is rejected with 403
 
-#### Scenario: Existing order shows corrected data
+#### Scenario: Existing order keeps submitted data
 - **WHEN** a customer with existing orders is edited
-- **THEN** those orders, including their detail view and printed document, show the updated customer data
+- **THEN** those orders, including their detail view and printed document, still show the customer data at submission
 
 #### Scenario: Double submission
 - **WHEN** the partner clicks save repeatedly while the update is pending
@@ -290,7 +290,7 @@ The country of every portal end-customer address SHALL be chosen from a selectio
 - **THEN** the customer shows language „Englisch“ and its DOI and order mails stay in German
 
 ### Requirement: Different delivery address
-The customer form SHALL offer the checkbox „Lieferadresse weicht ab“. When ticked, a delivery address with the same fields and validation as the billing address SHALL be required; when unticked, no delivery address SHALL be stored. Wherever an order shows or sends the delivery address (confirmation block before submission, order detail views, printed document, order mails) it SHALL use the customer's delivery address if one exists, otherwise the billing address, and SHALL label the billing address „Rechnungsadresse“ and the delivery address „Lieferadresse“, or both together „Rechnungs- und Lieferadresse“ when they are the same.
+The customer form SHALL offer the checkbox „Lieferadresse weicht ab“. When ticked, a delivery address with the same fields and validation as the billing address SHALL be required; when unticked, no delivery address SHALL be stored. Before submission (confirmation block of the wizard and of the company manual order) the delivery address SHALL be the customer's delivery address if one exists, otherwise the billing address; after submission every view, document, mail and export of the order SHALL use the order's snapshot. The billing address SHALL be labelled „Rechnungsadresse“ and the delivery address „Lieferadresse“, or both together „Rechnungs- und Lieferadresse“ when they are the same.
 
 #### Scenario: Customer with different delivery address
 - **WHEN** a partner saves a customer with billing address in Linz and a delivery address in Wels
@@ -331,11 +331,15 @@ Every place that names an end customer (customer overview and search, order wiza
 - **THEN** it starts with „Guten Tag Anna Huber,“
 
 ### Requirement: Hint for incomplete legacy master data
-A confirmed portal end customer that lacks any data required by this change (salutation, first name, telephone, language, a country `AT`/`DE` in the billing address, or the company name for „Firma“) SHALL carry the badge „Angaben ergänzen“ in the overview, whose accessible description lists the missing fields. The hint SHALL NOT block ordering. The existing blocking state „Daten unvollständig“ for a customer without address SHALL remain unchanged.
+A confirmed portal end customer that lacks any data required by `add-customer-master-data` (salutation, first name, telephone, language, a country `AT`/`DE` in the billing address, or the company name for „Firma“) SHALL carry the badge „Angaben ergänzen“ in the overview, whose accessible description lists the missing fields. Missing salutation, first name, telephone, language or company name SHALL NOT block ordering; a missing or invalid country SHALL block ordering as defined in `order-management`. The existing blocking state „Daten unvollständig“ for a customer without address SHALL remain unchanged.
 
 #### Scenario: Legacy customer without telephone
-- **WHEN** a partner opens „Meine Endkunden“ and a legacy customer has no telephone and no salutation
+- **WHEN** a partner opens „Meine Endkunden“ and a legacy customer with country `AT` has no telephone and no salutation
 - **THEN** the row shows „Angaben ergänzen“ naming „Anrede, Telefon“, and the customer can still be selected for an order
+
+#### Scenario: Legacy customer without valid country
+- **WHEN** a legacy customer has the country "Ö"
+- **THEN** the row shows „Angaben ergänzen“ naming „Land“ and the order wizard shows the customer as „Land fehlt“
 
 #### Scenario: Hint disappears
 - **WHEN** the partner completes the missing data and saves

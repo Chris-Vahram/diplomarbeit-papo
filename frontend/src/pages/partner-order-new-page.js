@@ -2,7 +2,7 @@ import { apiFetch } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { resolveImageUrls } from "../lib/product-images.js";
 import { renderOrderConfirmationHtml, kundeDetailsHtml } from "../lib/order-form.js";
-import { isOrderable, doiStatusLabel } from "../lib/doi.js";
+import { isOrderable, notOrderableReason } from "../lib/doi.js";
 import {
   catalogStepHtml,
   wireCatalogStep,
@@ -13,6 +13,7 @@ import {
 } from "../lib/order-cart.js";
 import { escapeHtml } from "../lib/html.js";
 import { customerName, formatAddress } from "../lib/format.js";
+import { customerZone, zoneProduct, ZONE_DE_NOTE } from "../lib/price-zone.js";
 import {
   loadConfirmationTexts,
   confirmationBlockHtml,
@@ -102,6 +103,7 @@ class PartnerOrderNewPage extends HTMLElement {
     const targetIndex = STEPS.indexOf(step);
     if (targetIndex > this.state.maxStepReached) return;
     if (targetIndex >= STEPS.indexOf("produkte") && !this.hasConfirmedKunde()) return;
+    if (targetIndex > STEPS.indexOf("produkte") && this.hasBlockedLines()) return;
     this.state.step = step;
     this.renderStep();
   }
@@ -132,6 +134,30 @@ class PartnerOrderNewPage extends HTMLElement {
     return this.customers.find((c) => c.id === this.state.kundeId) ?? null;
   }
 
+  // Catalog of the selected customer's price zone (snapshot-order-addresses D4).
+  zoneProducts() {
+    const zone = customerZone(this.selectedKunde());
+    return this.products.map((product) => zoneProduct(product, zone));
+  }
+
+  // Cart lines keep their article and quantity but take the prices of the current zone; lines
+  // without a price there are marked and block "Weiter" until removed.
+  syncCartZone() {
+    const byId = new Map(this.zoneProducts().map((product) => [product.id, product]));
+    for (const line of this.state.cart) line.product = byId.get(line.product.id) ?? line.product;
+  }
+
+  // Re-prices first: the customer can change without a re-render (step "kunde"), and every guard
+  // (checkpoints, goToStep, submit) must judge the lines in the current zone.
+  hasBlockedLines() {
+    this.syncCartZone();
+    return this.state.cart.some((line) => line.product.noZonePrice);
+  }
+
+  zoneNoteHtml() {
+    return customerZone(this.selectedKunde()) === "DE" ? `<p class="cart-zone-note">${ZONE_DE_NOTE}</p>` : "";
+  }
+
   // Whether `step`'s own data is still valid right now — not just "was this step
   // reached before". A step reached earlier can become invalid later (e.g. the
   // partner goes back to "Artikel wählen" and removes every item from the
@@ -143,7 +169,7 @@ class PartnerOrderNewPage extends HTMLElement {
       case "produkte":
       case "uebersicht":
       case "bestaetigung":
-        return this.state.cart.length > 0;
+        return this.state.cart.length > 0 && !this.hasBlockedLines();
       case "erfolg":
         return this.state.order != null;
       default:
@@ -214,6 +240,7 @@ class PartnerOrderNewPage extends HTMLElement {
   }
 
   renderStep() {
+    this.syncCartZone();
     this.refreshOrderHeading();
     this.content.innerHTML = `
       ${this.checkpointBarHtml()}
@@ -308,7 +335,7 @@ class PartnerOrderNewPage extends HTMLElement {
         const selected = this.state.kundeId === kunde.id;
         const orderable = isOrderable(kunde);
         // Unconfirmed Endkunden are listed with their status but cannot be chosen.
-        const status = orderable ? "" : kunde.dataIncomplete ? "Daten unvollständig" : doiStatusLabel(kunde);
+        const status = notOrderableReason(kunde);
         const text = [name, address].filter(Boolean).join(" – ");
         return `
           <li>
@@ -361,16 +388,17 @@ class PartnerOrderNewPage extends HTMLElement {
     return `
       <div class="produkte-step-layout">
         <div class="produkte-catalog-panel">
-          ${catalogStepHtml(this.products)}
+          ${catalogStepHtml(this.zoneProducts())}
         </div>
         <div class="cart cart--preview">
           <h2 class="cart-preview__heading">Bestellung für ${kundeName}</h2>
+          ${this.zoneNoteHtml()}
           <div class="cart-step-body" id="produkte-cart-step-root">${cartStepHtml(this.state.cart, this.commissionPercent, { showSubmit: false })}</div>
         </div>
       </div>
       <div class="wizard-step__actions">
         <button type="button" class="button-secondary" id="wizard-prev-btn">Zurück</button>
-        <button type="button" id="produkte-weiter-btn" class="button-primary" ${this.state.cart.length === 0 ? "disabled" : ""}>
+        <button type="button" id="produkte-weiter-btn" class="button-primary" ${this.state.cart.length === 0 || this.hasBlockedLines() ? "disabled" : ""}>
           Weiter
         </button>
       </div>`;
@@ -388,7 +416,7 @@ class PartnerOrderNewPage extends HTMLElement {
       cartRoot.innerHTML = cartStepHtml(this.state.cart, this.commissionPercent, { showSubmit: false });
     };
 
-    wireCatalogStep(catalogRoot, this.products, this.state.cart, () => {
+    wireCatalogStep(catalogRoot, this.zoneProducts(), this.state.cart, () => {
       refreshCartPanel();
       this.updateProdukteWeiterBtn();
     });
@@ -397,14 +425,15 @@ class PartnerOrderNewPage extends HTMLElement {
     });
 
     this.content.querySelector("#produkte-weiter-btn").addEventListener("click", () => {
-      if (this.state.cart.length === 0) return;
+      if (this.state.cart.length === 0 || this.hasBlockedLines()) return;
       this.advanceTo("uebersicht");
     });
   }
 
   updateProdukteWeiterBtn() {
     const weiterBtn = this.content.querySelector("#produkte-weiter-btn");
-    if (weiterBtn) weiterBtn.disabled = this.state.cart.length === 0;
+    if (weiterBtn) weiterBtn.disabled = this.state.cart.length === 0 || this.hasBlockedLines();
+    this.refreshCheckpointBar();
   }
 
   // ---- Step: Übersicht ----
@@ -416,7 +445,7 @@ class PartnerOrderNewPage extends HTMLElement {
         <p>Bitte Adresse und Warenkorb überprüfen.</p>
         <div class="uebersicht-layout">
           ${kunde ? kundeDetailsHtml(kunde) : "<div></div>"}
-          <div class="cart cart--summary" id="cart-step-root">${cartSummaryHtml(this.state.cart, this.commissionPercent, { showSubmit: false })}</div>
+          <div class="cart cart--summary" id="cart-step-root">${this.zoneNoteHtml()}${cartSummaryHtml(this.state.cart, this.commissionPercent, { showSubmit: false })}</div>
         </div>
         <div class="wizard-step__actions">
           <button type="button" class="button-secondary" id="wizard-prev-btn">Zurück</button>
@@ -458,7 +487,7 @@ class PartnerOrderNewPage extends HTMLElement {
   }
 
   async handleSubmit() {
-    if (this.submitting || this.state.cart.length === 0) return;
+    if (this.submitting || this.state.cart.length === 0 || this.hasBlockedLines()) return;
     this.submitting = true;
     const submitBtn = this.content.querySelector("#cart-submit-btn");
     if (submitBtn) {

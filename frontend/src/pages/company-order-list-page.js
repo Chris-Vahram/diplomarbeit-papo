@@ -2,6 +2,7 @@ import { apiFetch, apiDownload } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { escapeHtml } from "../lib/html.js";
 import { formatNumber, formatDate, customerName } from "../lib/format.js";
+import { customerZone, zoneProduct } from "../lib/price-zone.js";
 import { renderOrderDetailsHtml } from "../lib/order-details.js";
 import { nameWithOriginHtml, originFilter } from "../lib/origin.js";
 import { refreshOrdersBadge } from "../lib/router.js";
@@ -148,8 +149,8 @@ class CompanyOrderListPage extends HTMLElement {
       status: o.status,
       partnerId: o.partnerId,
       partnerName: o.partnerName,
-      kundeName: customerName(o.kunde),
-      kundeCell: nameWithOriginHtml(customerName(o.kunde), o.origin),
+      kundeName: customerName(o.customer),
+      kundeCell: nameWithOriginHtml(customerName(o.customer), o.origin),
       origin: o.origin,
       orderValueLabel: formatNumber(o.orderValue),
       commissionLabel: o.commissionValue != null ? formatNumber(o.commissionValue) : "–",
@@ -258,12 +259,15 @@ class CompanyOrderListPage extends HTMLElement {
         loadConfirmationTexts(),
       ]);
       this.confirmationTexts = confirmationTexts;
-      const products = enablement
+      const baseProducts = enablement
         .filter((p) => p.enabled)
         .map((p) => ({
           id: p.productId, name: p.name, price: p.price, taxRatePercent: p.taxRatePercent, netPrice: p.netPrice,
           category: p.category, available: p.available,
+          grossPriceDe: p.grossPriceDe, netPriceDe: p.netPriceDe, taxRateDe: p.taxRateDe,
         }));
+      // Priced in the selected customer's zone; replaced in place when the customer changes.
+      const products = [...baseProducts];
       if (products.length === 0) {
         container.innerHTML = `
           <p>Für diesen Partner sind noch keine Artikel freigeschaltet.</p>
@@ -296,17 +300,24 @@ class CompanyOrderListPage extends HTMLElement {
       const form = container.querySelector("#manual-order-form");
       const summaryEl = container.querySelector("#manual-order-summary");
       const addressEl = container.querySelector("#manual-order-address");
+      const selectedKunde = () => customers.find((c) => c.id === readKundePayload(form).kundeId);
       const renderSummary = ({ items }) => {
-        summaryEl.innerHTML = renderOrderSummaryHtml({ items, commissionPercent: partner?.commissionPercent ?? null });
+        summaryEl.innerHTML = renderOrderSummaryHtml({
+          items, commissionPercent: partner?.commissionPercent ?? null, zone: customerZone(selectedKunde()),
+        });
       };
+      let lines;
       const renderAddress = () => {
-        const kunde = customers.find((c) => c.id === readKundePayload(form).kundeId);
+        const kunde = selectedKunde();
         addressEl.innerHTML = kunde ? kundeDetailsHtml(kunde) : "";
+        const zone = customerZone(kunde);
+        baseProducts.forEach((product, i) => { products[i] = zoneProduct(product, zone); });
+        lines?.refresh();
       };
       form.elements.kundeId.addEventListener("change", renderAddress);
       wireConfirmation(form, form.querySelector('button[type="submit"]'));
       wireKundePicker(form);
-      wireArticleLines(form, products, renderSummary);
+      lines = wireArticleLines(form, products, renderSummary);
       renderSummary({ items: [] });
       form.addEventListener("submit", (event) => this.handleManualSubmit(event, partnerId, form));
     } catch (error) {

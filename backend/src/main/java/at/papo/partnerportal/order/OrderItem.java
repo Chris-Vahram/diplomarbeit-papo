@@ -49,11 +49,18 @@ public class OrderItem extends PanacheEntity {
     @Column(name = "product_group_snapshot", length = 1)
     public ProductGroup productGroupSnapshot;
 
-    // Copies the article's current AT values (zone AT for every order, design D3).
-    public void snapshot(Product product) {
-        unitPriceSnapshot = product.price;
-        taxRatePercentSnapshot = product.taxRatePercent;
-        unitNetSnapshot = product.netPriceAt;
+    // Copies the article's current values of the order's price zone (snapshot-order-addresses D3);
+    // the DE gross is derived from the DE net like the AT one. The caller checks that zone DE exists.
+    public void snapshot(Product product, PriceZone zone) {
+        if (zone == PriceZone.DE) {
+            unitNetSnapshot = product.netPriceDe;
+            taxRatePercentSnapshot = product.taxRateDe;
+            unitPriceSnapshot = ArticleTax.grossFromNet(product.netPriceDe, product.taxRateDe);
+        } else {
+            unitNetSnapshot = product.netPriceAt;
+            taxRatePercentSnapshot = product.taxRatePercent;
+            unitPriceSnapshot = product.price;
+        }
         ppSnapshot = product.pp;
         qpSnapshot = product.qp;
         productGroupSnapshot = product.productGroup;

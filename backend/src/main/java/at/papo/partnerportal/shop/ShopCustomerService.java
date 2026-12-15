@@ -2,6 +2,7 @@ package at.papo.partnerportal.shop;
 
 import at.papo.partnerportal.common.AddressRequest;
 import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.customer.CustomerCountry;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.order.OrderOrigin;
@@ -54,6 +55,14 @@ public class ShopCustomerService {
         if (phone != null && (phone.length() > ShopOrderService.PHONE_MAX || !PHONE.matcher(phone).matches())) {
             throw new ApiException(400, "Die Telefonnummer ist ungültig.");
         }
+        // Optional like every profile field, but only AT/DE (snapshot-order-addresses D6).
+        String country = clean(request.country());
+        if (country != null) {
+            country = CustomerCountry.parse(country);
+            if (country == null) {
+                throw new ApiException(400, CustomerCountry.INVALID_MESSAGE);
+            }
+        }
         ShopCustomerAccount account = find(subject);
         Instant now = Instant.now();
         if (account == null) {
@@ -66,7 +75,7 @@ public class ShopCustomerService {
         account.street = street;
         account.postalCode = clean(request.postalCode());
         account.city = clean(request.city());
-        account.country = clean(request.country());
+        account.country = country;
         account.email = email;
         account.phone = phone;
         account.updatedAt = now;

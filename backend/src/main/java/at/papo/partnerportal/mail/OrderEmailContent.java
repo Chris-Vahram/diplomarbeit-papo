@@ -44,7 +44,7 @@ final class OrderEmailContent {
             case ORDER_CONFIRMATION -> {
                 subject = "Ihre Bestellung Nr. " + order.id + " ist eingegangen";
                 mail.title("Vielen Dank für Ihre Bestellung", number)
-                        .paragraph("Guten Tag " + order.kunde.personName() + ",")
+                        .paragraph("Guten Tag " + order.customerPersonName() + ",")
                         .paragraph(order.origin == OrderOrigin.SHOP
                                 ? "Ihre Bestellung im Webshop von " + order.partner.displayName() + " ist bei "
                                         + sender + " eingegangen. Hier sehen Sie, was Sie bestellt haben."
@@ -62,7 +62,7 @@ final class OrderEmailContent {
             case SHIPPING_CONFIRMATION -> {
                 subject = "Ihre Bestellung Nr. " + order.id + " wurde abgeschlossen";
                 mail.title("Ihre Bestellung ist abgeschlossen", number)
-                        .paragraph("Guten Tag " + order.kunde.personName() + ",")
+                        .paragraph("Guten Tag " + order.customerPersonName() + ",")
                         .paragraph("Ihre Bestellung bei " + sender + " wurde abgeschlossen. Sie umfasst diese Artikel:")
                         .section("Bestellte Artikel")
                         .items(items(order, false));
@@ -70,8 +70,8 @@ final class OrderEmailContent {
                 appendContact(mail, order);
             }
             case ORDER_NOTICE_PARTNER -> {
-                subject = "Neue Bestellung Nr. " + order.id + " für " + order.kunde.displayName();
-                mail.title("Neue Bestellung für " + order.kunde.displayName(), number)
+                subject = "Neue Bestellung Nr. " + order.id + " für " + order.customerDisplayName();
+                mail.title("Neue Bestellung für " + order.customerDisplayName(), number)
                         .paragraph("Guten Tag,")
                         .paragraph("für Ihre Partnerfirma " + order.partner.displayName()
                                 + " wurde eine neue Bestellung erfasst.");
@@ -96,7 +96,7 @@ final class OrderEmailContent {
         if (withPartner) {
             mail.section("Übersicht").facts(List.of(
                     new String[] {"Partner", order.partner.displayName() + " (" + order.partner.partnerNumber + ")"},
-                    new String[] {"Endkunde", order.kunde.displayName()}));
+                    new String[] {"Endkunde", order.customerDisplayName()}));
         }
         mail.section("Artikel").items(items(order, true));
         List<String[]> totals = new ArrayList<>();
@@ -118,17 +118,16 @@ final class OrderEmailContent {
                 : new MailLayout.Item(item.quantity, item.product.name, null, null)).toList();
     }
 
-    // Delivery address read live from the customer until snapshot-order-addresses
-    // (add-customer-master-data D5): its own delivery address, otherwise the billing address.
+    // Delivery address stored with the order at submission (snapshot-order-addresses D2).
     private static void appendDelivery(MailLayout mail, Order order) {
-        Address a = order.kunde.effectiveDeliveryAddress();
+        Address a = order.shippingAddress;
         if (a == null) {
             return;
         }
         List<String> lines = new ArrayList<>();
-        lines.add(order.kunde.displayName());
-        if (order.kunde.contactLine() != null) {
-            lines.add(order.kunde.contactLine());
+        lines.add(order.customerDisplayName());
+        if (order.customerContactLine() != null) {
+            lines.add(order.customerContactLine());
         }
         lines.addAll(List.of(a.street, a.postalCode + " " + a.city, CustomerCountry.label(a.country)));
         mail.section("Lieferadresse").lines(lines);
