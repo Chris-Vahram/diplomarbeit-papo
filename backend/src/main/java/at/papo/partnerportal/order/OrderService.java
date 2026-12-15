@@ -3,6 +3,8 @@ package at.papo.partnerportal.order;
 import at.papo.partnerportal.commission.CommissionRecord;
 import at.papo.partnerportal.commission.CommissionService;
 import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.common.Address;
+import at.papo.partnerportal.customer.CustomerCountry;
 import at.papo.partnerportal.customer.DoiStatus;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.customer.KundeOrigin;
@@ -132,6 +134,9 @@ public class OrderService {
         order.partner = partner;
         order.kunde = kunde;
         order.origin = origin;
+        order.snapshotCustomer(kunde);
+        // Shop orders stay on zone AT (snapshot-order-addresses D3).
+        order.priceZone = origin == OrderOrigin.SHOP ? PriceZone.AT : PriceZone.forPortal(kunde);
         // Portal orders were checked against exactly these versions (requireConfirmation) in this
         // transaction; shop orders accept the current texts at checkout.
         order.termsVersion = LegalVersions.terms(partner.company);
@@ -150,12 +155,15 @@ public class OrderService {
             if (!product.available) {
                 throw new ApiException(400, "Artikel \"" + product.name + "\" ist derzeit nicht verfügbar.");
             }
+            if (order.priceZone == PriceZone.DE && product.netPriceDe == null) {
+                throw new ApiException(409, "Für " + product.name + " ist kein Preis für Deutschland hinterlegt.");
+            }
 
             OrderItem item = new OrderItem();
             item.order = order;
             item.product = product;
             item.quantity = itemRequest.quantity();
-            item.snapshot(product);
+            item.snapshot(product, order.priceZone);
             order.items.add(item);
         }
 
@@ -265,5 +273,14 @@ public class OrderService {
         if (kunde.address == null) {
             throw new ApiException(409, "Bitte zuerst die Adresse des Endkunden ergänzen.");
         }
+        // The price zone needs a clear country (snapshot-order-addresses D3); shop customers keep free text.
+        if (kunde.origin != KundeOrigin.SHOP
+                && (!validCountry(kunde.address) || !validCountry(kunde.effectiveDeliveryAddress()))) {
+            throw new ApiException(409, "Bitte zuerst das Land des Endkunden ergänzen.");
+        }
+    }
+
+    private static boolean validCountry(Address address) {
+        return CustomerCountry.isValid(address.country);
     }
 }

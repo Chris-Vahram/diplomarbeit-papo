@@ -87,6 +87,26 @@ class ShopOrderResourceTest {
     }
 
     @Test
+    void shopOrderToGermanyStaysOnZoneAt() {
+        String kennung = demoShop();
+        Map<String, Object> body = checkout("Shop-" + UUID.randomUUID(), List.of(line("Akkuschrauber 18V Set", 1)));
+        @SuppressWarnings("unchecked")
+        Map<String, Object> customer = (Map<String, Object>) body.get("customer");
+        customer.put("country", "Deutschland");
+        BigDecimal price = QuarkusTransaction.requiringNew().call(
+                () -> Product.<Product>find("name", "Akkuschrauber 18V Set").firstResult().price);
+        int number = visitor().body(body).when().post("/api/shop/" + kennung + "/orders")
+                .then().statusCode(201).extract().path("orderNumber");
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            Order order = Order.findById((long) number);
+            assertEquals(at.papo.partnerportal.order.PriceZone.AT, order.priceZone);
+            assertEquals(0, price.compareTo(order.items.get(0).unitPriceSnapshot));
+            assertEquals("Deutschland", order.shippingAddress.country);
+        });
+    }
+
+    @Test
     void orderUsesServerPricesAndEntersThePipeline() {
         String kennung = demoShop();
         String lastName = "Shop-" + UUID.randomUUID();

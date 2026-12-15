@@ -24,6 +24,7 @@ import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.order.OrderItem;
 import at.papo.partnerportal.order.OrderStatus;
 import at.papo.partnerportal.order.OriginMigrationService;
+import at.papo.partnerportal.order.PriceZone;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.partner.PartnerMasterDataMigrationService;
 import at.papo.partnerportal.partner.Salutation;
@@ -587,13 +588,16 @@ public class DemoDataSeeder {
         order.kunde = kunde;
         order.orderDate = LocalDate.now().minusDays(daysAgo);
         order.status = status;
+        order.snapshotCustomer(kunde);
+        // Every seed customer lives in Austria (see address helper), so zone AT.
+        order.priceZone = PriceZone.AT;
 
         for (OrderLine l : lines) {
             OrderItem item = new OrderItem();
             item.order = order;
             item.product = l.product();
             item.quantity = l.quantity();
-            item.snapshot(l.product());
+            item.snapshot(l.product(), order.priceZone);
             order.items.add(item);
         }
         order.applyTotalsFromItems();
