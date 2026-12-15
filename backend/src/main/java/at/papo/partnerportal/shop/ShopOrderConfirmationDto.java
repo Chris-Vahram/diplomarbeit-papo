@@ -64,9 +64,10 @@ public record ShopOrderConfirmationDto(
                     return new TaxLine(entry.getKey(), totals.net(), totals.tax());
                 })
                 .toList();
-        var kunde = order.kunde;
-        Customer customer = new Customer(kunde.firstName, kunde.lastName, kunde.address.street,
-                kunde.address.postalCode, kunde.address.city, kunde.address.country, kunde.email, kunde.phone);
+        // Name and address as stored with the order (snapshot-order-addresses D2); contact data live.
+        var address = order.billingAddress;
+        Customer customer = new Customer(order.customerFirstName, order.customerLastName, address.street,
+                address.postalCode, address.city, address.country, order.kunde.email, order.kunde.phone);
         return new ShopOrderConfirmationDto(order.id, order.orderDate, lines, order.orderValue, order.netValue,
                 order.taxValue, taxes, customer, seller(order.partner.company), contact(order.partner),
                 customerEmailNotice);
