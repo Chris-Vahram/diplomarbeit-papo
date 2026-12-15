@@ -10,7 +10,13 @@
 
 - [x] 2.1 `CustomerMasterDataMigrationService` after `PartnerMasterDataMigrationService` (D7); test: portal customers with " österreich", "Germany", "Ö" and a shop customer with "Österreich" → `AT`, `DE`, unchanged, unchanged; all typed `PRIVAT`; second run changes nothing.
 - [x] 2.2 `DemoDataSeeder`: complete data for all demo customers (salutation, telephone, language, country `AT`), one company customer with contact person, one customer with different delivery address in `DE`. `./mvnw test -Dquarkus.http.test-port=8091` green.
-- [ ] 2.3 Rehearsal (design Migration Plan 1) on local PostgreSQL in prod profile; record results here.
+- [x] 2.3 Rehearsal (design Migration Plan 1) on local PostgreSQL in prod profile; record results here.
+  Ergebnis 15.12.2026 (Prod-Profil `update`, eigene DB, `main` = `b11d534` mit Demo-Seed): 10 Portal-Endkunden
+  „Österreich“ plus eingefügte Fälle „ austria“, „germany“, „Ö“ (Portal) und „Österreich“ (Shop). Nach Start der neuen
+  Version: alle 14 Typ `PRIVAT`; „Österreich“/„ austria“ → `AT`, „germany“ → `DE`, „Ö“ und Shop-„Österreich“
+  unverändert, abgelaufener Kunde ohne Adresse unverändert; Anrede, Telefon, Sprache, Angelegt am leer; neue Spalten
+  nullable. 21 Bestellungen Σ 3931,20 / netto 3276,00 unverändert. Zweiter Start: Prüfsumme der Tabelle `kunde`
+  identisch. Rollback: alte Version startet auf dem migrierten Schema ohne Fehler.
 
 ## 3. Frontend
 
