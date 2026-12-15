@@ -2744,20 +2744,52 @@ form-field {
   gap: var(--spacing-2) var(--spacing-5);
 }
 
-/* Wide dialog with person/contact left and addresses right, so the form fits without scrolling. */
-.customer-create-dialog:has(.customer-dialog__columns) {
+/* Wide dialog on one shared 12-column grid, so fields of both halves sit on the same rows and
+   the whole form fits 1280x900 without scrolling. Nothing toggles display, so the size stays
+   the same for Privat/Firma and with or without delivery address. */
+.customer-create-dialog:has(.customer-dialog__grid) {
   width: min(72rem, calc(100vw - 2rem));
 }
 
-.customer-dialog__columns {
+.customer-dialog__grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: start;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
   gap: var(--spacing-4) var(--spacing-6);
 }
 
-.customer-dialog__column {
-  align-content: start;
+.customer-dialog__span-3 { grid-column: span 3; }
+.customer-dialog__span-4 { grid-column: span 4; }
+.customer-dialog__span-5 { grid-column: span 5; }
+.customer-dialog__span-6 { grid-column: span 6; }
+.customer-dialog__span-12 { grid-column: 1 / -1; }
+
+.customer-dialog__grid .is-reserved { visibility: hidden; }
+
+.customer-person__row {
+  display: grid;
+  grid-template-columns: minmax(7rem, 2fr) 3fr 3fr 4fr 3fr;
+  align-items: end;
+  gap: var(--spacing-3) var(--spacing-5);
+}
+
+/* Both address halves have the same legend height, so their rows line up. */
+.customer-address {
+  align-self: start;
+}
+
+.customer-create-dialog .customer-address > legend {
+  display: flex;
+  align-items: center;
+  min-height: 1.75rem;
+}
+
+.customer-address > legend .checkbox-field {
+  font-weight: var(--font-weight-semibold);
+}
+
+.customer-address:disabled .address-fields {
+  opacity: 0.5;
 }
 
 /* Street and house number side by side (postal-address: split only in the end-customer form). */
@@ -2777,9 +2809,6 @@ form-field {
   font-size: var(--font-size-sm);
 }
 
-.customer-person > .entity-form--grid {
-  grid-template-columns: minmax(7rem, 0.7fr) 1fr 1fr;
-}
 
 .customer-dialog__created {
   margin: 0;
@@ -2788,11 +2817,13 @@ form-field {
 }
 
 @media (max-width: 56rem) {
-  .customer-dialog__columns { grid-template-columns: 1fr; }
+  .customer-dialog__grid > * { grid-column: 1 / -1; }
+  .customer-dialog__grid .is-reserved { display: none; }
+  .customer-person__row { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 40rem) {
-  .customer-person > .entity-form--grid { grid-template-columns: 1fr; }
+  .customer-person__row { grid-template-columns: 1fr; }
   .address-fields.entity-form--grid:has(.address-fields__street) { grid-template-columns: 1fr 1fr; }
   .address-fields .address-fields__street { grid-column: 1 / -1; }
 }

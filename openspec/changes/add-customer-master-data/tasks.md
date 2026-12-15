@@ -24,7 +24,7 @@
 - [x] 3.2 `customer-dialog.js` create/edit form per D9 (type radio, conditional company name and „Kontaktperson“ legend, salutation, telephone, language, delivery-address checkbox, „Angelegt am“); German validation messages; initial focus on the first field. Browser check at 1280 px and 390 px.
 - [x] 3.3 Overview „Meine Endkunden“: display name, „Firma“ marker, badge „Angaben ergänzen“ with missing fields, search over company/first/last name.
 - [x] 3.4 Display name and address blocks in order wizard selection and confirmation step, company manual order, order details, printed document, partner dashboard and order lists. Browser check: company customer with delivery address through a complete order as `partner-demo`, then in the company order view.
-- [x] 3.5 Review feedback 15.12.2026: customer type radios side by side; wide two-column dialog (person/contact left, addresses right) that fits 1280×900 without scrolling; „Straße“ and „Hausnummer“ as separate inputs in the end-customer form, joined into `street` (postal-address delta). Browser check at 1280 px and 390 px.
+- [x] 3.5 Review feedback 15.12.2026: customer type radios side by side; wide dialog on one row-aligned grid with constant size for Privat/Firma and with/without delivery address, fitting 1280×900 without scrolling; „Straße“ and „Hausnummer“ as separate inputs in the end-customer form, joined into `street` (postal-address delta). Browser check at 1280 px and 390 px.
 
 ## 4. Documentation and completion
 
