@@ -2738,10 +2738,35 @@ form-field {
   font-weight: var(--font-weight-semibold);
 }
 
-.customer-type {
+.customer-type__options {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-2) var(--spacing-5);
+}
+
+/* Wide dialog with person/contact left and addresses right, so the form fits without scrolling. */
+.customer-create-dialog:has(.customer-dialog__columns) {
+  width: min(72rem, calc(100vw - 2rem));
+}
+
+.customer-dialog__columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: var(--spacing-4) var(--spacing-6);
+}
+
+.customer-dialog__column {
+  align-content: start;
+}
+
+/* Street and house number side by side (postal-address: split only in the end-customer form). */
+.address-fields.entity-form--grid:has(.address-fields__street) {
+  grid-template-columns: 0.8fr 1.4fr 1fr;
+}
+
+.address-fields .address-fields__street {
+  grid-column: span 2;
 }
 
 .radio-field {
@@ -2762,8 +2787,14 @@ form-field {
   font-size: var(--font-size-sm);
 }
 
+@media (max-width: 56rem) {
+  .customer-dialog__columns { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 40rem) {
   .customer-person > .entity-form--grid { grid-template-columns: 1fr; }
+  .address-fields.entity-form--grid:has(.address-fields__street) { grid-template-columns: 1fr 1fr; }
+  .address-fields .address-fields__street { grid-column: 1 / -1; }
 }
 
 .form-error {

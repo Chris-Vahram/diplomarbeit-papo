@@ -21,7 +21,8 @@ const REQUIRED_MESSAGES = {
   lastName: "Bitte einen Nachnamen angeben.",
   phone: "Bitte eine Telefonnummer angeben.",
   language: "Bitte eine Sprache wählen.",
-  Street: "Bitte Straße und Hausnummer angeben.",
+  Street: "Bitte eine Straße angeben.",
+  HouseNumber: "Bitte eine Hausnummer angeben.",
   PostalCode: "Bitte eine Postleitzahl angeben.",
   City: "Bitte einen Ort angeben.",
   Country: "Bitte Österreich oder Deutschland wählen.",
@@ -51,46 +52,54 @@ class CustomerDialog extends HTMLElement {
             <h2 id="${id}-title">Neuer Endkunde</h2>
             <button type="button" aria-label="Schließen" data-close>&times;</button>
           </div>
-          <fieldset class="customer-type form-field--wide">
-            <legend>Kundentyp *</legend>
-            <label class="radio-field"><input type="radio" name="customerType" value="PRIVAT" checked /> Privat</label>
-            <label class="radio-field"><input type="radio" name="customerType" value="FIRMA" /> Firma</label>
-          </fieldset>
-          <form-field class="form-field--wide" label="Firmenname" name="companyName" required data-company hidden>
-            <input type="text" maxlength="255" />
-          </form-field>
-          <fieldset class="customer-person form-field--wide">
-            <legend data-person-legend>Person</legend>
-            <div class="entity-form--grid" style="margin-top:0">
-              <form-field label="Anrede" name="salutation" required><select>
+          <div class="customer-dialog__columns form-field--wide">
+            <div class="customer-dialog__column entity-form--grid">
+              <fieldset class="customer-type form-field--wide">
+                <legend>Kundentyp *</legend>
+                <div class="customer-type__options">
+                  <label class="radio-field"><input type="radio" name="customerType" value="PRIVAT" checked /> Privat</label>
+                  <label class="radio-field"><input type="radio" name="customerType" value="FIRMA" /> Firma</label>
+                </div>
+              </fieldset>
+              <form-field class="form-field--wide" label="Firmenname" name="companyName" required data-company hidden>
+                <input type="text" maxlength="255" />
+              </form-field>
+              <fieldset class="customer-person form-field--wide">
+                <legend data-person-legend>Person</legend>
+                <div class="entity-form--grid" style="margin-top:0">
+                  <form-field label="Anrede" name="salutation" required><select>
+                    <option value="">Bitte wählen</option>
+                    <option value="HERR">Herr</option>
+                    <option value="FRAU">Frau</option>
+                    <option value="DIVERS">Divers</option>
+                  </select></form-field>
+                  <form-field label="Vorname" name="firstName" required></form-field>
+                  <form-field label="Nachname" name="lastName" required></form-field>
+                </div>
+              </fieldset>
+              <form-field label="E-Mail" name="email" type="email" required></form-field>
+              <form-field label="Telefon" name="phone" type="tel" required></form-field>
+              <form-field label="Sprache" name="language" required><select>
                 <option value="">Bitte wählen</option>
-                <option value="HERR">Herr</option>
-                <option value="FRAU">Frau</option>
-                <option value="DIVERS">Divers</option>
+                <option value="DE" selected>Deutsch</option>
+                <option value="EN">Englisch</option>
               </select></form-field>
-              <form-field label="Vorname" name="firstName" required></form-field>
-              <form-field label="Nachname" name="lastName" required></form-field>
             </div>
-          </fieldset>
-          <form-field label="E-Mail" name="email" type="email" required></form-field>
-          <form-field label="Telefon" name="phone" type="tel" required></form-field>
-          <form-field label="Sprache" name="language" required><select>
-            <option value="">Bitte wählen</option>
-            <option value="DE" selected>Deutsch</option>
-            <option value="EN">Englisch</option>
-          </select></form-field>
-          <fieldset class="form-field--wide">
-            <legend>Rechnungsadresse</legend>
-            ${addressFieldsHtml("customerAddress", true, { countries: CUSTOMER_COUNTRIES })}
-          </fieldset>
-          <label class="checkbox-field form-field--wide">
-            <input type="checkbox" name="hasDeliveryAddress" />
-            <span>Lieferadresse weicht ab</span>
-          </label>
-          <fieldset class="form-field--wide" data-delivery hidden>
-            <legend>Lieferadresse</legend>
-            ${addressFieldsHtml("deliveryAddress", true, { countries: CUSTOMER_COUNTRIES })}
-          </fieldset>
+            <div class="customer-dialog__column entity-form--grid">
+              <fieldset class="form-field--wide">
+                <legend>Rechnungsadresse</legend>
+                ${addressFieldsHtml("customerAddress", true, { countries: CUSTOMER_COUNTRIES, houseNumber: true })}
+              </fieldset>
+              <label class="checkbox-field form-field--wide">
+                <input type="checkbox" name="hasDeliveryAddress" />
+                <span>Lieferadresse weicht ab</span>
+              </label>
+              <fieldset class="form-field--wide" data-delivery hidden>
+                <legend>Lieferadresse</legend>
+                ${addressFieldsHtml("deliveryAddress", true, { countries: CUSTOMER_COUNTRIES, houseNumber: true })}
+              </fieldset>
+            </div>
+          </div>
           <p class="customer-dialog__created form-field--wide" data-created hidden></p>
           <p class="customer-dialog__hint form-field--wide" data-email-hint hidden>
             Die E-Mail-Adresse wurde geändert. Nach dem Speichern erhält der Endkunde eine neue
