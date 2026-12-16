@@ -59,10 +59,13 @@ public class ProductImportResource {
                 "Importdatei ist zu groß (maximal 2 MiB erlaubt).");
         Map<String, String> mapping = parseMapping(mappingJson);
         boolean grossPrices = grossPrices(priceType);
-        if (grossPrices && mapping.entrySet().stream().anyMatch(entry -> ("price".equals(entry.getKey())
+        String conflictingLabel = grossPrices ? "netto" : "brutto";
+        if (mapping.entrySet().stream().anyMatch(entry -> ("price".equals(entry.getKey())
                 || "priceDe".equals(entry.getKey())) && entry.getValue() != null
-                && entry.getValue().toLowerCase(java.util.Locale.ROOT).contains("netto"))) {
-            throw new ApiException(400, "Die Preisspalte ist als Nettopreis bezeichnet. Bitte „Nettopreise“ wählen.");
+                && entry.getValue().toLowerCase(java.util.Locale.ROOT).contains(conflictingLabel))) {
+            throw new ApiException(400, grossPrices
+                    ? "Die Preisspalte ist als Nettopreis bezeichnet. Bitte „Nettopreise“ wählen."
+                    : "Die Preisspalte ist als Bruttopreis bezeichnet. Bitte „Bruttopreise“ wählen.");
         }
         return importService.commit(definition, Files.readAllBytes(file.uploadedFile()), file.fileName(), mapping,
                 row -> grossPrices ? definition.withNetPrices(row) : row);

@@ -36,7 +36,7 @@ Article import SHALL resolve a nonblank category name and a nonblank Fachbereich
 - **THEN** the article is linked to company B's Fachbereich
 
 ### Requirement: Import partners and articles
-The company SHALL be able to import partner and article records from an Excel/CSV file, mapping file columns to system fields. For article imports the commit SHALL state explicitly whether the price columns contain net or gross prices; the import screen SHALL preselect net. Gross prices SHALL be converted to net per row and zone so that the stored gross price equals the file value. Rows without an AT tax rate use 20 percent; rows without PP or QP use 0.
+The company SHALL be able to import partner and article records from an Excel/CSV file, mapping file columns to system fields. For article imports the commit SHALL state explicitly whether the price columns contain net or gross prices; the import screen SHALL preselect gross for a mapped Austrian gross price header and net otherwise. Partner commission percentages SHALL be between 0 and 100 inclusive. Gross prices SHALL be converted to net per row and zone so that the stored gross price equals the file value. Rows without an AT tax rate use 20 percent; rows without PP or QP use 0.
 
 #### Scenario: Successful import
 - **WHEN** the company uploads a valid file and confirms the column mapping
@@ -178,8 +178,12 @@ An article import row with an internal image reference of the own company SHALL 
 - **THEN** the created article is linked to that image
 
 ### Requirement: Net price columns are not imported as gross
-An article import with price type gross SHALL be rejected when a mapped price column header contains „netto“.
+An article import with price type gross SHALL be rejected when a mapped price column header contains „netto“. A net import SHALL be rejected for mapped „brutto“ columns.
 
 #### Scenario: Export imported as gross
 - **WHEN** the company imports an article export with „Bruttopreise“ selected
 - **THEN** the commit is rejected and no article is created
+
+#### Scenario: Gross price mapped as net
+- **WHEN** a mapped AT or DE header contains „brutto“ and the user selects net
+- **THEN** the commit is rejected without creating articles

@@ -82,6 +82,12 @@ class ProductImportResourceTest {
         commit(token, csv, mapping, "BRUTTO").statusCode(400);
         commit(token, csv, mapping, null).statusCode(400)
                 .body("message", is("Bitte angeben, ob die Preise netto oder brutto sind."));
+        commit(token, csv.replace("Preis;", "Preis brutto;"), mapping.replace("Preis", "Preis brutto"), "NET")
+                .statusCode(400).body("message", is("Die Preisspalte ist als Bruttopreis bezeichnet. Bitte „Bruttopreise“ wählen."));
+        commit(token, "Nr;Artikel;Preis;Preis DE brutto;Gruppe\nIMP-NG2;DE Bruttopreis;10;12;A\n",
+                "{\"articleNumber\":\"Nr\",\"name\":\"Artikel\",\"price\":\"Preis\",\"priceDe\":\"Preis DE brutto\","
+                        + "\"productGroup\":\"Gruppe\"}", "NET").statusCode(400)
+                .body("message", is("Die Preisspalte ist als Bruttopreis bezeichnet. Bitte „Bruttopreise“ wählen."));
         commit(token, csv, mapping, "GROSS").statusCode(200).body("acceptedCount", is(2));
 
         given().auth().oauth2(token).when().get("/api/company/products").then().statusCode(200)

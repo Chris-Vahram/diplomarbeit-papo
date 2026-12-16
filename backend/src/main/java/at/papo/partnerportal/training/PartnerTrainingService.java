@@ -105,7 +105,7 @@ public class PartnerTrainingService {
             throw new ApiException(400, "Das Schulungsdatum darf nicht in der Zukunft liegen.");
         }
         SpecialistArea area = SpecialistArea.find("id = ?1 and company = ?2", request.specialistAreaId(),
-                partner.company).firstResult();
+                partner.company).withLock(LockModeType.PESSIMISTIC_READ).firstResult();
         if (area == null) {
             throw new ApiException(404, SpecialistAreaService.NOT_FOUND);
         }

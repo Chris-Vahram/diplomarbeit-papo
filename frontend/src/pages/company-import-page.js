@@ -129,12 +129,12 @@ class CompanyImportPage extends HTMLElement {
       </div>`;
   }
 
-  // Net stays preselected (data-import spec); a gross-looking AT column only suggests "Brutto"
-  // until the company picks a type itself.
+  // Match the initial price header; changing the mapping updates the suggestion until chosen.
   wirePriceType() {
     const typeSelect = this.content.querySelector("#price-type-select");
     const priceSelect = this.content.querySelector('[data-field-key="price"]');
     if (!typeSelect || !priceSelect) return;
+    typeSelect.value = looksGross(priceSelect.value) ? "GROSS" : "NET";
     let chosen = false;
     typeSelect.addEventListener("change", () => { chosen = true; });
     priceSelect.addEventListener("change", () => {
