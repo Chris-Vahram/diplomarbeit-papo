@@ -73,6 +73,7 @@ erDiagram
         PartnerTradeProofStatus status "PENDING, ACCEPTED, REJECTED"
         Instant reviewedAt
         String rejectionReason "nullable"
+        String companyUploadVersion "nullable; current version if uploaded by company"
     }
 
     PARTNER_SHOP {
@@ -286,6 +287,15 @@ ersetzen und den eigenen Status sehen. Die Firma darf Metadaten und das private
 Dokument abrufen sowie die aktuelle Version akzeptieren oder ablehnen. Uploads
 sind auf 10 MiB und verifizierte PDF/JPEG/PNG-Inhalte begrenzt; Downloads setzen
 `Cache-Control: private, no-store` und `X-Content-Type-Options: nosniff`.
+Auch die Firma kann den aktuellen Nachweis ersetzen. Bei einem Firmen-Upload
+entspricht `companyUploadVersion` der aktuellen Version. Beim nächsten
+Partner-Upload wird das Feld wieder geleert. Es gibt keine Dateihistorie.
+
+### PartnerTraining (Tabelle `partner_training`)
+Einzelne Grund- und Wiederholungsschulungen eines Partners sind der Firma,
+dem Partner und einem Fachbereich zugeordnet. `trainedOn` ist das fachliche
+Datum, `createdAt` und `createdBy` erfassen die Eintragung. Der Schulungsstand
+wird aus den Ereignissen berechnet und nicht gespeichert.
 
 ### PartnerShop
 Optionale 1:1-Beziehung zu `Partner` (Tabelle `partner_shop`) für den öffentlichen

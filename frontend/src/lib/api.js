@@ -92,15 +92,29 @@ export async function apiFetchBlob(path) {
 // A plain <a href>/window.location download sends no Authorization header and
 // would 401 (data-export spec) - fetch the blob with the Bearer token ourselves
 // and trigger the save via a temporary object URL instead.
-export async function apiDownload(path, filename) {
-  const response = await authorizedFetch(path);
-  if (response.status === 401) clearSessionAndRedirect();
-  if (!response.ok) {
-    const message = await extractErrorMessage(response);
-    throw new Error(message || `Anfrage fehlgeschlagen (${response.status})`);
+export async function apiDownload(path, filename, options) {
+  const excel = filename.endsWith(".xlsx");
+  const failed = "Die Datei konnte nicht heruntergeladen werden. Bitte versuchen Sie es erneut.";
+  let blob;
+  try {
+    const response = await authorizedFetch(path, options);
+    if (response.status === 401) clearSessionAndRedirect();
+    const type = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase();
+    if (!response.ok) {
+      if (excel && type !== "application/json") throw new Error(failed);
+      const message = await extractErrorMessage(response);
+      throw new Error(message || failed);
+    }
+    if (excel && (response.status !== 200 || type !== "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")) {
+      throw new Error(failed);
+    }
+    blob = await response.blob();
+    options?.signal?.throwIfAborted();
+    if (excel && !blob.size) throw new Error(failed);
+  } catch (error) {
+    if (error instanceof TypeError) throw new Error(failed);
+    throw error;
   }
-
-  const blob = await response.blob();
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;

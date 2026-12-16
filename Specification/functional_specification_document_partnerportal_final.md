@@ -152,6 +152,10 @@ If a product becomes unavailable, it cannot be added to a new order even if prev
 ### FR-01 Partner Management
 The system shall allow the company to create, view, edit, and manage partner records centrally, including per-partner commission level and active/inactive status.
 
+> **Update 15.12.2026 (4C, part A, PR #97, §11 and §15):** Only the company can record and delete basic training and repetition entries for its own partners by Fachbereich. The “Schulungen” dialog shows the latest dates and the derived training state. A repetition currently requires basic training on or before its date, even after corrections. A repetition up to and including 365 days ago earns the crown (Europe/Vienna).
+>
+> Part B awaits company feedback on [A-12, Q1–Q10](../Documentation/Abweichungen_Pflichtenheft.md). Qualifying articles, ownership records and training entitlement are pending. The separate customer training process (4C.2) depends on 4C, the commission model (4T.1) and company rules.
+
 ### FR-02 Product Management
 The system shall allow the company to create, view, edit, and manage products/articles centrally.
 

@@ -2,6 +2,7 @@ package at.papo.partnerportal.product;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.HashMap;
 import java.util.List;
 
 // USt rules of the article-tax spec (extend-article-master D1/D2): the net price with four decimals
@@ -34,9 +35,6 @@ public final class ArticleTax {
     }
 
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
-    // Intermediate scale for unrounded line values; far below a cent, rounded once per total.
-    private static final int EXACT_SCALE = 10;
-
     private ArticleTax() {
     }
 
@@ -65,16 +63,12 @@ public final class ArticleTax {
 
     // Net unit price, rounded to cents (display).
     public static BigDecimal net(BigDecimal gross, BigDecimal rate) {
-        return exactNet(gross, rate).setScale(2, RoundingMode.HALF_UP);
+        return gross.multiply(HUNDRED).divide(HUNDRED.add(rate), 2, RoundingMode.HALF_UP);
     }
 
     // Gross unit price derived from the net master value, rounded to cents.
     public static BigDecimal grossFromNet(BigDecimal net, BigDecimal rate) {
         return net.multiply(HUNDRED.add(rate)).divide(HUNDRED, 2, RoundingMode.HALF_UP);
-    }
-
-    static BigDecimal exactNet(BigDecimal gross, BigDecimal rate) {
-        return gross.multiply(HUNDRED).divide(HUNDRED.add(rate), EXACT_SCALE, RoundingMode.HALF_UP);
     }
 
     public record Line(BigDecimal unitGross, int quantity, BigDecimal rate) {
@@ -87,13 +81,21 @@ public final class ArticleTax {
 
     public static Totals totals(List<Line> lines) {
         BigDecimal gross = BigDecimal.ZERO.setScale(2);
-        BigDecimal exactNet = BigDecimal.ZERO;
+        var grossByRate = new HashMap<BigDecimal, BigDecimal>();
         for (Line line : lines) {
             BigDecimal lineGross = line.unitGross().multiply(BigDecimal.valueOf(line.quantity()));
             gross = gross.add(lineGross);
-            exactNet = exactNet.add(exactNet(lineGross, line.rate()));
+            grossByRate.merge(line.rate().stripTrailingZeros(), lineGross, BigDecimal::add);
         }
-        BigDecimal net = exactNet.setScale(2, RoundingMode.HALF_UP);
+        // Keep a common denominator across the few distinct rates until the final cent rounding.
+        BigDecimal numerator = BigDecimal.ZERO;
+        BigDecimal denominator = BigDecimal.ONE;
+        for (var entry : grossByRate.entrySet()) {
+            BigDecimal divisor = HUNDRED.add(entry.getKey());
+            numerator = numerator.multiply(divisor).add(entry.getValue().multiply(HUNDRED).multiply(denominator));
+            denominator = denominator.multiply(divisor);
+        }
+        BigDecimal net = numerator.divide(denominator, 2, RoundingMode.HALF_UP);
         return new Totals(gross, net, gross.subtract(net));
     }
 }

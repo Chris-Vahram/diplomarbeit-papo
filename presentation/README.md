@@ -1,7 +1,7 @@
 # PAPO-Präsentationen
 
 Zwei getrennte, gekürzte Präsentationen mit gemeinsamem Theme und lokalem reveal.js.
-Die vorherigen 35 Folien sind auf insgesamt 21 reduziert; keine Zeiterfassung.
+Die vorherigen 35 Folien sind auf insgesamt 24 reduziert. Die Zeiterfassung bleibt außerhalb der Präsentationen.
 
 ## 1. Allgemeiner Projektüberblick — 16 Folien
 
@@ -14,7 +14,7 @@ Besprechung vom 16.11.2026:
 |---|---|
 | Offizieller Titel, B2B und B2C | Titelfolie „Koordinationssoftware für Partner-Vertriebsmodelle“, B2B- und B2C-Bestellportal |
 | Team am Anfang vorstellen, Ziel bestmögliche Diplomarbeit | Neue Folie 2 „Team“ mit Rollen und Ziel |
-| Kernprozess (Folie 3) anschauen | Ablauf Werben → Registriert → Bestellen (Telefon/E-Mail oder Webshop) → Distributor erhält alles elektronisch |
+| Kernprozess (Folie 3) anschauen | Ablauf Werben → Bestätigen → Bestellen (Telefon/E-Mail oder Webshop) → Distributor erhält alles elektronisch |
 | Homepage fehlt (Folie 5), Landingpage gehört dazu | Funktionsumfang um Webshop und Homepage ergänzt, eigene Landingpage-Folie |
 | Folie zu Vorteilen des Webshop-Baukastens, Vergleich mit Jimdo/Wix | Baukasten-Folie mit Screenshot und Vergleichstabelle |
 | Digitale Souveränität „Topfen“, nur eine Folie, Punkte einzeln einblenden | Eine Folie: Abhängigkeiten von US-/chinesischen Drittanbietern reduzieren, Open Source, Git und Docker; fünf Punkte als Fragments |

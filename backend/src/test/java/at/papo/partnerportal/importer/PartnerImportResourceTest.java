@@ -251,6 +251,27 @@ class PartnerImportResourceTest {
     }
 
     @Test
+    void commissionsAboveOneHundredAreRowErrors() {
+        String token = tokens.tokenFor("company-demo", "company-demo");
+        String csv = "Nr,Vorname,Nachname,Strasse,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
+                + "P-9321,Anna,Berger,Weg 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678931,100\n"
+                + "P-9322,Max,Muster,Weg 2,4020,Linz,Österreich,AT,VAT_ID,ATU45678932,150\n"
+                + "P-9323,Eva,Huber,Weg 3,4020,Linz,Österreich,AT,VAT_ID,ATU45678933,1000\n";
+        String mapping = "{\"partnerNumber\":\"Nr\",\"firstName\":\"Vorname\",\"lastName\":\"Nachname\","
+                + ADDRESS_MAPPING + "," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
+
+        given().auth().oauth2(token)
+                .multiPart("file", "partner.csv", csv.getBytes(StandardCharsets.UTF_8), "text/csv")
+                .multiPart("mapping", mapping)
+                .when().post("/api/company/import/partners/commit")
+                .then().statusCode(200)
+                .body("acceptedCount", is(1))
+                .body("rows[0].accepted", is(true))
+                .body("rows[1].errors[0]", is("Provision darf 100% nicht überschreiten."))
+                .body("rows[2].errors[0]", is("Provision darf 100% nicht überschreiten."));
+    }
+
+    @Test
     void tooLongTitleIsARowErrorAndSiblingImports() {
         String token = tokens.tokenFor("company-demo", "company-demo");
         String csvText = "Nr,Titel,Vorname,Nachname,Strasse,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
