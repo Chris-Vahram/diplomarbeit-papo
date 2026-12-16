@@ -13,7 +13,7 @@ import { stateHtml } from "../lib/states.js";
 // input + pager. Search matches raw values at .searchKeys (never rendered cell HTML), so it
 // never hits markup like action buttons or status selects. Both unset = identical to before.
 // Optional .filters = [{ key, type: "select"|"daterange"|"text", label, options? }] renders
-// filter controls next to the search input; predicates compose with search in _filteredRows()
+// filter controls next to the search input; predicates compose with search in filteredRows
 // (all must match, client-side, consistent with the existing search/pagination — see design.md).
 // "select" reads row[key] exactly; "daterange" reads row[key] as an ISO "YYYY-MM-DD" string;
 // "text" matches row[key] case-insensitively as a substring, same semantics as search (no
@@ -263,7 +263,7 @@ class DataTable extends HTMLElement {
     });
   }
 
-  _filteredRows() {
+  get filteredRows() {
     const query = this._searchQuery.trim().toLowerCase();
     const rows = this._rows
       .filter((row) => !query || !this._searchKeys || this._searchKeys.some((key) => String(row[key] ?? "").toLowerCase().includes(query)))
@@ -379,7 +379,7 @@ class DataTable extends HTMLElement {
       ? `<div class="data-table__toolbar">${searchHtml}${filtersHtml || resetHtml}</div>`
       : "";
 
-    const filtered = this._filteredRows();
+    const filtered = this.filteredRows;
     if (filtered.length === 0) {
       this.innerHTML = `${toolbarHtml}${stateHtml("empty", "Keine Treffer.", { hint: "Passen Sie Suche oder Filter an." })}`;
       window.lucide?.createIcons();

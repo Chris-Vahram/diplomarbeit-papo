@@ -2,7 +2,7 @@
 // partners with search, filters and a detail overlay. The company corrects portal customers with
 // the shared <customer-dialog>; shop customers and expired customers stay read-only. No create,
 // delete or reassignment (deviation A-11).
-import { apiFetch } from "../lib/api.js";
+import { apiFetch, apiDownload } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { escapeHtml } from "../lib/html.js";
 import {
@@ -88,12 +88,18 @@ class CompanyCustomerListPage extends HTMLElement {
   connectedCallback() {
     this.classList.add("area--company");
     this.innerHTML = `
-      <div class="list-header"><h1>Endkunden</h1></div>
+      <div class="list-header">
+        <h1>Endkunden</h1>
+        <button type="button" class="button-secondary" id="export-customers-btn" aria-describedby="export-hint" disabled>Export (Excel)</button>
+      </div>
+      <p id="export-hint">Der Export umfasst alle bestätigten Portal-Endkunden, die zu Ihrer Suche und Ihren Filtern passen.</p>
       <data-table id="company-customer-table"></data-table>
       <modal-dialog id="customer-details" title="Endkunde"><div id="customer-details-content"></div></modal-dialog>
       <customer-dialog id="customer-dialog" endpoint="/company/customers"></customer-dialog>
     `;
     this.table = this.querySelector("#company-customer-table");
+    this.exportButton = this.querySelector("#export-customers-btn");
+    this.exportButton.addEventListener("click", () => this.exportCustomers());
     this.table.columns = [
       { key: "nameCell", label: "Name", html: true, mobile: "title", sortKey: "name" },
       { key: "partnerLabel", label: "Partner", sortKey: "partnerLabel" },
@@ -128,11 +134,41 @@ class CompanyCustomerListPage extends HTMLElement {
     this.load();
   }
 
-  async load() {
+  updateExportButton() {
+    this.exportButton.disabled = !this.listReady || this.exporting;
+  }
+
+  async exportCustomers() {
+    if (!this.listReady || this.exporting) return;
+    const customerIds = this.table.filteredRows
+      .filter((row) => row.origin === "PORTAL" && row.doiStatus === "BESTAETIGT")
+      .map((row) => row.id);
+    this.exporting = true;
+    this.updateExportButton();
     try {
-      this.rows = await apiFetch("/company/customers");
+      await apiDownload("/company/customers/export", "PAPO-Endkunden.xlsx", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customerIds }),
+      });
     } catch (error) {
-      this.table.error = error.message;
+      showToast(error.message, "error");
+    } finally {
+      this.exporting = false;
+      this.updateExportButton();
+    }
+  }
+
+  async load() {
+    const load = this.loadVersion = (this.loadVersion ?? 0) + 1;
+    this.listReady = false;
+    this.updateExportButton();
+    try {
+      const rows = await apiFetch("/company/customers");
+      if (load !== this.loadVersion) return;
+      this.rows = rows;
+    } catch (error) {
+      if (load === this.loadVersion) this.table.error = error.message;
       return;
     }
     if (!this.isConnected) return;
@@ -176,6 +212,8 @@ class CompanyCustomerListPage extends HTMLElement {
         };
       })
       .sort((a, b) => a.name.localeCompare(b.name, "de-AT"));
+    this.listReady = true;
+    this.updateExportButton();
   }
 
   // Distinct partners of the loaded customers, keyed by id.
