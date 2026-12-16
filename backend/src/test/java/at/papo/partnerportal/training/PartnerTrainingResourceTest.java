@@ -151,6 +151,10 @@ class PartnerTrainingResourceTest {
         given().auth().oauth2(partnerToken).contentType("application/json")
                 .body(body(inactive, "GRUNDSCHULUNG", today)).when().post(base(partnerId) + "/events")
                 .then().statusCode(403);
+        long activeArea = area(TestCompanies::one, true);
+        long event = id(record(partnerId, activeArea, "GRUNDSCHULUNG", today));
+        given().auth().oauth2(partnerToken).when().delete(base(partnerId) + "/events/" + event)
+                .then().statusCode(403);
     }
 
     private ValidatableResponse record(long partnerId, long area, String kind, LocalDate date) {

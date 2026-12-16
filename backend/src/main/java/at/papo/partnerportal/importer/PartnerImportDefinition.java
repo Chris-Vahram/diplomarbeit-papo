@@ -139,8 +139,11 @@ public class PartnerImportDefinition implements ImportDefinition {
             errors.add("Provision fehlt.");
         } else {
             try {
-                if (parseDecimal(commissionPercent).compareTo(BigDecimal.ZERO) < 0) {
+                BigDecimal commission = parseDecimal(commissionPercent);
+                if (commission.compareTo(BigDecimal.ZERO) < 0) {
                     errors.add("Provision darf nicht negativ sein.");
+                } else if (commission.compareTo(BigDecimal.valueOf(100)) > 0) {
+                    errors.add("Provision darf 100% nicht überschreiten.");
                 }
             } catch (NumberFormatException e) {
                 errors.add("Provision ist keine gültige Zahl.");

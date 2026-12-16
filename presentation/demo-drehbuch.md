@@ -4,13 +4,13 @@
 
 - Mit den synthetischen Demo-Konten `company-demo` und `partner-demo` arbeiten.
 - Für neue Datensätze den Namenszusatz „Demo“ verwenden.
-- Einen freigeschalteten Artikel und einen bestehenden Endkunden bereithalten.
+- Einen freigeschalteten Artikel und einen bereits per E-Mail bestätigten Portal-Endkunden mit vollständiger Adresse bereithalten.
 - Die Demo-Erklärung folgt der Rollenstruktur: Unternehmen → Partner → Endkunde.
 
 ## 1. Artikel im Company-Bereich
 
 1. Als Company anmelden und **Artikel** öffnen.
-2. **Neuen Artikel anlegen** auswählen und einen temporären Artikel „Demo-Artikel“ mit Preis und Beschreibung speichern.
+2. **Neuen Artikel anlegen** auswählen und einen temporären Artikel „Demo-Artikel“ mit eindeutiger Artikelnummer, Nettopreis AT und Steuersatz speichern.
 3. Den Artikel öffnen, Namen oder Preis ändern und die Änderung speichern.
 4. Den temporären Artikel löschen.
 
@@ -28,19 +28,19 @@ Satz dazu: „Das Unternehmen verwaltet Partner und sieht alle Bestellungen. Der
 
 1. Als Partner anmelden und **Endkunden** öffnen.
 2. **Neuen Endkunden anlegen** auswählen.
-3. Nachname und Adresse eintragen; Vorname, E-Mail und Telefon kurz als optionale Felder zeigen.
-4. Speichern und den neuen Endkunden in der eigenen Liste wiederfinden.
+3. Kundentyp, Anrede, Vor- und Nachname, E-Mail, Telefon, Rechnungsadresse mit Land und Sprache eintragen. Bei Firmen auch den Firmennamen angeben.
+4. Die vier Zustimmungen im Demoablauf erläutern, bestätigen und speichern. In der Liste den offenen Status zeigen. Erst nach Klick auf den Bestätigungslink in der E-Mail ist eine Bestellung möglich.
 
 Satz dazu: „Der Partner legt Endkunden an und verwaltet sie. Der Endkunde benötigt im MVP keinen eigenen Portalzugang.“
 
 ## 4. Bestellung für den Endkunden simulieren
 
 1. **Neue Bestellung** öffnen.
-2. Den angelegten Endkunden suchen und auswählen.
+2. Den vorbereiteten, bereits bestätigten Endkunden suchen und auswählen.
 3. Einen oder mehrere freigeschaltete **Artikel** mit Mengen in die Bestellung aufnehmen.
 4. Die Zusammenfassung zeigen: Endkunde, Artikel, Mengen, Gesamtwert und Provision.
 5. Den Hinweis „Bitte Bestellung überprüfen und kostenpflichtig aufgeben“ vorlesen.
-6. Die Bestellung absenden und die Bestellnummer beziehungsweise die Bestätigung zeigen.
+6. Die drei Pflichtbestätigungen zu Adresse, Widerruf und AGB erläutern und im Demoablauf setzen. Bestellung absenden und Bestellnummer zeigen.
 
 Satz dazu: „Der Partner führt die Bestellung für den Endkunden durch. Der Endkunde bezahlt dem Unternehmen und erhält Ware und Bestätigung.“
 

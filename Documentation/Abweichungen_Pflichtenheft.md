@@ -406,3 +406,45 @@ den Partner sichtbar, ohne neue Personendaten anzulegen.
 3. Sollen abgewiesene Zugriffe von Partnern auf fremde Endkunden protokolliert werden, und wer wertet dieses
    Protokoll aus?
 4. Soll die Firma Endkunden löschen können, zum Beispiel auf Wunsch des Endkunden?
+
+---
+
+## A-12 — Schulungsstand und Einschulungsberechtigung
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §11 und §15, Modul B |
+| **Datum** | 15.12.2026 |
+| **Status** | mit Firma abzustimmen |
+| **Change** | `add-partner-training-model` (4C, Teil A umgesetzt in PR #97) |
+
+**Vorgabe:** Für die Einschulungsberechtigung braucht ein aktiver Partner eine Grundschulung und
+qualifizierende Ware im selben Fachbereich. Das Krönchen zeigt den aktuellen Schulungsstand an.
+
+**Teil A:** Nur die Firma kann im Dialog „Schulungen“ für eigene Partner Grundschulungen und Wiederholungen
+erfassen und Fehleinträge löschen. Neue Einträge benötigen einen aktiven Fachbereich und dürfen nicht in der
+Zukunft liegen. Vorhandene Schulungen bleiben bei Deaktivierung des Fachbereichs sichtbar.
+
+Vorläufig setzt jede Wiederholung eine Grundschulung im selben Fachbereich am selben Tag oder früher voraus.
+Das Portal verhindert Löschungen, die diese Regel verletzen. Bei einer Wiederholung vor höchstens 365 Tagen
+zeigt das Portal „Aktuell (Krönchen)“, danach wieder „Grundschulung“. Maßgeblich ist das Datum in Wien.
+
+**Offen:** Teil B wartet auf die Firmenantworten. Die Kennzeichnung qualifizierender Artikel, der Warenbesitz
+und die Berechnung der Einschulungsberechtigung fehlen noch. Der Einschulungsvorgang mit Zuteilung, Status,
+Nachweis und Kundenmail folgt separat in 4C.2 nach 4C und 4T.1. Sein Auslöser und der Zusammenhang mit
+dem Einschulungsbonus hängen vom Provisionsmodell und den Firmenregeln ab. Öffentliche Symbole gehören zu 5T.1.
+
+**Rückfragen an die Firma**
+
+| Nr. | Offene Frage |
+|---|---|
+| Q1 | Welche Artikel qualifizieren für den Warenbesitz? Gibt es einen Mindestwert? |
+| Q2 | Was gilt als Besitznachweis, etwa eine Bestellung, eine Rechnung oder eine Seriennummer? |
+| Q3 | Was passiert mit bestehendem Warenbesitz, wenn der Artikel den Fachbereich wechselt oder die Qualifikation verliert? |
+| Q4 | Zählt eine Wiederholung vor genau 365 Tagen noch für das Krönchen? |
+| Q5 | Bleibt die Einschulungsberechtigung bei inaktivem Fachbereich bestehen? |
+| Q6 | Dürfen neben der Firma auch Trainer oder Partner Schulungen erfassen? |
+| Q7 | Sollen Eigenbestellungen oder Leihvorgänge automatisch als Warenbesitz gelten? |
+| Q8 | Welche Bestellungen lösen eine Einschulung aus und wie hängt sie mit dem Provisionsmodell zusammen? |
+| Q9 | Welche Reihenfolge gilt für Grundschulung und Wiederholung, auch bei gleichem Datum und bei Korrekturen? |
+| Q10 | Steuern Beginn und Ende den Besitzstatus automatisch oder dokumentieren sie ihn nur? |

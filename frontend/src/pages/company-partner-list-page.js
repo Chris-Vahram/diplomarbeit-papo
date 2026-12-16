@@ -8,6 +8,7 @@ import { taxIdentifierFieldsHtml, readTaxIdentifier, fillTaxIdentifier } from ".
 import { createFormSteps } from "../lib/form-steps.js";
 import { tradeRegisterIdentifierFieldsHtml, readTradeRegisterIdentifier, fillTradeRegisterIdentifier } from "../lib/trade-register-fields.js";
 import { renderShopStatus, shopActionButton } from "../lib/shop-status.js";
+import { formatInstantDate } from "../lib/doi.js";
 
 // Commission dropdown presets per FSD FR-19/partner-management spec: 5/10/15 or a custom value.
 const COMMISSION_PRESETS = ["5", "10", "15"];
@@ -281,7 +282,11 @@ class CompanyPartnerListPage extends HTMLElement {
     this.proofReviewForm.elements.status.addEventListener("change", () => this.syncRejectionField());
     this.proofUploadForm.addEventListener("submit", (event) => this.uploadProof(event));
     // Closing ends the dialog session: late responses can no longer act on a reopened dialog.
-    this.proofModal.addEventListener("modal-close", () => { this.proofSession = (this.proofSession ?? 0) + 1; });
+    this.proofModal.addEventListener("modal-close", () => {
+      this.proofSession = (this.proofSession ?? 0) + 1;
+      this.proofDownloadController?.abort();
+      this.proofDownloadController = undefined;
+    });
     this.trainingModal = this.querySelector("#training-modal");
     this.trainingStatus = this.querySelector("#training-status");
     this.trainingTable = this.querySelector("#training-table");
@@ -405,6 +410,8 @@ class CompanyPartnerListPage extends HTMLElement {
   async openProof(partnerId) {
     // New dialog session: clears the upload form and ignores responses for a previously opened
     // partner, so a file chosen for one partner can never be sent for another.
+    this.proofDownloadController?.abort();
+    this.proofDownloadController = undefined;
     this.proofSession = (this.proofSession ?? 0) + 1;
     this.proofPartnerId = partnerId;
     this.proofVersion = undefined;
@@ -448,7 +455,7 @@ class CompanyPartnerListPage extends HTMLElement {
       this.proofMetadata.innerHTML = "";
       for (const [label, value] of [
         ["Datei", proof.filename],
-        ["Hochgeladen", `${formatDate(proof.uploadedAt.slice(0, 10))} von ${proof.uploadedBy === "COMPANY" ? "der Firma" : "dem Partner"}`],
+        ["Hochgeladen", `${formatInstantDate(proof.uploadedAt)} von ${proof.uploadedBy === "COMPANY" ? "der Firma" : "dem Partner"}`],
         ["Register", `${proof.registerIdentifier.country} / ${proof.registerIdentifier.type}`],
         ["Kennzeichen", proof.registerIdentifier.value],
       ]) {
@@ -497,8 +504,6 @@ class CompanyPartnerListPage extends HTMLElement {
     const session = this.trainingSession;
     const current = () => session === this.trainingSession && load === this.trainingLoad;
     const areaSelect = this.trainingForm.elements.specialistAreaId;
-    // A draft keeps its Fachbereich across refreshes; a meanwhile deactivated one must be chosen again.
-    const selectedArea = areaSelect.value;
     this.trainingStatus.textContent = "Schulungen werden geladen …";
     try {
       const matrix = await apiFetch(`/company/partners/${this.trainingPartnerId}/training`);
@@ -510,6 +515,8 @@ class CompanyPartnerListPage extends HTMLElement {
         lastBasic: row.lastBasicTraining ? formatDate(row.lastBasicTraining) : "–",
         lastRepetition: row.lastRepetition ? formatDate(row.lastRepetition) : "–",
       }));
+      // Read after the request so a draft changed while loading is preserved.
+      const selectedArea = areaSelect.value;
       areaSelect.innerHTML = `<option value="">Bitte wählen</option>` + matrix.areas.filter((row) => row.active)
         .map((row) => `<option value="${row.areaId}">${escapeHtml(row.code)} – ${escapeHtml(row.name)}</option>`).join("");
       areaSelect.value = selectedArea;
@@ -577,15 +584,21 @@ class CompanyPartnerListPage extends HTMLElement {
   }
 
   async downloadProof() {
+    if (this.proofDownloadController) return;
+    const session = this.proofSession;
+    const controller = this.proofDownloadController = new AbortController();
     try {
       // Pinned to the loaded version: a replaced proof is rejected (409) instead of
       // downloading bytes that differ from the version under review.
       const version = encodeURIComponent(this.proofReviewForm.elements.version.value);
       await apiDownload(`/company/partners/${this.proofPartnerId}/trade-proof/download?version=${version}`,
-        this.proofFilename);
+        this.proofFilename, { signal: controller.signal });
     } catch (error) {
+      if (session !== this.proofSession || error.name === "AbortError") return;
       this.proofError.textContent = error.message;
       this.proofError.hidden = false;
+    } finally {
+      if (this.proofDownloadController === controller) this.proofDownloadController = undefined;
     }
   }
 

@@ -43,6 +43,24 @@ class ArticleTaxTest {
     }
 
     @Test
+    void splittingAQuantityIntoSeparateLinesKeepsTheExactHalfCent() {
+        ArticleTax.Line line = new ArticleTax.Line(d("12.01"), 1, d("20"));
+        ArticleTax.Totals split = ArticleTax.totals(List.of(line, line, line));
+        assertEquals(d("30.03"), split.net());
+        assertEquals(d("6.00"), split.tax());
+        assertEquals(ArticleTax.totals(List.of(new ArticleTax.Line(d("12.01"), 3, d("20")))), split);
+    }
+
+    @Test
+    void totalsRoundOnceAcrossDifferentTaxRates() {
+        ArticleTax.Totals totals = ArticleTax.totals(List.of(
+                new ArticleTax.Line(d("0.03"), 1, d("20")),
+                new ArticleTax.Line(d("0.01"), 1, d("10"))));
+        assertEquals(d("0.03"), totals.net());
+        assertEquals(d("0.01"), totals.tax());
+    }
+
+    @Test
     void totalsRoundOnceSoNetPlusTaxEqualsGross() {
         // Seven lines of 0.01 at 13 %: rounded per line 7 x 0.01 = 0.07, rounded once 0.0619.. -> 0.06.
         List<ArticleTax.Line> lines = java.util.stream.IntStream.range(0, 7)

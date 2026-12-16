@@ -45,8 +45,8 @@ Partner list gets a row action "Schulungen" opening a dialog: matrix (Fachbereic
 
 ## Risks / Trade-offs
 
-- [Wrong assumptions about company rules] → only §11.2/§11.3 rules are implemented; everything else is listed as open question and left out.
-- [Article Fachbereich changes later] → entitlement follows the article (D5); visible in the matrix.
+- Part A implements training records and status only. The company still needs to confirm the assumptions in D2 and D3. Ownership and entitlement remain pending.
+- D5 proposes retaining the Fachbereich recorded at acquisition and flagging later article changes in the matrix. Q3 remains open, including the effect on entitlement.
 - [Overlap with Tobias' 4T.1/5T.1] → this change exposes data only to the company; no commission, no public output.
 
 ## Migration Plan

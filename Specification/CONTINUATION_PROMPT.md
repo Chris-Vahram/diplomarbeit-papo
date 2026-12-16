@@ -1,11 +1,22 @@
 # PAPO – Next-Session-Context
 
-**Stand:** 10.12.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
+**Stand:** 16.12.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
 Stabile Regeln stehen in `AGENTS.md` und `CLAUDE.md`. Der beschlossene/noch zu
 beschließende Ausbau ist in [PRODUCT_COMPLETION_PLAN.md](PRODUCT_COMPLETION_PLAN.md)
 geordnet. Dieses Dokument bleibt der einzige operative Session-Handoff.
 
-## Stand 10.12.2026 — hier einsteigen (1C und 2C.1 live)
+## Stand 16.12.2026 — hier einsteigen
+
+`origin/main` steht auf `1fa1e48`. Gemergt sind Nachweise (#93/#94), Export Partner und Artikel (#95),
+Landingpage-Archiv (#96), Schulungen Teil A (#97), Bestellbestätigung (#98), 2T.a (#99),
+2T.b Bestellsnapshots (#100) und 3T Firmenübersicht (#101). Siehe [Aufgabenplan](AUFGABENPLAN_2026-12.md).
+
+- **3C.2** auf `feat/customer-export` lokal umgesetzt und geprüft (Basis #101). Der Excel-Export
+  berücksichtigt Suche und Filter über alle Seiten, nur bestätigte Portal-Endkunden einschließlich
+  bestätigter Bestandskunden. 19 Spalten. PR-Status vor dem Weiterarbeiten prüfen.
+- **4C** Aufgabe 3.2 auf `fix/review-chris-tasks` dokumentiert (A-12). Teil B wartet auf Q1–Q10. 4C.2 hängt zusätzlich von 4T.1 ab.
+
+## Stand 10.12.2026 — vorheriger Stand (1C und 2C.1 live)
 
 **Nächste Aufgabe:** 2C.2 „Nachweise durch die Firma hochladen und einem Partner zuordnen“ (Punkt 12),
 danach 4C nur planen. Reihenfolge, Status und Abhängigkeiten: [AUFGABENPLAN_2026-12.md](AUFGABENPLAN_2026-12.md).

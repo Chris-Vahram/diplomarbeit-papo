@@ -38,4 +38,5 @@ Teil A umgesetzt am 14.12.2026, Teil B wartet auf Firmenantworten Q1–Q10.
 - [x] 3.3 Codex adversarial review Teil A (14.12.2026) eingearbeitet: Aktualisieren nach Löschen setzt den gewählten
   Fachbereich des Entwurfs nicht mehr auf den ersten zurück (Auswahl bleibt, sonst „Bitte wählen“); nur die jüngste
   Ladeanfrage einer Dialogsitzung wird angezeigt (kein gelöschter Eintrag durch eine ältere Antwort).
-- [ ] 3.2 Deviation list (Einschulungsvorgang deferred to 4C.2, open questions Q1–Q10) and FSD/plan sync.
+- [x] 3.2 Deviation list (Einschulungsvorgang deferred to 4C.2, open questions Q1–Q10) and FSD/plan sync.
+  Ergebnis 15.12.2026: A-12, FR-01 und Aufgabenplan 4C/4C.2 trennen Teil A (#97) von den offenen Firmenentscheidungen.
