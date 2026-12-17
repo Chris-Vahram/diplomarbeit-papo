@@ -448,3 +448,98 @@ dem Einschulungsbonus hängen vom Provisionsmodell und den Firmenregeln ab. Öff
 | Q8 | Welche Bestellungen lösen eine Einschulung aus und wie hängt sie mit dem Provisionsmodell zusammen? |
 | Q9 | Welche Reihenfolge gilt für Grundschulung und Wiederholung, auch bei gleichem Datum und bei Korrekturen? |
 | Q10 | Steuern Beginn und Ende den Besitzstatus automatisch oder dokumentieren sie ihn nur? |
+
+---
+
+## A-13 — Bonuspool: Qualifikation, Zuführung und Einsicht für Partner
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §4, §10.5, §11.3, §11.4, §14, §15; BR-12, BR-15, BR-16, BR-22, T-06 |
+| **Datum** | 17.12.2026 |
+| **Status** | Richtung vom Team vorgegeben; mit Firma abzustimmen; noch nicht umgesetzt |
+| **Change** | Karrierestufen und Provision (4T.1), noch kein OpenSpec-Change angelegt |
+
+**Vorgabe:** Bonusanteile, die „aufgrund nicht erreichter Partnerqualifikationen“ nicht an einen Partner ausgezahlt
+werden, sammelt die Firma in einem nachvollziehbaren Bonuspool. Zuführung, Verwendung und Saldo müssen getrennt
+auswertbar sein. Der Pool kann Wettbewerbe und Incentives finanzieren.
+
+**Was im Pflichtenheft geklärt ist:**
+
+- **Einschulungsberechtigt** (§11.3, BR-12) ist ein Partner je Fachbereich, wenn er die Grundschulung hat,
+  qualifizierende Ware aus demselben Fachbereich aktiv besitzt und sein Partnerstatus aktiv ist. Das Krönchen zählt
+  nicht.
+- **Empfänger des Einschulungsbonus** (§11.4, BR-15) ist die berechtigte Person, die die Einschulung durchführt. Ist
+  der Verkäufer nicht berechtigt, muss eine andere berechtigte Person ausgewählt werden (T-06).
+
+**Was nicht geklärt ist:** „Partnerqualifikation“ in §10.5 und BR-22 ist nirgends definiert. Gemeint sein kann die
+Einschulungsberechtigung oder das Erreichen einer Karrierestufe. Der Einschulungsbonus ist der einzige Bonus, den das
+Pflichtenheft genau beschreibt; für ihn verlangt §11.4 aber zuerst eine andere berechtigte Person und nennt den Pool
+nicht.
+
+**Geplante Umsetzung (Team):**
+
+- Ist niemand für einen Bonus qualifiziert, wird der Geldbetrag dem Pool gutgeschrieben.
+- Der Pool ist ein Konto im Profil der Firma, eines je Firma. Jede Zuführung, Verwendung und Korrektur ist eine eigene
+  Buchung mit Zeitpunkt, Betrag und Grund. Buchungen werden nicht überschrieben.
+- Alle Partner der Firma sehen Stand und Verlauf.
+
+**Was abweicht:** Nach §14 gehört der Bonuspool nur zur Oberfläche der Firma, und nach §4 sehen Partner nur eigene
+Daten. Die Einsicht für alle Partner geht darüber hinaus.
+
+**Vorschläge, noch nicht entschieden:**
+
+- Ein nicht berechtigter Verkäufer führt nicht sofort zu einer Pool-Buchung, weil das T-06 widerspricht. Der Bonus
+  bleibt offen, bis eine berechtigte Person zugeteilt ist oder die Firma feststellt, dass es keine gibt.
+- Partner sehen Datum, Art, Betrag und Grund, aber weder Partnernamen noch Bestellnummern oder Endkunden. Die Firma
+  sieht den vollständigen Bezug.
+- Die Berechtigung wird nicht als Häkchen am Partner gespeichert, sondern je Fachbereich aus Schulung, Warenbesitz und
+  Partnerstatus berechnet. Die Bonusbuchung hält das Ergebnis und den fehlenden Punkt fest.
+
+**Abhängigkeit:** Warenbesitz und Berechnung der Berechtigung fehlen noch (A-12, Teil B), ebenso der
+Einschulungsvorgang (4C.2). Bis dahin kann der Pool als Konto bestehen, aber keine automatischen Zuführungen aus dem
+Einschulungsbonus erhalten.
+
+**Rückfragen an die Firma**
+
+| Nr. | Offene Frage |
+|---|---|
+| P1 | Was ist mit „Partnerqualifikation“ in §10.5 gemeint: Einschulungsberechtigung, Karrierestufe oder etwas anderes? |
+| P2 | Welche Boni können in den Pool fließen: nur der Einschulungsbonus oder weitere? |
+| P3 | Kommt der Bonus bei nicht berechtigtem Verkäufer sofort in den Pool oder erst, wenn keine andere berechtigte Person gefunden wird? Wer stellt das fest, und gibt es eine Frist? |
+| P4 | Welcher Zeitpunkt zählt für die Berechtigung: Bestellung, Zuteilung, Durchführung oder Bezahlung? |
+| P5 | Kann ein Betrag aus dem Pool zurückgebucht werden, wenn später doch eine berechtigte Person die Einschulung durchführt? |
+| P6 | Fließt bei einem Eigeneinkauf mit Eigenrabatt (§10.2) nichts in den Pool, weil der Bonus dort gar nicht entsteht? |
+| P7 | Dürfen alle Partner Stand und Verlauf sehen, und reicht die anonyme Darstellung? |
+| P8 | Wer verwendet Geld aus dem Pool, wofür, und darf der Stand durch Stornos negativ werden? |
+
+---
+
+## A-14 — Karrierestufen und vorläufige Werte: Regeln fehlen
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §5.1, §6, §10.1, §10.3, §10.4, §10.6; BR-01 bis BR-04, BR-10, BR-28; Test- und Änderungsliste vom 03.11.2026, Punkt 8 |
+| **Datum** | 17.12.2026 |
+| **Status** | mit Firma abzustimmen; noch nicht umgesetzt |
+| **Change** | Karrierestufen und Provision (4T.1), noch kein OpenSpec-Change angelegt |
+
+**Was im Pflichtenheft geklärt ist:** Anzahl, Name, Reihenfolge, QP-Grenzen und Provisionsregeln der Stufen sind
+einstellbar und zeitlich versionierbar. QP bestimmen die Stufe, PP die Provision. Der Satz hängt von der Stufe und dem
+**Provisionsmodell des Artikels** ab, das getrennt von der Produktkategorie einstellbar ist (§5.1). Werte bleiben bis
+zur Abrechnung vorläufig; maßgeblich ist das Bezahldatum, abgerechnet wird am 20. des Folgemonats.
+
+**Was im Portal fehlt:** Das Provisionsmodell am Artikel (siehe A-04) und das Bezahldatum der Bestellung. Ohne
+Bezahldatum und Abrechnungslauf lässt sich nicht automatisch feststellen, wann ein Wert nicht mehr vorläufig ist.
+
+**Rückfragen an die Firma**
+
+| Nr. | Offene Frage |
+|---|---|
+| K1 | Über welchen Zeitraum werden QP für die Stufe gezählt: seit Beginn, je Monat oder Jahr, oder rollierend? |
+| K2 | Kann ein Partner wieder absteigen? Wenn ja, automatisch oder nur durch die Firma? |
+| K3 | Zählen vorläufige QP schon für den Aufstieg oder erst bezahlte oder abgerechnete? |
+| K4 | Ab wann gilt der Satz einer neuen Stufe: sofort, für neue Bestellungen oder ab dem nächsten Abrechnungszeitraum? |
+| K5 | Mit welcher Stufe und welchen QP starten bestehende Partner? |
+| K6 | Welcher Satz gilt für Artikel ohne Provisionsmodell („KEINES“), die trotzdem PP haben? |
+| K7 | Wer erfasst das Bezahldatum, solange es keine Anbindung an die Buchhaltung gibt? |
