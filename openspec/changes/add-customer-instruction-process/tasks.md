@@ -5,7 +5,7 @@
 
 ## 2. Essential implementation after decisions
 
-- [ ] 2.1 Write failing tests for assignment, transitions, tenant isolation, duplicate order events and concurrent reassignment. Implement the case model and service with fixtures first.
+- [ ] 2.1 Write failing tests for assignment, transitions, tenant isolation, duplicate order events and concurrent reassignment. Implement the case model and service with synthetic orders for standalone articles with quantity one. Test company-controlled replacement.
 - [ ] 2.2 Connect 4C eligibility and the agreed order source. Verify missing historical facts and exclusion handling without inferring current catalog data.
 - [ ] 2.3 Implement company assignment, partner acceptance and proof with server-side permissions. Test cross-partner denial, invalid files, stale confirmation and reassignment.
 - [ ] 2.4 Add durable customer notification and retries under existing mail redirection. Test delivery failure, retry and no customer response.

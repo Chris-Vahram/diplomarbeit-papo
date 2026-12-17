@@ -30,3 +30,11 @@ Add isolated tables via Hibernate. No automatic historical backfill. Rehearse ma
 - Agree proof fields, file limits, retention, access after reassignment, email recipient and text. Customer confirmation link remains optional.
 - Confirm the producer and consumer with Tobias. The complete integration depends on 4T.1 and the applicable 4T.2 exclusion. Fixture-based development does not.
 - P4: shared partner accounts identify a business. Agree how to identify the actual instructor before accepting confirmation. Include the agreed evidence reference in the handoff if required. Never infer a named individual from a shared login.
+
+## Pilot scope agreed with Chris on 18.12.2026
+
+Use synthetic orders with one unit of a standalone article. The company assigns a replacement.
+Verify authorization, stale confirmations and idempotent handoff with fixtures. Actual orders, sets
+and larger quantities require a confirmed producer and trigger. Individual confirmation, identity
+evidence and live processing remain subject to company approval. Prepare payment and correction
+scenarios with Tobias using test data and leave real bonus posting out of the pilot.

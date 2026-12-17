@@ -1,13 +1,13 @@
 # PAPO – Next-Session-Context
 
-**Stand:** 17.12.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
+**Stand:** 18.12.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
 Stabile Regeln stehen in `AGENTS.md` und `CLAUDE.md`. Der beschlossene/noch zu
 beschließende Ausbau ist in [PRODUCT_COMPLETION_PLAN.md](PRODUCT_COMPLETION_PLAN.md)
 geordnet. Dieses Dokument bleibt der einzige operative Session-Handoff.
 
-## Stand 17.12.2026 — hier einsteigen
+## Stand 18.12.2026 — hier einsteigen
 
-`origin/main` steht auf `db21be9`. Gemergt sind Nachweise (#93/#94), Export Partner und Artikel (#95),
+`origin/main` steht auf `63639d6`. Gemergt sind Nachweise (#93/#94), Export Partner und Artikel (#95),
 Landingpage-Archiv (#96), Schulungen Teil A (#97), Bestellbestätigung (#98), 2T.a (#99),
 2T.b Bestellsnapshots (#100) und 3T Firmenübersicht (#101). Siehe [Aufgabenplan](AUFGABENPLAN_2026-12.md).
 
@@ -16,7 +16,7 @@ Landingpage-Archiv (#96), Schulungen Teil A (#97), Bestellbestätigung (#98), 2T
 - **4C/4T** zuerst die [Abstimmung im Aufgabenplan](AUFGABENPLAN_2026-12.md) lesen.
   [Fragen mit Antwortfeldern](../Documentation/Fragen_an_die_Firma.md) und
   [vorläufige Annahmen in A-12](../Documentation/Abweichungen_Pflichtenheft.md) gemeinsam prüfen.
-  4C Teil A und Doku 3.2 sind gemergt. 4C B1 ist lokal umgesetzt und geprüft auf `feat/article-training-flags`. Prüfungen in [tasks.md](../openspec/changes/add-partner-training-model/tasks.md). 4C.2 ist als `add-customer-instruction-process` geplant.
+  4C Teil A und Doku 3.2 sind gemergt. 4C B1 ist gemergt und live (#104). Prüfungen in [tasks.md](../openspec/changes/add-partner-training-model/tasks.md). 4C.2 ist als `add-customer-instruction-process` geplant. Chris hat den [Pilotumfang](../Documentation/Prueffaelle_Einschulung.md) festgelegt. Firmenfreigaben und technische Übergabe bleiben offen.
 
 ## Stand 10.12.2026 — vorheriger Stand (1C und 2C.1 live)
 

@@ -421,6 +421,20 @@ den Partner sichtbar, ohne neue Personendaten anzulegen.
 **Vorgabe:** Für die Einschulungsberechtigung braucht ein aktiver Partner eine Grundschulung und
 qualifizierende Ware im selben Fachbereich. Das Krönchen zeigt den aktuellen Schulungsstand an.
 
+**Pilotentscheidungen von Chris vom 18.12.2026.** Die Firma soll Besitz manuell prüfen, die
+Belegreferenz speichern und Beginn und Ende erfassen. Eigenbestellung und Leihe erzeugen im Pilot
+keinen Besitz. Wenn sich Fachbereich, Qualifikation oder Aktivität ändern, bleibt die Historie
+erhalten. Betroffener Besitz begründet bis zur Prüfung keine neue Zuteilung. Die Firma klärt
+akzeptierte Belege und die Wiederfreigabe für den Echtbetrieb.
+
+4C.2 wird für Einzelartikel mit Menge eins anhand von Testaufträgen vorbereitet. Die Firma teilt
+Ersatz zu. Der persönliche Nachweis bleibt vor dem Echtbetrieb zu klären. Provisionsfälle werden
+mit Testdaten vorbereitet. Eine echte Bonusbuchung setzt die Firmenentscheidung voraus.
+Chris hält für die laufende Schulungsverwaltung an der bisherigen 365-Tage-Grenze, Firmenpflege
+und Grundschulung spätestens am Tag der Wiederholung fest. Die [Entscheidungen und offenen
+Freigaben](Prueffaelle_Einschulung.md#pilotentscheidungen-von-chris-am-18122026) gelten für die
+Pilotplanung.
+
 **Teil A:** Nur die Firma kann im Dialog „Schulungen“ für eigene Partner Grundschulungen und Wiederholungen
 erfassen und Fehleinträge löschen. Neue Einträge benötigen einen aktiven Fachbereich und dürfen nicht in der
 Zukunft liegen. Vorhandene Schulungen bleiben bei Deaktivierung des Fachbereichs sichtbar.
@@ -429,28 +443,14 @@ Vorläufig setzt jede Wiederholung eine Grundschulung im selben Fachbereich am s
 Das Portal verhindert Löschungen, die diese Regel verletzen. Bei einer Wiederholung vor höchstens 365 Tagen
 zeigt das Portal „Aktuell (Krönchen)“, danach wieder „Grundschulung“. Maßgeblich ist das Datum in Wien.
 
-**Offen:** Teil B wartet auf die Firmenantworten. Die Kennzeichnung qualifizierender Artikel, der Warenbesitz
-und die Berechnung der Einschulungsberechtigung fehlen noch. Der Einschulungsvorgang mit Zuteilung, Status,
-Nachweis und Kundenmail folgt separat in 4C.2 nach 4C und 4T.1. Sein Auslöser und der Zusammenhang mit
-dem Einschulungsbonus hängen vom Provisionsmodell und den Firmenregeln ab. Öffentliche Symbole gehören zu 5T.1.
+**Stand.** Die beiden Artikelmerkmale aus B1 sind seit PR #104 live. B2 umfasst die Besitzpflege
+und die Berechnung der Berechtigung. 4C.2 kann mit Testaufträgen parallel zu 4T.1 vorbereitet werden.
+Echte Aufträge und der Bonus brauchen die abgestimmten Schnittstellen. Öffentliche Symbole gehören
+zu 5T.1. Das Krönchen hat gemäß BR-13 keinen Einfluss auf die Berechtigung.
 
-**Präzisierung vom 17.12.2026 nach Abgleich mit §5, §10 und §11**
+Die [Fragen an die Firma](Fragen_an_die_Firma.md) bleiben bis zur Firmenantwort offen. Für die
+Übergabe zwischen 4C.2 und 4T.1 sind diese Punkte vorgesehen:
 
-Die [Fragen Q1–Q10 mit Antwortfeldern](Fragen_an_die_Firma.md) unterscheiden zwischen offenen
-Entscheidungen und Vorgaben. Die bisherigen Annahmen für Teil A bleiben bis zur Rückmeldung vorläufig.
-Das Krönchen hat gemäß BR-13 keinen Einfluss auf die Berechtigung.
-
-**Planungsannahmen für Teil B und 4C.2, weder freigegeben noch umgesetzt**
-
-- Q1/Q8. Die Firma pflegt „Besitz qualifiziert“ und „Einschulung erforderlich“ getrennt je Artikel.
-  Für Altartikel ohne eindeutige Vorgabe bleibt die Zuordnung offen. Keine automatische Ableitung aus
-  Kategorie oder Preis. Vor Aktivierung die betroffenen Artikel prüfen.
-- Q2/Q7/Q10. Als erster Schritt erfasst und beendet die Firma Besitz manuell mit dokumentiertem Datum.
-  Keine rückwirkende Ableitung aus Aufträgen, Leihen oder Retouren. Welcher Nachweis genügt, bleibt offen.
-  Bis zur Klärung keinen Besitz allein aus einer Bestellung als nachgewiesen behandeln.
-- Q3/Q5. Den ursprünglichen Fachbereich beim Besitz erhalten. Änderungen zur Prüfung anzeigen.
-  Bei deaktiviertem Fachbereich vorläufig keine neue Zuteilung. Der Umgang mit bestehenden Berechtigungen
-  und offenen Vorgängen braucht eine Firmenentscheidung.
 - Q8. Auftrag, Position und gegebenenfalls Setkomponente beim Kauf festhalten. Pro relevanter Leistung
   eine stabile Kennung verwenden, auch bei Neuzuteilung. Wie viele Leistungen bei mehreren Geräten
   entstehen, ist offen. Keine automatische Bonusfreigabe aus der Zuteilung.
