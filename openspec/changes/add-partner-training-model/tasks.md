@@ -45,7 +45,7 @@ Teil A umgesetzt am 14.12.2026, Teil B beginnt mit B1. Entscheidungsbedarf für 
 
 - [x] 4.1 B1 zuerst mit 1.1 und 2.1 auf eigenem Branch. Keine Änderungen an Bestellung, Provision oder Shop. Testfälle vor Code schreiben.
 - [x] 4.2 B1 mit beiden Rollen, 1280/390 px und PostgreSQL-Upgrade/Rollback prüfen. Review, Maven-Paket auf 8091, JS-Syntax, Whitespace und OpenSpec prüfen. Change bis B2 offen lassen.
-- [ ] 4.3 B2 vor 1.4/1.5 mit Firmenbeispielen abstimmen. Q1–Q3, Q5, Q7, Q10 in A-12 und D5/D6 nachführen. Szenarien zur Gültigkeit nach Artikeländerung und zum Besitznachweis ergänzen.
+- [ ] 4.3 B2 vor 1.4/1.5 mit Firmenbeispielen abstimmen. Q1–Q3, Q5, Q7, Q10 in A-12 und D5/D6 nachführen. Chris hat die Pilotregeln und die Szenarien zum Nachweis und zur Sperre nach Artikeländerung festgelegt. Belegarten und Wiederfreigabe für Echtbetrieb offen.
 - [ ] 4.4 B2 mit 1.4–1.6 und 2.2 umsetzen. Berechtigung bei fehlender Grundschulung, ungültigem Besitz und falschem Fachbereich testen. Krönchen allein berechtigt nie.
 - [ ] 4.5 B2 separat wie 4.2 prüfen, Nachweise festhalten und erst dann archivieren. Die Häkchen aus Teil A gelten nur für Teil A.
 

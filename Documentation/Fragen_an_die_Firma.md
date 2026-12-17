@@ -4,6 +4,8 @@ Stand 17.12.2026 · Für das Gespräch mit der Firma über die Betreuung.
 Bitte Antwort, Datum und bestätigende Stelle festhalten. Vertrauliche Beispiele und Konditionen
 bleiben außerhalb des öffentlichen Repositorys.
 
+Die konkreten [Pilotentscheidungen von Chris und Übergabefragen an Tobias](Prueffaelle_Einschulung.md) stehen bei den Prüffällen. Die Antwortspalten unten sind für die Bestätigung durch die Firma vorgesehen.
+
 ## Zuerst klären
 
 1. **Artikelbeispiele (Q1, Q8).** Bitte je einen Artikel mit und ohne Einschulung sowie ein Set nennen

@@ -421,6 +421,20 @@ den Partner sichtbar, ohne neue Personendaten anzulegen.
 **Vorgabe:** Für die Einschulungsberechtigung braucht ein aktiver Partner eine Grundschulung und
 qualifizierende Ware im selben Fachbereich. Das Krönchen zeigt den aktuellen Schulungsstand an.
 
+**Pilotentscheidungen von Chris vom 18.12.2026.** Die Firma soll Besitz manuell prüfen, die
+Belegreferenz speichern und Beginn und Ende erfassen. Eigenbestellung und Leihe erzeugen im Pilot
+keinen Besitz. Wenn sich Fachbereich, Qualifikation oder Aktivität ändern, bleibt die Historie
+erhalten. Betroffener Besitz begründet bis zur Prüfung keine neue Zuteilung. Die Firma klärt
+akzeptierte Belege und die Wiederfreigabe für den Echtbetrieb.
+
+4C.2 wird für Einzelartikel mit Menge eins anhand von Testaufträgen vorbereitet. Die Firma teilt
+Ersatz zu. Der persönliche Nachweis bleibt vor dem Echtbetrieb zu klären. Provisionsfälle werden
+mit Testdaten vorbereitet. Eine echte Bonusbuchung setzt die Firmenentscheidung voraus.
+Chris hält für die laufende Schulungsverwaltung an der bisherigen 365-Tage-Grenze, Firmenpflege
+und Grundschulung spätestens am Tag der Wiederholung fest. Die [Entscheidungen und offenen
+Freigaben](Prueffaelle_Einschulung.md#pilotentscheidungen-von-chris-am-18122026) gelten für die
+Pilotplanung.
+
 **Teil A:** Nur die Firma kann im Dialog „Schulungen“ für eigene Partner Grundschulungen und Wiederholungen
 erfassen und Fehleinträge löschen. Neue Einträge benötigen einen aktiven Fachbereich und dürfen nicht in der
 Zukunft liegen. Vorhandene Schulungen bleiben bei Deaktivierung des Fachbereichs sichtbar.

@@ -1,6 +1,6 @@
 # PAPO – Aufgabenplan nach Firmen-Rückmeldung
 
-**Stand:** 17.12.2026 (Plan vom 03.12.2026, Status ergänzt). Grundlage: Pflichtenheft der Firma V1.2
+**Stand:** 18.12.2026 (Plan vom 03.12.2026, Status ergänzt). Grundlage: Pflichtenheft der Firma V1.2
 (07.08.2026), Test- und Änderungsliste (03.11.2026, Punkte 1–17), [FIRMENFEEDBACK_2026-11-03.md](FIRMENFEEDBACK_2026-11-03.md),
 Besprechungsprotokolle 12.10. und 16.11., [Abweichungen_Pflichtenheft.md](../Documentation/Abweichungen_Pflichtenheft.md).
 Originale der Firma nur lokal in `private/` (Repo ist öffentlich).
@@ -29,7 +29,7 @@ Erledigt: DOI mit Ermächtigung (Punkt 3), durchsichtiger Dialog (Punkt 2), 0C.1
 | 3C.1 | Import-Musterdatei + Datenexport Partner und Artikel | Punkt 13 | S | Chris | 1C, 2C.1 | gemergt (PR #95, `add-import-template-and-export`) |
 | 3C.2 | Datenexport Endkunden | Punkt 13 | XS | Chris | 3C.1, 2T | `add-customer-export` gemergt (#103), live geprüft (17.12.). Excel für bestätigte Portal-Endkunden, Suche und Filter über alle Seiten. |
 | 3T | Endkunden-Übersicht für die Firma | Punkt 4 | M | Tobias | 2T | umgesetzt (15.12.2026, `company-endcustomer-overview`; A-11) |
-| 4C | Datenmodell Schulung und Warenbesitz (Fachbereiche, Einschulungsberechtigung), nur Modell + Firmenpflege | §11, Modul B | L | Chris | 1C | `add-partner-training-model` Teil A (Schulungen) gemergt (PR #97). Doku-Aufgabe 3.2 erledigt (#102, A-12). Teil B braucht Q1–Q3, Q5, Q7 und Q10. |
+| 4C | Datenmodell Schulung und Warenbesitz (Fachbereiche, Einschulungsberechtigung), nur Modell + Firmenpflege | §11, Modul B | L | Chris | 1C | `add-partner-training-model` Teil A (Schulungen) gemergt (PR #97). Doku-Aufgabe 3.2 erledigt (#102, A-12). B1 gemergt (#104). B2 braucht Q1–Q3, Q5, Q7 und Q10. |
 | 4C.2 | Einschulungsvorgang (Zuteilung, Status, Nachweis, Kundenmail) | §11.4–11.6 | M–L | Chris | 4C, **4T.1**; *Firmenregeln* | offen (aus 4C herausgelöst) |
 | 4T.1 | Provision neu (PP-Basis, Karrierestufen, Bewegungen, „Vorläufige Werte“) | Punkt 8; §6, §10 | XL | Tobias | 1C; *Firmenregeln* | offen |
 | 4T.2 | Eigenbestellung des Partners | Punkt 1; §10.2 | M | Tobias | 4T.1 | offen |
@@ -45,7 +45,7 @@ UID-Checkbox bei Selbstregistrierung (Punkt 11), Endkunde wird Partner (Punkt 17
 
 ## Nächste Änderungen für Chris
 
-1. **4C B1 – Artikelmerkmale** auf `feat/article-training-flags` lokal umgesetzt und geprüft. [Aufgaben 1.1, 2.1 und 4.1–4.2](../openspec/changes/add-partner-training-model/tasks.md). Beide Felder unabhängig pflegen, Altartikel offen lassen. Kein automatischer Vorgang.
+1. **4C B1 – Artikelmerkmale** gemergt und live (#104). [Aufgaben 1.1, 2.1 und 4.1–4.2](../openspec/changes/add-partner-training-model/tasks.md). Beide Felder unabhängig pflegen, Altartikel offen lassen. Kein automatischer Vorgang.
 2. **Parallel mit Tobias** ein Beispiel für Verkauf, Neuzuteilung und Retoure bis zur Übergabe durchspielen. [4C.2, Aufgabe 1.1](../openspec/changes/add-customer-instruction-process/tasks.md). Vereinbaren, wer die Auftragsdaten liefert.
 3. **4C B2 – Warenbesitz und Berechtigung** nach Klärung der relevanten Firmenfragen auf `feat/partner-ownership`. Danach den bestehenden 4C-Change abschließen.
 4. **4C.2 – Einschulung** als [eigener Entwurf](../openspec/changes/add-customer-instruction-process/design.md) auf `feat/customer-instruction-process`. Nach den Entscheidungen zunächst mit Testfällen und anschließend mit echten Auftragsdaten verbinden. Geldbewegungen bleiben separat.
