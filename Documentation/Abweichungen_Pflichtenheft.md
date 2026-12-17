@@ -434,17 +434,33 @@ und die Berechnung der Einschulungsberechtigung fehlen noch. Der Einschulungsvor
 Nachweis und Kundenmail folgt separat in 4C.2 nach 4C und 4T.1. Sein Auslöser und der Zusammenhang mit
 dem Einschulungsbonus hängen vom Provisionsmodell und den Firmenregeln ab. Öffentliche Symbole gehören zu 5T.1.
 
-**Rückfragen an die Firma**
+**Präzisierung vom 17.12.2026 nach Abgleich mit §5, §10 und §11**
 
-| Nr. | Offene Frage |
-|---|---|
-| Q1 | Welche Artikel qualifizieren für den Warenbesitz? Gibt es einen Mindestwert? |
-| Q2 | Was gilt als Besitznachweis, etwa eine Bestellung, eine Rechnung oder eine Seriennummer? |
-| Q3 | Was passiert mit bestehendem Warenbesitz, wenn der Artikel den Fachbereich wechselt oder die Qualifikation verliert? |
-| Q4 | Zählt eine Wiederholung vor genau 365 Tagen noch für das Krönchen? |
-| Q5 | Bleibt die Einschulungsberechtigung bei inaktivem Fachbereich bestehen? |
-| Q6 | Dürfen neben der Firma auch Trainer oder Partner Schulungen erfassen? |
-| Q7 | Sollen Eigenbestellungen oder Leihvorgänge automatisch als Warenbesitz gelten? |
-| Q8 | Welche Bestellungen lösen eine Einschulung aus und wie hängt sie mit dem Provisionsmodell zusammen? |
-| Q9 | Welche Reihenfolge gilt für Grundschulung und Wiederholung, auch bei gleichem Datum und bei Korrekturen? |
-| Q10 | Steuern Beginn und Ende den Besitzstatus automatisch oder dokumentieren sie ihn nur? |
+Die [Fragen Q1–Q10 mit Antwortfeldern](Fragen_an_die_Firma.md) unterscheiden zwischen offenen
+Entscheidungen und Vorgaben. Die bisherigen Annahmen für Teil A bleiben bis zur Rückmeldung vorläufig.
+Das Krönchen hat gemäß BR-13 keinen Einfluss auf die Berechtigung.
+
+**Planungsannahmen für Teil B und 4C.2, weder freigegeben noch umgesetzt**
+
+- Q1/Q8. Die Firma pflegt „Besitz qualifiziert“ und „Einschulung erforderlich“ getrennt je Artikel.
+  Für Altartikel ohne eindeutige Vorgabe bleibt die Zuordnung offen. Keine automatische Ableitung aus
+  Kategorie oder Preis. Vor Aktivierung die betroffenen Artikel prüfen.
+- Q2/Q7/Q10. Als erster Schritt erfasst und beendet die Firma Besitz manuell mit dokumentiertem Datum.
+  Keine rückwirkende Ableitung aus Aufträgen, Leihen oder Retouren. Welcher Nachweis genügt, bleibt offen.
+  Bis zur Klärung keinen Besitz allein aus einer Bestellung als nachgewiesen behandeln.
+- Q3/Q5. Den ursprünglichen Fachbereich beim Besitz erhalten. Änderungen zur Prüfung anzeigen.
+  Bei deaktiviertem Fachbereich vorläufig keine neue Zuteilung. Der Umgang mit bestehenden Berechtigungen
+  und offenen Vorgängen braucht eine Firmenentscheidung.
+- Q8. Auftrag, Position und gegebenenfalls Setkomponente beim Kauf festhalten. Pro relevanter Leistung
+  eine stabile Kennung verwenden, auch bei Neuzuteilung. Wie viele Leistungen bei mehreren Geräten
+  entstehen, ist offen. Keine automatische Bonusfreigabe aus der Zuteilung.
+- Die Provisionslogik bleibt bei Tobias. Chris liefert den bestätigten Durchführungsvorgang.
+  Beide können ihre Teile mit Testfällen vorbereiten. Eine echte Bonusbuchung erfordert die geklärten
+  Regeln für Leistung, Empfänger, Zahlung und Korrekturen. Sie bleibt im Aufgabenplan separat.
+- P4. Ein gemeinsames Partnerkonto belegt den Betrieb. Die Identität der ausführenden Person lässt sich
+  daraus allein nicht ableiten. Vor der Bestätigung und Bonusübergabe die Nachweispflicht klären.
+
+**Prüffall für die Abstimmung:** A verkauft, B wird zugeteilt, C übernimmt und bestätigt. A behält
+den Verkaufsanteil. B erhält keinen Bonus. Die Bestätigung von C darf auch bei doppelter Übermittlung
+höchstens eine endgültige Bonusfreigabe auslösen. Eine spätere Retoure muss derselben Leistung
+zugeordnet werden können. Die Höhe der Korrektur ist fachlich zu klären.

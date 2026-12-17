@@ -3,6 +3,7 @@ package at.papo.partnerportal.product;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 
 import java.math.BigDecimal;
 
@@ -24,6 +25,10 @@ public record ProductRequest(
         String category,
         String imageUrl,
         Long categoryId,
-        Long specialistAreaId
+        Long specialistAreaId,
+        @Pattern(regexp = "OFFEN|JA|NEIN", message = "Für „Besitz qualifiziert“ bitte Offen, Ja oder Nein wählen.")
+        String qualifiesOwnership,
+        @Pattern(regexp = "OFFEN|JA|NEIN", message = "Für „Einschulung erforderlich“ bitte Offen, Ja oder Nein wählen.")
+        String requiresInstruction
 ) {
 }

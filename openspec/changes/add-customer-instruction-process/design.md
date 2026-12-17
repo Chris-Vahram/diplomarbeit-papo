@@ -1,0 +1,32 @@
+## Context
+
+At db21be9 OrderItem snapshots PP, QP and product group but lacks Fachbereich and instruction requirement. CommissionRecord has one order and one recipient. Neither current article state nor a commission row identifies an instruction service.
+
+## Goals / Non-Goals
+
+Trace one service from trigger to confirmation. Keep settlement, rates, PP/QP calculations, checkout and public icons outside this change. Follow A-12 and [the questions](../../../Documentation/Fragen_an_die_Firma.md).
+
+## Decisions
+
+1. Agree the boundary with Tobias first. Input per service needs company, order, position, component if applicable, stable service key, seller, Fachbereich, instruction requirement and applicable own-discount exclusion. Resolve these server-side from historical data. Use fixtures until the order producer exists. Never infer historical flags from today's catalog.
+2. Enforce uniqueness per company and agreed service key in PostgreSQL. Reassignment changes the assignee on the same case. Record actor, timestamps and transitions. Use transactional version checks so an old form cannot confirm after reassignment. Company resolves through CurrentCompany, partner through CurrentPartner. Limit customer details to what the assigned instructor needs.
+3. Model §11.5 as OFFEN → ZUTEILUNG_ERFORDERLICH or ZUGETEILT → ANGENOMMEN/TERMINIERT → DURCHGEFUEHRT → NACHWEIS_VORHANDEN → AUSZAHLUNGSRELEVANT. Resolve the meaning of the slash, permitted transitions and reassignment cutoff before implementation. Final status represents a handoff, never payment.
+4. Save the instructor confirmation and proof reference together. Online form or protected paper upload. Reuse upload validation without sharing trade-proof storage. Schedule the customer email after commit using a durable deduplication key per confirmation. Retry failed delivery without repeating confirmation. Optional customer acknowledgement cannot block handoff.
+5. Proposed output for Tobias: company, service key, order/position/component references, performing partner, confirmation instant and proof status. No proof file or customer contact in commission data. The consumer deduplicates by company and service. 4T.1 owns booking, payment checks and reversal. No final credit from assignment alone.
+
+## Risks / Trade-offs
+
+Duplicate delivery, stale forms and late returns can create wrong recipients. Test retries, reassignment races and corrections end to end before connecting real movements. A cancelled order must not silently retain a new bonus. Agree the correction path with Tobias first.
+
+## Migration Plan
+
+Add isolated tables via Hibernate. No automatic historical backfill. Rehearse main → new → main → new on local PostgreSQL with preserved cases. Quiesce mail and movement consumers before rollback to avoid repeated external effects.
+
+## Open Questions
+
+- Q8: order event, service unit for quantity and sets, and overlap with a prior loan. Which historical orders, if any?
+- P2: who selects a replacement, when to recheck entitlement, how to handle loss of eligibility and changes after confirmation?
+- P3: who owns cancellation and correction events after confirmation or settlement? How are delayed confirmations handled?
+- Agree proof fields, file limits, retention, access after reassignment, email recipient and text. Customer confirmation link remains optional.
+- Confirm the producer and consumer with Tobias. The complete integration depends on 4T.1 and the applicable 4T.2 exclusion. Fixture-based development does not.
+- P4: shared partner accounts identify a business. Agree how to identify the actual instructor before accepting confirmation. Include the agreed evidence reference in the handoff if required. Never infer a named individual from a shared login.

@@ -340,6 +340,10 @@ geänderte Bruttopreise ab.
 hochgeladenen oder aus der Galerie gewählten Bild verweist `image` optional auf
 einen gespeicherten `ProductImage`-Datensatz.
 
+`qualifiesOwnership` und `requiresInstruction` sind zwei unabhängige optionale Ja/Nein-Werte.
+`null` bedeutet „Offen“. Nur qualifizierender Besitz verlangt bei der Artikelpflege einen
+Fachbereich. Neue Importartikel bleiben offen. Die Einstufung löst keine Bestellaktion aus.
+
 ### ArticleCategory
 Eine von der Firma verwaltete Artikelkategorie. `name` wird nach Trim und
 Unicode-validierter Längenprüfung gespeichert; `normalized_name` ist

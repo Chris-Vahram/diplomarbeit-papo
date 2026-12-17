@@ -1,8 +1,8 @@
-Teil A umgesetzt am 14.12.2026, Teil B wartet auf Firmenantworten Q1–Q10.
+Teil A umgesetzt am 14.12.2026, Teil B beginnt mit B1. Entscheidungsbedarf für B2 siehe Abschnitt 4.
 
 ## 1. Backend
 
-- [ ] 1.1 `Product.qualifiesOwnership` with validation (D4); article DTO/request/form fields; tests.
+- [x] 1.1 B1: Test and persist independent nullable qualifiesOwnership and requiresInstruction fields per D4/D9. Cover company DTOs, create/update, foreign IDs, area removal, legacy rows, import and unrelated edits.
 - [x] 1.2 `PartnerTraining` entity, record/delete with invariant (D2); sub-object lookup by id + partner + company; tests incl. Jan/Jun/Mar case, foreign event ids, tenant isolation, partner role.
   Ergebnis 14.12.2026: `PartnerTrainingResourceTest` (5 Tests). Aufnahme in einem deaktivierten Fachbereich wird
   wie bei der Artikelzuordnung abgelehnt (400); Löschen einer benötigten Grundschulung → 409.
@@ -17,7 +17,7 @@ Teil A umgesetzt am 14.12.2026, Teil B wartet auf Firmenantworten Q1–Q10.
 
 ## 2. Frontend
 
-- [ ] 2.1 Article form checkbox "Qualifizierende Ware".
+- [x] 2.1 B1: Independent company article selectors with explicit open state. Test all combinations, reload and validation errors.
 - [ ] 2.2 Partner dialog "Schulungen" with matrix, forms and session isolation (D8).
   Teil A 14.12.2026: Zeilenaktion „Schulungen“ mit Matrix (Fachbereich, Schulungsstand, letzte Grundschulung/Wiederholung),
   Formular „Schulung eintragen“ und Liste mit „Löschen“; Dialogsitzung wie beim Nachweis. Offen für Teil B:
@@ -40,3 +40,18 @@ Teil A umgesetzt am 14.12.2026, Teil B wartet auf Firmenantworten Q1–Q10.
   Ladeanfrage einer Dialogsitzung wird angezeigt (kein gelöschter Eintrag durch eine ältere Antwort).
 - [x] 3.2 Deviation list (Einschulungsvorgang deferred to 4C.2, open questions Q1–Q10) and FSD/plan sync.
   Ergebnis 15.12.2026: A-12, FR-01 und Aufgabenplan 4C/4C.2 trennen Teil A (#97) von den offenen Firmenentscheidungen.
+
+## 4. Umsetzung ab 17.12.2026 (Reihenfolge vor den offenen Altpunkten)
+
+- [x] 4.1 B1 zuerst mit 1.1 und 2.1 auf eigenem Branch. Keine Änderungen an Bestellung, Provision oder Shop. Testfälle vor Code schreiben.
+- [x] 4.2 B1 mit beiden Rollen, 1280/390 px und PostgreSQL-Upgrade/Rollback prüfen. Review, Maven-Paket auf 8091, JS-Syntax, Whitespace und OpenSpec prüfen. Change bis B2 offen lassen.
+- [ ] 4.3 B2 vor 1.4/1.5 mit Firmenbeispielen abstimmen. Q1–Q3, Q5, Q7, Q10 in A-12 und D5/D6 nachführen. Szenarien zur Gültigkeit nach Artikeländerung und zum Besitznachweis ergänzen.
+- [ ] 4.4 B2 mit 1.4–1.6 und 2.2 umsetzen. Berechtigung bei fehlender Grundschulung, ungültigem Besitz und falschem Fachbereich testen. Krönchen allein berechtigt nie.
+- [ ] 4.5 B2 separat wie 4.2 prüfen, Nachweise festhalten und erst dann archivieren. Die Häkchen aus Teil A gelten nur für Teil A.
+
+### B1 verification, 17.12.2026
+
+- The focused ArticleMasterResourceTest run failed in the two new cases before implementation. Full `./mvnw package -Dquarkus.http.test-port=8091` passed with 476 tests, zero failures, errors or skips.
+- Playwright at 1280 and 390 px checked creation, independent selectors, German area validation, saved values on reopen, clearing to Offen, partner view and no horizontal page overflow.
+- Local PostgreSQL with schema strategy `update`: packaged main db21be9 → B1 → main → B1. Both nullable columns were added on upgrade. Both probe articles retained their values during rollback and after starting B1 again.
+- Independent review confirmed company scoping, transactional rollback and compatibility. Documented write tokens and verified POST explicitly in the browser. Strict OpenSpec validation, Node syntax and Git whitespace checks passed.

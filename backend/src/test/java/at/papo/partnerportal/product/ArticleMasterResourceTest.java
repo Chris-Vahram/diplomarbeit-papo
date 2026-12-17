@@ -149,6 +149,63 @@ class ArticleMasterResourceTest {
     }
 
     @Test
+    void trainingFlagsAreIndependentAndExplicitOpenClearsThem() {
+        String token = demo();
+        int area = given().auth().oauth2(token).contentType("application/json")
+                .body("{\"code\":\"FLAGS\",\"name\":\"Einstufung\"}")
+                .when().post("/api/company/specialist-areas").then().statusCode(200).extract().path("id");
+        String assignment = ",\"specialistAreaId\":" + area;
+        int id = create(token, article("STM-FLAGS", assignment)).statusCode(200)
+                .body("qualifiesOwnership", org.hamcrest.Matchers.nullValue())
+                .body("requiresInstruction", org.hamcrest.Matchers.nullValue()).extract().path("id");
+        String path = "/api/company/products/" + id;
+
+        for (String ownership : List.of("JA", "NEIN")) {
+            for (String instruction : List.of("JA", "NEIN")) {
+                given().auth().oauth2(token).contentType("application/json")
+                        .body(article("STM-FLAGS", assignment + trainingFlags(ownership, instruction)))
+                        .when().put(path).then().statusCode(200);
+                given().auth().oauth2(token).when().get(path).then().statusCode(200)
+                        .body("qualifiesOwnership", is(ownership.equals("JA")))
+                        .body("requiresInstruction", is(instruction.equals("JA")));
+            }
+        }
+        given().auth().oauth2(token).contentType("application/json")
+                .body(article("STM-FLAGS", assignment + trainingFlags("JA", "NEIN")))
+                .when().put(path).then().statusCode(200);
+        given().auth().oauth2(token).contentType("application/json").body(article("STM-FLAGS", assignment))
+                .when().put(path).then().statusCode(200)
+                .body("qualifiesOwnership", is(true)).body("requiresInstruction", is(false));
+        given().auth().oauth2(token).contentType("application/json").body(article("STM-FLAGS", ""))
+                .when().put(path).then().statusCode(400)
+                .body("message", is("Qualifizierende Ware braucht einen Fachbereich."));
+        for (String caller : List.of("company-zwei", "partner-demo")) {
+            given().auth().oauth2(tokens.tokenFor(caller, caller)).contentType("application/json")
+                    .body(article("STM-FLAGS", trainingFlags("OFFEN", "OFFEN")))
+                    .when().put(path).then().statusCode(caller.equals("company-zwei") ? 404 : 403);
+        }
+        given().auth().oauth2(token).when().get(path).then().statusCode(200)
+                .body("qualifiesOwnership", is(true)).body("requiresInstruction", is(false))
+                .body("specialistAreaId", is(area));
+        given().auth().oauth2(token).contentType("application/json")
+                .body(article("STM-FLAGS", trainingFlags("OFFEN", "OFFEN")))
+                .when().put(path).then().statusCode(200)
+                .body("qualifiesOwnership", org.hamcrest.Matchers.nullValue())
+                .body("requiresInstruction", org.hamcrest.Matchers.nullValue());
+    }
+
+    @Test
+    void rejectsUnsupportedTrainingClassifications() {
+        create(demo(), article("STM-NOAREA-FLAG", trainingFlags("JA", "NEIN"))).statusCode(400)
+                .body("message", is("Qualifizierende Ware braucht einen Fachbereich."));
+        create(demo(), article("STM-INVALID-FLAG", trainingFlags("1", "OFFEN"))).statusCode(400);
+    }
+
+    private static String trainingFlags(String ownership, String instruction) {
+        return ",\"qualifiesOwnership\":\"" + ownership + "\",\"requiresInstruction\":\"" + instruction + "\"";
+    }
+
+    @Test
     void migratedArticleKeepsItsPlaceholderWhenEdited() {
         long id = io.quarkus.narayana.jta.QuarkusTransaction.requiringNew().call(() -> {
             Product product = new Product();
