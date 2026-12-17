@@ -24,7 +24,7 @@ Per partner × Fachbereich, with `today` in Europe/Vienna:
 Computed on read, not stored, so it changes over time without a job. Boundary (exactly 365 days) counts as within — open question Q4.
 
 ### D4 Qualifying goods flag on the article
-`Product.qualifiesOwnership` (Boolean, null = false). Setting it requires the article to have a Fachbereich; removing the Fachbereich from a flagged article is rejected with a message. Alternative (separate table article × Fachbereich) rejected: an article has exactly one Fachbereich today.
+`Product.qualifiesOwnership` (Boolean, null = unclassified and cannot qualify). Setting it requires the article to have a Fachbereich; removing the Fachbereich from a flagged article is rejected with a message. Alternative (separate table article × Fachbereich) rejected: an article has exactly one Fachbereich today.
 
 ### D5 Ownership records (revised after Codex plan review)
 `PartnerOwnership(id, company, partner, product, specialistArea, status, since: LocalDate, until: LocalDate?, createdAt, createdBy, updatedAt)`; `status` ∈ `AKTIV`, `BEENDET`. §15 lists the Fachbereich on Warenbesitz, so it is stored at recording time from the article; later article changes (other Fachbereich, flag removed) do not move or end existing ownership — the matrix marks such records "Artikel nicht mehr qualifizierend" and Q3 asks the company for the intended effect. Rules: only articles of the same company that are qualifying at recording time; `since` ≤ today; ending requires `until` with `since` ≤ `until` ≤ today; ending an already ended record → 409 (no silent date change). At most one `AKTIV` record per partner × article (partial unique index). The "Nachweis" column of §15 is left out until its meaning is clear (Q2).
@@ -41,7 +41,7 @@ Locking: recording locks the partner row, then the article row (pessimistic writ
 All lookups go through `PartnerService.findOrThrow` and company-scoped Fachbereich/article queries (foreign ids → 404). Sub-objects (`eventId`, `ownershipId`) are looked up by id AND target partner AND current company; an id of another partner of the same company or of another company → 404 without change. Writes lock the partner row (pessimistic write) like other partner writes, so concurrent end/record cannot create two active records.
 
 ### D8 Frontend
-Partner list gets a row action "Schulungen" opening a dialog: matrix (Fachbereich, Schulungsstand, Besitz, Einschulungsberechtigt ja/nein with reason), forms "Schulung eintragen" and "Warenbesitz eintragen", lists with delete/end actions. Dialog session isolation as in the proof dialog. Article form: checkbox "Qualifizierende Ware (Besitzqualifikation)", disabled without Fachbereich.
+Partner list gets a row action "Schulungen" opening a dialog: matrix (Fachbereich, Schulungsstand, Besitz, Einschulungsberechtigt ja/nein with reason), forms "Schulung eintragen" and "Warenbesitz eintragen", lists with delete/end actions. Dialog session isolation as in the proof dialog. Article form: two independent selectors, see D9.
 
 ## Risks / Trade-offs
 
@@ -66,4 +66,16 @@ Assumptions D2, D3, D5 and D6 are marked with their question; the company answer
 - Q7 Can ownership come from the partner's own orders (§10.2 Eigenbestellung, 4T.2) or loans (§12) automatically? Deferred.
 - Q9 Order and corrections of training entries: must a repetition always follow a basic training, and how are same-day or corrected entries handled? (D2 assumes "basic on or before the repetition".)
 - Q10 Do ownership dates control the status (future start, automatic end) or only document it? (D5 rejects future dates.)
-- Q8 Einschulungsvorgang (§11.4–11.6): which orders trigger it, and how does it relate to Tobias' commission model? Separate change after 4T.1.
+- Q8 Einschulungsvorgang (§11.4–11.6): which orders trigger it, and how does it relate to Tobias' commission model? Separate change planned in parallel, with integration after agreement with 4T.1.
+
+## D9 Article classification before ownership (17.12.2026)
+
+§5 distinguishes ownership qualification from instruction required. Plan two nullable company-maintained fields, `qualifiesOwnership` and `requiresInstruction`. The latter describes a sale, never evidence of ownership. Use independent “Offen / Ja / Nein” selectors to preserve unknown values on legacy and imported records. No default from category, price or the other flag. A missing value cannot authorize ownership or settle the instruction question. No backfill or order side effects. The company API accepts `OFFEN`, `JA` and `NEIN` when writing. Omitted or null request fields retain the stored value. The read API returns booleans for explicit values and omits unclassified fields under the existing null serialization policy.
+
+Scope of the first PR: company article create, read and edit, persistence, tests and review. Preserve existing specialist area assignment checks. Require a Fachbereich for qualifying goods. Whether instruction alone requires a Fachbereich for a set or component is open under Q8. Never silently clear a flag when removing the area. Protect existing classifications on unrelated edits. Keep the existing import and export formats unchanged for this increment. A newly imported row starts unclassified and the existing spreadsheet round trip cannot transfer these fields. Agree the file format separately before relying on bulk maintenance.
+
+## Sequencing and decisions
+
+- B1 implements classification only. Test all four explicit combinations with a valid Fachbereich and unknown legacy values. No dependency on commission logic. Q1 and Q8 require real examples before assigning production values.
+- B2 covers ownership and entitlement. D5/D6 and their scenarios describe candidate rules. Resolve Q2, Q3, Q5, Q7 and Q10 before implementing affected paths. In particular, storing the original area does not settle whether changed articles still grant entitlement. Agree Q1 examples and evidence with the company. Q4/Q6/Q9 concern existing training behavior.
+- 4C.2 consumes entitlement. Agree order-time facts with Tobias before connecting real orders. No bonus logic in this change.

@@ -21,7 +21,9 @@ public record ProductDto(
         BigDecimal qp,
         ProductGroup productGroup,
         Long specialistAreaId,
-        String specialistAreaCode
+        String specialistAreaCode,
+        Boolean qualifiesOwnership,
+        Boolean requiresInstruction
 ) {
     public static ProductDto from(Product product) {
         return new ProductDto(product.id, product.articleNumber, product.name, product.price, product.description,
@@ -30,6 +32,7 @@ public record ProductDto(
                 product.taxRatePercent, product.netPriceAt, product.netPriceDe, product.taxRateDe,
                 product.pp, product.qp, product.productGroup,
                 product.specialistArea == null ? null : product.specialistArea.id,
-                product.specialistArea == null ? null : product.specialistArea.code);
+                product.specialistArea == null ? null : product.specialistArea.code,
+                product.qualifiesOwnership, product.requiresInstruction);
     }
 }

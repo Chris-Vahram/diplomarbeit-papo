@@ -1,20 +1,22 @@
 # PAPO – Next-Session-Context
 
-**Stand:** 16.12.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
+**Stand:** 17.12.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
 Stabile Regeln stehen in `AGENTS.md` und `CLAUDE.md`. Der beschlossene/noch zu
 beschließende Ausbau ist in [PRODUCT_COMPLETION_PLAN.md](PRODUCT_COMPLETION_PLAN.md)
 geordnet. Dieses Dokument bleibt der einzige operative Session-Handoff.
 
-## Stand 16.12.2026 — hier einsteigen
+## Stand 17.12.2026 — hier einsteigen
 
-`origin/main` steht auf `1fa1e48`. Gemergt sind Nachweise (#93/#94), Export Partner und Artikel (#95),
+`origin/main` steht auf `db21be9`. Gemergt sind Nachweise (#93/#94), Export Partner und Artikel (#95),
 Landingpage-Archiv (#96), Schulungen Teil A (#97), Bestellbestätigung (#98), 2T.a (#99),
 2T.b Bestellsnapshots (#100) und 3T Firmenübersicht (#101). Siehe [Aufgabenplan](AUFGABENPLAN_2026-12.md).
 
-- **3C.2** auf `feat/customer-export` lokal umgesetzt und geprüft (Basis #101). Der Excel-Export
-  berücksichtigt Suche und Filter über alle Seiten, nur bestätigte Portal-Endkunden einschließlich
-  bestätigter Bestandskunden. 19 Spalten. PR-Status vor dem Weiterarbeiten prüfen.
-- **4C** Aufgabe 3.2 auf `fix/review-chris-tasks` dokumentiert (A-12). Teil B wartet auf Q1–Q10. 4C.2 hängt zusätzlich von 4T.1 ab.
+- **3C.2** und Reviewkorrekturen (#102/#103) gemergt und deployed. Live-Export am 17.12.
+  mit dem Firmendemokonto geprüft. 12 Treffer, mit Partnerfilter 2, mit Shopfilter 0, je 19 Spalten.
+- **4C/4T** zuerst die [Abstimmung im Aufgabenplan](AUFGABENPLAN_2026-12.md) lesen.
+  [Fragen mit Antwortfeldern](../Documentation/Fragen_an_die_Firma.md) und
+  [vorläufige Annahmen in A-12](../Documentation/Abweichungen_Pflichtenheft.md) gemeinsam prüfen.
+  4C Teil A und Doku 3.2 sind gemergt. 4C B1 ist lokal umgesetzt und geprüft auf `feat/article-training-flags`. Prüfungen in [tasks.md](../openspec/changes/add-partner-training-model/tasks.md). 4C.2 ist als `add-customer-instruction-process` geplant.
 
 ## Stand 10.12.2026 — vorheriger Stand (1C und 2C.1 live)
 

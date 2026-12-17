@@ -83,6 +83,10 @@ public class Product extends PanacheEntity {
     @JoinColumn(name = "specialist_area_id")
     public SpecialistArea specialistArea;
 
+    // Null represents an article the company has not classified yet.
+    public Boolean qualifiesOwnership;
+    public Boolean requiresInstruction;
+
     public String imageUrl;
 
     // Set when imageUrl points at an uploaded/gallery-picked image (see product-images

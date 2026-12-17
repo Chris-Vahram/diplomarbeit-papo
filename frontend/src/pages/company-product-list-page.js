@@ -62,6 +62,20 @@ class CompanyProductListPage extends HTMLElement {
           <form-field label="Fachbereich" name="specialistAreaId">
             <select name="specialistAreaId"><option value="">Kein Fachbereich</option></select>
           </form-field>
+          <form-field label="Besitz qualifiziert" name="qualifiesOwnership">
+            <select name="qualifiesOwnership">
+              <option value="OFFEN">Offen</option>
+              <option value="JA">Ja</option>
+              <option value="NEIN">Nein</option>
+            </select>
+          </form-field>
+          <form-field label="Einschulung erforderlich" name="requiresInstruction">
+            <select name="requiresInstruction">
+              <option value="OFFEN">Offen</option>
+              <option value="JA">Ja</option>
+              <option value="NEIN">Nein</option>
+            </select>
+          </form-field>
           <form-field class="form-field--wide" label="Beschreibung" name="description">
             <textarea name="description"></textarea>
           </form-field>
@@ -158,6 +172,7 @@ class CompanyProductListPage extends HTMLElement {
   openCreate() {
     this.form.reset();
     this.form.elements.id.value = "";
+    this.trainingFlagDefaults = { qualifiesOwnership: "OFFEN", requiresInstruction: "OFFEN" };
     this.renderCategoryOptions();
     this.renderAreaOptions("");
     this.imageChooser.reset();
@@ -184,6 +199,14 @@ class CompanyProductListPage extends HTMLElement {
     el.qp.value = product.qp ?? "";
     el.productGroup.value = product.productGroup ?? "A";
     this.renderAreaOptions(product.specialistAreaId ?? "");
+    const selection = (value) => value == null ? "OFFEN" : value ? "JA" : "NEIN";
+    this.trainingFlagDefaults = {
+      qualifiesOwnership: selection(product.qualifiesOwnership),
+      requiresInstruction: selection(product.requiresInstruction),
+    };
+    for (const [name, value] of Object.entries(this.trainingFlagDefaults)) {
+      el[name].value = value;
+    }
     this.renderGrossPreview();
     this.form.elements.description.value = product.description ?? "";
     this.renderCategoryOptions(product.categoryId ?? "");
@@ -215,6 +238,13 @@ class CompanyProductListPage extends HTMLElement {
       available: this.form.elements.available.checked,
     };
 
+    for (const [name, initial] of Object.entries(this.trainingFlagDefaults)) {
+      if (data.get(name) !== initial) payload[name] = data.get(name);
+    }
+
+    const submit = this.form.querySelector('button[type="submit"]');
+    if (submit.disabled) return;
+    submit.disabled = true;
     try {
       if (id) {
         await apiFetch(`/company/products/${id}`, { method: "PUT", body: JSON.stringify(payload) });
@@ -227,6 +257,8 @@ class CompanyProductListPage extends HTMLElement {
       this.load();
     } catch (error) {
       showToast(error.message, "error");
+    } finally {
+      submit.disabled = false;
     }
   }
 

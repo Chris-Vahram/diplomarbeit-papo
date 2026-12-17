@@ -175,7 +175,9 @@ class ProductImportResourceTest {
                 .body("find { it.articleNumber == 'IMP-DE1' }.taxRateDe", is(19.0f))
                 .body("find { it.articleNumber == 'IMP-DE1' }.pp", is(4.5f))
                 .body("find { it.articleNumber == 'IMP-DE1' }.qp", is(3.0f))
-                .body("find { it.articleNumber == 'IMP-DE1' }.specialistAreaCode", is("IMP"));
+                .body("find { it.articleNumber == 'IMP-DE1' }.specialistAreaCode", is("IMP"))
+                .body("find { it.articleNumber == 'IMP-DE1' }.qualifiesOwnership", org.hamcrest.Matchers.nullValue())
+                .body("find { it.articleNumber == 'IMP-DE1' }.requiresInstruction", org.hamcrest.Matchers.nullValue());
     }
 
     @Test

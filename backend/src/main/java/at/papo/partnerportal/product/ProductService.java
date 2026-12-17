@@ -130,10 +130,25 @@ public class ProductService {
         product.productGroup = productGroup(request.productGroup());
         product.specialistArea = specialistAreaService.findForAssignment(product.company,
                 request.specialistAreaId(), product.specialistArea);
+        product.qualifiesOwnership = classification(request.qualifiesOwnership(), product.qualifiesOwnership);
+        product.requiresInstruction = classification(request.requiresInstruction(), product.requiresInstruction);
+        if (Boolean.TRUE.equals(product.qualifiesOwnership) && product.specialistArea == null) {
+            throw new ApiException(400, "Qualifizierende Ware braucht einen Fachbereich.");
+        }
         product.description = request.description();
         product.available = request.available() == null || request.available();
         product.articleCategory = category;
         applyImage(product, request.imageUrl());
+    }
+
+    private static Boolean classification(String choice, Boolean existing) {
+        if (choice == null) return existing;
+        return switch (choice) {
+            case "OFFEN" -> null;
+            case "JA" -> true;
+            case "NEIN" -> false;
+            default -> throw new ApiException(400, "Bitte Offen, Ja oder Nein wählen.");
+        };
     }
 
     private static void applyGermanZone(Product product, BigDecimal net, BigDecimal rate) {
