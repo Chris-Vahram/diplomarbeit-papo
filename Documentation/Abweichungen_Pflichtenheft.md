@@ -451,13 +451,13 @@ dem Einschulungsbonus hängen vom Provisionsmodell und den Firmenregeln ab. Öff
 
 ---
 
-## A-13 — Bonuspool: Qualifikation, Zuführung und Einsicht für Partner
+## A-13 — Bonuspool: Qualifikation und Zuführung
 
 | | |
 |---|---|
 | **Bezug** | Pflichtenheft §4, §10.5, §11.3, §11.4, §14, §15; BR-12, BR-15, BR-16, BR-22, T-06 |
 | **Datum** | 17.12.2026 |
-| **Status** | Richtung vom Team vorgegeben; mit Firma abzustimmen; noch nicht umgesetzt |
+| **Status** | entschieden (Team); Rückfragen mit Firma abzustimmen; noch nicht umgesetzt |
 | **Change** | Karrierestufen und Provision (4T.1), noch kein OpenSpec-Change angelegt |
 
 **Vorgabe:** Bonusanteile, die „aufgrund nicht erreichter Partnerqualifikationen“ nicht an einen Partner ausgezahlt
@@ -480,19 +480,14 @@ nicht.
 **Geplante Umsetzung (Team):**
 
 - Ist niemand für einen Bonus qualifiziert, wird der Geldbetrag dem Pool gutgeschrieben.
+- Der Pool ist die letzte Station: Ist der Verkäufer nicht berechtigt, bleibt der Bonus offen, bis eine andere
+  berechtigte Person zugeteilt ist oder die Firma feststellt, dass es keine gibt (T-06).
 - Der Pool ist ein Konto im Profil der Firma, eines je Firma. Jede Zuführung, Verwendung und Korrektur ist eine eigene
   Buchung mit Zeitpunkt, Betrag und Grund. Buchungen werden nicht überschrieben.
-- Alle Partner der Firma sehen Stand und Verlauf.
+- Stand und Verlauf sieht nur die Firma (§14). Partner haben keine Einsicht.
 
-**Was abweicht:** Nach §14 gehört der Bonuspool nur zur Oberfläche der Firma, und nach §4 sehen Partner nur eigene
-Daten. Die Einsicht für alle Partner geht darüber hinaus.
+**Vorschlag, noch nicht entschieden:**
 
-**Vorschläge, noch nicht entschieden:**
-
-- Ein nicht berechtigter Verkäufer führt nicht sofort zu einer Pool-Buchung, weil das T-06 widerspricht. Der Bonus
-  bleibt offen, bis eine berechtigte Person zugeteilt ist oder die Firma feststellt, dass es keine gibt.
-- Partner sehen Datum, Art, Betrag und Grund, aber weder Partnernamen noch Bestellnummern oder Endkunden. Die Firma
-  sieht den vollständigen Bezug.
 - Die Berechtigung wird nicht als Häkchen am Partner gespeichert, sondern je Fachbereich aus Schulung, Warenbesitz und
   Partnerstatus berechnet. Die Bonusbuchung hält das Ergebnis und den fehlenden Punkt fest.
 
@@ -506,12 +501,11 @@ Einschulungsbonus erhalten.
 |---|---|
 | P1 | Was ist mit „Partnerqualifikation“ in §10.5 gemeint: Einschulungsberechtigung, Karrierestufe oder etwas anderes? |
 | P2 | Welche Boni können in den Pool fließen: nur der Einschulungsbonus oder weitere? |
-| P3 | Kommt der Bonus bei nicht berechtigtem Verkäufer sofort in den Pool oder erst, wenn keine andere berechtigte Person gefunden wird? Wer stellt das fest, und gibt es eine Frist? |
+| P3 | Wer stellt fest, dass es keine berechtigte Person gibt, und gibt es dafür eine Frist? |
 | P4 | Welcher Zeitpunkt zählt für die Berechtigung: Bestellung, Zuteilung, Durchführung oder Bezahlung? |
 | P5 | Kann ein Betrag aus dem Pool zurückgebucht werden, wenn später doch eine berechtigte Person die Einschulung durchführt? |
 | P6 | Fließt bei einem Eigeneinkauf mit Eigenrabatt (§10.2) nichts in den Pool, weil der Bonus dort gar nicht entsteht? |
-| P7 | Dürfen alle Partner Stand und Verlauf sehen, und reicht die anonyme Darstellung? |
-| P8 | Wer verwendet Geld aus dem Pool, wofür, und darf der Stand durch Stornos negativ werden? |
+| P7 | Wer verwendet Geld aus dem Pool, wofür, und darf der Stand durch Stornos negativ werden? |
 
 ---
 
