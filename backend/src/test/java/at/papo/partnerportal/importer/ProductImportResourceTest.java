@@ -181,6 +181,48 @@ class ProductImportResourceTest {
     }
 
     @Test
+    void trainingClassificationColumnsAreOptionalIndependentAndValidated() {
+        String token = companyToken();
+        given().auth().oauth2(token).contentType("application/json")
+                .body("{\"code\":\"FLAGSIMP\",\"name\":\"Import Einstufung\"}")
+                .post("/api/company/specialist-areas").then().statusCode(200);
+        given().auth().oauth2(tokens.tokenFor("company-zwei", "company-zwei")).contentType("application/json")
+                .body("{\"code\":\"FLAGFREMD\",\"name\":\"Fremde Einstufung\"}")
+                .post("/api/company/specialist-areas").then().statusCode(200);
+        int inactive = given().auth().oauth2(token).contentType("application/json")
+                .body("{\"code\":\"FLAGSALT\",\"name\":\"Inaktive Einstufung\"}")
+                .post("/api/company/specialist-areas").then().statusCode(200).extract().path("id");
+        given().auth().oauth2(token).contentType("application/json")
+                .body("{\"code\":\"FLAGSALT\",\"name\":\"Inaktive Einstufung\",\"active\":false}")
+                .put("/api/company/specialist-areas/" + inactive).then().statusCode(200);
+        String csv = "Nr;Artikel;Preis;Gruppe;FB;Besitz;Einschulung\n"
+                + "FLAG-1;A;10;A;FLAGSIMP;ja;Nein\n"
+                + "FLAG-2;B;10;A;;Nein;Ja\n"
+                + "FLAG-3;C;10;A;;Offen;\n"
+                + "FLAG-4;D;10;A;;Ja;Nein\n"
+                + "FLAG-5;E;10;A;FLAGFREMD;Ja;Ja\n"
+                + "FLAG-6;F;10;A;FLAGSIMP;Vielleicht;Ja\n"
+                + "FLAG-7;G;10;A;FLAGSIMP;Ja;true\n"
+                + "FLAG-8;H;10;A;FLAGSALT;Ja;Nein\n";
+        String mapping = "{\"articleNumber\":\"Nr\",\"name\":\"Artikel\",\"price\":\"Preis\",\"productGroup\":\"Gruppe\","
+                + "\"specialistArea\":\"FB\",\"qualifiesOwnership\":\"Besitz\",\"requiresInstruction\":\"Einschulung\"}";
+        commit(token, csv, mapping, "NET").statusCode(200).body("acceptedCount", is(3))
+                .body("rows[3].errors[0]", is("Qualifizierende Ware braucht einen Fachbereich."))
+                .body("rows[4].errors[0]", is("Fachbereich \"FLAGFREMD\" ist unbekannt oder deaktiviert."))
+                .body("rows[5].errors[0]", is("Besitz qualifiziert: Bitte Offen, Ja oder Nein wählen."))
+                .body("rows[6].errors[0]", is("Einschulung erforderlich: Bitte Offen, Ja oder Nein wählen."))
+                .body("rows[7].errors[0]", is("Fachbereich \"FLAGSALT\" ist unbekannt oder deaktiviert."));
+        given().auth().oauth2(token).get("/api/company/products").then().statusCode(200)
+                .body("find { it.articleNumber == 'FLAG-1' }.qualifiesOwnership", is(true))
+                .body("find { it.articleNumber == 'FLAG-1' }.requiresInstruction", is(false))
+                .body("find { it.articleNumber == 'FLAG-2' }.qualifiesOwnership", is(false))
+                .body("find { it.articleNumber == 'FLAG-2' }.requiresInstruction", is(true))
+                .body("find { it.articleNumber == 'FLAG-3' }.qualifiesOwnership", org.hamcrest.Matchers.nullValue())
+                .body("find { it.articleNumber == 'FLAG-3' }.requiresInstruction", org.hamcrest.Matchers.nullValue())
+                .body("findAll { it.articleNumber?.startsWith('FLAG-') }.size()", is(3));
+    }
+
+    @Test
     void oversizedRowIsRejectedAndSiblingImported() {
         String csv = "Nr;Artikel;Preis;Gruppe;PP\n"
                 + "IMP-OK;Import normal;5;A;1\n"

@@ -342,7 +342,7 @@ einen gespeicherten `ProductImage`-Datensatz.
 
 `qualifiesOwnership` und `requiresInstruction` sind zwei unabhängige optionale Ja/Nein-Werte.
 `null` bedeutet „Offen“. Nur qualifizierender Besitz verlangt bei der Artikelpflege einen
-Fachbereich. Neue Importartikel bleiben offen. Die Einstufung löst keine Bestellaktion aus.
+Fachbereich. Neue Importartikel können beide Werte über optionale Excel/CSV-Spalten setzen. Fehlende, leere oder als Offen bezeichnete Werte bleiben offen. Die Einstufung löst keine Bestellaktion aus.
 
 ### PartnerOwnership
 
