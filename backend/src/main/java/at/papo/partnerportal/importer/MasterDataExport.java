@@ -84,7 +84,13 @@ public class MasterDataExport {
         v.put("available", a.available ? "ja" : "nein");
         v.put("category", a.articleCategory == null ? null : a.articleCategory.name);
         v.put("imageUrl", a.imageUrl);
+        v.put("qualifiesOwnership", classification(a.qualifiesOwnership));
+        v.put("requiresInstruction", classification(a.requiresInstruction));
         return v;
+    }
+
+    private static String classification(Boolean value) {
+        return value == null ? "Offen" : value ? "Ja" : "Nein";
     }
 
     // Decimal comma, scale kept (net prices keep their four decimals).

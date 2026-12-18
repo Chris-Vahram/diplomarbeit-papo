@@ -173,3 +173,10 @@ The company header action SHALL submit the matching customer IDs across all page
 #### Scenario: Reload during download
 - **WHEN** the list is reloaded while a download is in progress
 - **THEN** the button stays disabled until the current list is ready and the download has finished
+
+### Requirement: Export article classifications
+The company article template SHALL include and describe both optional classification columns. The article export SHALL contain text Offen, Ja or Nein reflecting their independent stored values, using the corresponding import headers.
+
+#### Scenario: Round trip
+- **WHEN** a company exports an article and imports its row with a new number and valid Fachbereich
+- **THEN** both classification values remain unchanged
