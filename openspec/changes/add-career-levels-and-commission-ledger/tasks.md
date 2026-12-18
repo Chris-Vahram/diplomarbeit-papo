@@ -1,0 +1,38 @@
+## 0. Before implementation
+
+- [ ] 0.1 Tobias reviews proposal, design and specs; Chris confirms the split with 4C/4C.2 (Chris: article flags „Besitz qualifiziert“ and „Einschulung erforderlich“, merged before 2.1; 4C.2 delivers training assignment for later bonus bookings). Record decisions here.
+- [ ] 0.2 Pull `main` after Chris' article-flag change; resolve `Product`/article form overlap.
+
+## 1. Catalogs and levels (backend)
+
+- [ ] 1.1 `CommissionModel` entity, company CRUD under `/api/company/commission-models` following `SpecialistArea`; tests for duplicate code, inactive model, tenant isolation, partner role.
+- [ ] 1.2 `Product.commissionModel` with DTO/request/form validation (inactive or foreign model rejected); tests.
+- [ ] 1.3 `CareerLevel` + `CareerLevelRate` entities and company resource (levels, rate matrix); validation of rank 1 = 0, increasing thresholds, rate range, delete rules; tests.
+- [ ] 1.4 `Partner.careerLevel` + `PartnerLevelChange`; new partners/imports at rank 1; manual change with reason; `commissionPercent` removed from DTOs/requests/import/export, entity writes 0; tests incl. import and partner export.
+- [ ] 1.5 Startup migration (D11, Migration Plan): „Stufe 1“ per company, partners assigned with cause `MIGRATION`, idempotent; test on second start.
+
+## 2. Ledger (backend)
+
+- [ ] 2.1 `CommissionMovement` entity with indexes; `CommissionService` books one `SALE` per order line in `createOrder` (portal, company manual, shop); tests for PP basis, mixed models, missing model/rate, rounding per line, rejected/duplicate orders, shop path.
+- [ ] 2.2 One read helper for order commission (movements or legacy record) used by `OrderDto`, dashboards, mails and exports; tests for legacy and new orders.
+- [ ] 2.3 Company corrections endpoint with reason and same-company reference; company movement list with filters and sums; tests incl. foreign ids.
+- [ ] 2.4 Automatic promotion (D7) on fulfilment and correction with partner lock; tests for promotion, skip, no demotion, submitted order, new rates after promotion.
+- [ ] 2.5 Partner endpoints `/api/partner/career` and `/api/partner/commission-movements`; enabled articles with PP, QP and expected rate; shop catalogue unchanged; tests for scoping.
+- [ ] 2.6 Bonus pool endpoints (company only): inflow, use, correction, balance, history by kind; tests for balance check, partner role, tenant isolation.
+- [ ] 2.7 CSV exports (orders, commission) per data-export delta; tests.
+- [ ] 2.8 Demo seeder: models, two levels with demo rates, article models, movements for seeded orders (dev/demo only).
+
+## 3. Frontend
+
+- [ ] 3.1 Company page „Karrierestufen“: levels list/form and rate matrix level × model; commission model catalog.
+- [ ] 3.2 Article form „Provisionsmodell“; partner form/list with career level and level change dialog with history.
+- [ ] 3.3 Company page „Provision“: movements with filters and sums, correction dialog, tab „Bonuspool“ with balance and history.
+- [ ] 3.4 Partner catalogue and cart with PP, QP and provisional commission preview (integer cents, half-up per line).
+- [ ] 3.5 Partner dashboard card „Punkte und Provision“ with notice; „Meine Provision“ movement list; order views label „vorläufig“.
+- [ ] 3.6 Browser check 1280 px and 390 px with `company-demo` and `partner-demo`.
+
+## 4. Docs and release
+
+- [ ] 4.1 Update `CLAUDE.md` locked decision, `phase2_backlog.md` (B-03 superseded, decisions log), FSD commission section, deviations A-13/A-14, task plan 4T.1.
+- [ ] 4.2 Rehearsal main JAR ↔ new JAR on local PostgreSQL (migration, rollback start); record result here.
+- [ ] 4.3 `./mvnw package -Dquarkus.http.test-port=8091`, `node --check` on changed JS, `git diff --check`, `openspec validate add-career-levels-and-commission-ledger --strict`; partnerportal-quality review.

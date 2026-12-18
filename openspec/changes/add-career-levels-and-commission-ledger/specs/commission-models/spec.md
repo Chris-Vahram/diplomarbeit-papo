@@ -1,0 +1,31 @@
+## ADDED Requirements
+
+### Requirement: Company manages commission models
+The company SHALL maintain a catalog of commission models (code, name, active) for its own company, separate from article categories. Codes SHALL be unique per company. An inactive model SHALL NOT be newly assigned; existing assignments SHALL keep working.
+
+#### Scenario: Create model
+- **WHEN** the company creates model code VITALSTOFF named „Vitalstoffe“
+- **THEN** the model is listed and can be assigned to articles and rates
+
+#### Scenario: Duplicate code
+- **WHEN** the company creates a second model with the same code
+- **THEN** the save is rejected with „Dieses Provisionsmodell gibt es schon.“
+
+#### Scenario: Inactive model on a new assignment
+- **WHEN** the company assigns an inactive model to an article
+- **THEN** the save is rejected with „Dieses Provisionsmodell ist nicht aktiv.“
+
+#### Scenario: Foreign model
+- **WHEN** a company user reads, edits or assigns a model of another company
+- **THEN** the request returns 404 or is rejected without change
+
+### Requirement: Article references a commission model
+Each article SHALL reference at most one commission model of its company. An article without a model („keines“) SHALL earn no commission; its PP and QP SHALL still be booked.
+
+#### Scenario: Assign model
+- **WHEN** the company saves an article with model VITALSTOFF
+- **THEN** the article shows „Provisionsmodell: Vitalstoffe“ in the company area
+
+#### Scenario: Article without model
+- **WHEN** an order contains an article without model with PP 10 and QP 5
+- **THEN** its movement has PP 10, QP 5, rate 0 and amount 0.00

@@ -458,7 +458,7 @@ dem Einschulungsbonus hängen vom Provisionsmodell und den Firmenregeln ab. Öff
 | **Bezug** | Pflichtenheft §4, §10.5, §11.3, §11.4, §14, §15; BR-12, BR-15, BR-16, BR-22, T-06 |
 | **Datum** | 17.12.2026 |
 | **Status** | entschieden (Team); Rückfragen mit Firma abzustimmen; noch nicht umgesetzt |
-| **Change** | Karrierestufen und Provision (4T.1), noch kein OpenSpec-Change angelegt |
+| **Change** | `add-career-levels-and-commission-ledger` (4T.1), geplant |
 
 **Vorgabe:** Bonusanteile, die „aufgrund nicht erreichter Partnerqualifikationen“ nicht an einen Partner ausgezahlt
 werden, sammelt die Firma in einem nachvollziehbaren Bonuspool. Zuführung, Verwendung und Saldo müssen getrennt
@@ -516,7 +516,7 @@ Einschulungsbonus erhalten.
 | **Bezug** | Pflichtenheft §5.1, §6, §10.1, §10.3, §10.4, §10.6; BR-01 bis BR-04, BR-10, BR-28; Test- und Änderungsliste vom 03.11.2026, Punkt 8 |
 | **Datum** | 17.12.2026 |
 | **Status** | mit Firma abzustimmen; noch nicht umgesetzt |
-| **Change** | Karrierestufen und Provision (4T.1), noch kein OpenSpec-Change angelegt |
+| **Change** | `add-career-levels-and-commission-ledger` (4T.1), geplant |
 
 **Was im Pflichtenheft geklärt ist:** Anzahl, Name, Reihenfolge, QP-Grenzen und Provisionsregeln der Stufen sind
 einstellbar und zeitlich versionierbar. QP bestimmen die Stufe, PP die Provision. Der Satz hängt von der Stufe und dem
@@ -525,6 +525,21 @@ zur Abrechnung vorläufig; maßgeblich ist das Bezahldatum, abgerechnet wird am 
 
 **Was im Portal fehlt:** Das Provisionsmodell am Artikel (siehe A-04) und das Bezahldatum der Bestellung. Ohne
 Bezahldatum und Abrechnungslauf lässt sich nicht automatisch feststellen, wann ein Wert nicht mehr vorläufig ist.
+
+**Geplante Umsetzung (Annahmen bis zur Antwort der Firma):**
+
+- QP zählen seit Beginn, und zwar aus abgeschlossenen Bestellungen und Korrekturen (K1, K3).
+- Der Aufstieg erfolgt automatisch, einen Abstieg macht nur die Firma mit Grund (K2).
+- Eine neue Stufe oder ein geänderter Satz gilt für Bestellungen, die danach gebucht werden (K4).
+- Alle Partner starten auf der niedrigsten Stufe; Sätze trägt die Firma selbst ein (K5).
+- Artikel ohne Provisionsmodell bringen PP und QP, aber keine Provision (K6).
+
+**Was abweicht:**
+
+- **Keine Regelversionen mit Gültig-ab-Datum (BR-04):** Jede Buchung speichert Stufe, Modell und Satz. Eine Änderung
+  gilt ab dem Speichern für neue Buchungen; ein Datum in der Zukunft lässt sich nicht vorab hinterlegen.
+- **Kein Abrechnungslauf (§10.6, BR-28):** Alle Werte bleiben „vorläufig“. Bezahldatum und Abrechnung folgen mit B-07.
+- **Keine Bewegungen aus Storno und Retoure:** Bis 5T.2 bucht die Firma solche Fälle als Korrektur mit Grund.
 
 **Rückfragen an die Firma**
 
