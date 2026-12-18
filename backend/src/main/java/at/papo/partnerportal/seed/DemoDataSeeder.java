@@ -45,6 +45,7 @@ import at.papo.partnerportal.shop.ShopKennung;
 import at.papo.partnerportal.shop.ShopPage;
 import at.papo.partnerportal.shop.ShopPageService;
 import at.papo.partnerportal.training.PartnerTraining;
+import at.papo.partnerportal.training.PartnerOwnership;
 import io.quarkus.runtime.LaunchMode;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -563,6 +564,18 @@ public class DemoDataSeeder {
         training(partner, "WZ", PartnerTraining.Kind.GRUNDSCHULUNG, today.minusDays(400));
         training(partner, "WZ", PartnerTraining.Kind.WIEDERHOLUNG, today.minusDays(30));
         training(partner, "EL", PartnerTraining.Kind.GRUNDSCHULUNG, today.minusDays(200));
+        Product article = Product.find("company = ?1 and specialistArea.code = ?2 order by id",
+                partner.company, "WZ").firstResult();
+        article.qualifiesOwnership = true;
+        PartnerOwnership ownership = new PartnerOwnership();
+        ownership.company = partner.company;
+        ownership.partner = partner;
+        ownership.product = article;
+        ownership.specialistArea = article.specialistArea;
+        ownership.since = today.minusDays(30);
+        ownership.proofReference = "DEMO-BELEG";
+        ownership.createdBy = "demo-seed";
+        ownership.persist();
     }
 
     private void training(Partner partner, String areaCode, PartnerTraining.Kind kind, LocalDate trainedOn) {

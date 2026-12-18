@@ -3,6 +3,7 @@ package at.papo.partnerportal.category;
 import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.security.CurrentCompany;
+import at.papo.partnerportal.training.PartnerOwnership;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -60,6 +61,10 @@ public class SpecialistAreaService {
         }
         apply(area, request, company);
         if (request.active() != null) {
+            if (area.active && !request.active()) {
+                PartnerOwnership.update("reviewRequiredAt = ?1 where company = ?2 and specialistArea = ?3 "
+                        + "and endedOn is null and reviewRequiredAt is null", java.time.Instant.now(), company, area);
+            }
             area.active = request.active();
         }
         return SpecialistAreaDto.from(area);

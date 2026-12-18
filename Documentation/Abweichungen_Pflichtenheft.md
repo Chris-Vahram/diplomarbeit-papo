@@ -425,7 +425,7 @@ qualifizierende Ware im selben Fachbereich. Das Krönchen zeigt den aktuellen Sc
 Belegreferenz speichern und Beginn und Ende erfassen. Eigenbestellung und Leihe erzeugen im Pilot
 keinen Besitz. Wenn sich Fachbereich, Qualifikation oder Aktivität ändern, bleibt die Historie
 erhalten. Betroffener Besitz begründet bis zur Prüfung keine neue Zuteilung. Die Firma klärt
-akzeptierte Belege und die Wiederfreigabe für den Echtbetrieb.
+akzeptierte Belege und die Wiederfreigabe für den Echtbetrieb. Im lokal umgesetzten Pilot erfolgt die erneute Prüfung durch Beenden des alten Eintrags und Erfassen eines neuen. Die Prüfsperre bleibt bei Rückänderungen erhalten.
 
 4C.2 wird für Einzelartikel mit Menge eins anhand von Testaufträgen vorbereitet. Die Firma teilt
 Ersatz zu. Der persönliche Nachweis bleibt vor dem Echtbetrieb zu klären. Provisionsfälle werden
