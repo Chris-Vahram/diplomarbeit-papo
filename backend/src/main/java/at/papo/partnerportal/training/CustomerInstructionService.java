@@ -1,0 +1,219 @@
+package at.papo.partnerportal.training;
+
+import at.papo.partnerportal.business.CompanyProfile;
+import at.papo.partnerportal.category.SpecialistArea;
+import at.papo.partnerportal.category.SpecialistAreaService;
+import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.partner.Partner;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
+import jakarta.transaction.Transactional;
+
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
+
+// Internal pilot service. No live order producer or public endpoint is connected.
+@ApplicationScoped
+public class CustomerInstructionService {
+
+    public record PilotOrder(Long orderReference, Long positionReference, Long sellerId, Long areaId,
+            int quantity, boolean set, Boolean requiresInstruction, Boolean discountedOwnPurchase) {
+    }
+
+    public record Assignment(Long caseId, String serviceKey, Long sellerId, Long assignedPartnerId,
+            CustomerInstruction.Status status, long revision) {
+    }
+
+    public record PilotHandoff(Long companyId, String serviceKey, Long orderReference, Long positionReference,
+            Long performingPartnerId, Instant confirmedAt, CustomerInstruction.Status proofStatus) {
+    }
+
+    @Inject EntityManager entityManager;
+    @Inject SpecialistAreaService specialistAreaService;
+    @Inject PartnerTrainingService trainingService;
+
+    @Transactional
+    public Optional<Assignment> startPilot(Long companyId, PilotOrder order) {
+        if (order == null || !positive(order.orderReference()) || !positive(order.positionReference())
+                || !positive(order.sellerId()) || !positive(order.areaId()) || order.quantity() != 1
+                || order.set() || order.requiresInstruction() == null || order.discountedOwnPurchase() == null) {
+            throw new ApiException(400, "Für den Pilot ist ein eindeutiger Einzelartikel mit Menge eins erforderlich.");
+        }
+        CompanyProfile company = lockCompany(companyId);
+        CustomerInstruction existing = CustomerInstruction.find(
+                "company = ?1 and orderReference = ?2 and positionReference = ?3",
+                company, order.orderReference(), order.positionReference()).firstResult();
+        boolean required = order.requiresInstruction() && !order.discountedOwnPurchase();
+        if (existing != null) {
+            if (!required || !existing.seller.id.equals(order.sellerId())
+                    || !existing.specialistArea.id.equals(order.areaId())) {
+                throw new ApiException(409, "Die Bestellinformationen stimmen nicht mit der gespeicherten Leistung überein.");
+            }
+            return Optional.of(dto(existing));
+        }
+        if (!required) {
+            return Optional.empty();
+        }
+        Partner seller = lockPartner(company, order.sellerId());
+        SpecialistArea area = SpecialistArea.find("id = ?1 and company = ?2", order.areaId(), company).firstResult();
+        if (area == null) {
+            throw new ApiException(404, "Fachbereich nicht gefunden.");
+        }
+        CustomerInstruction instruction = new CustomerInstruction();
+        instruction.company = company;
+        instruction.orderReference = order.orderReference();
+        instruction.positionReference = order.positionReference();
+        instruction.seller = seller;
+        instruction.specialistArea = area;
+        instruction.status = CustomerInstruction.Status.ZUTEILUNG_ERFORDERLICH;
+        instruction.persist();
+        if (trainingService.eligibleForInstruction(seller, area)) {
+            assign(instruction, seller, "pilot-automatic");
+        }
+        entityManager.flush();
+        return Optional.of(dto(instruction));
+    }
+
+    @Transactional
+    public Assignment replace(Long companyId, Long caseId, long expectedRevision, Long partnerId, String actor) {
+        if (!positive(partnerId) || !validReference(actor)) {
+            throw new ApiException(400, "Partner und Bearbeiter angeben.");
+        }
+        CustomerInstruction instruction = find(lockCompany(companyId), caseId);
+        checkRevision(instruction, expectedRevision);
+        if (instruction.confirmedAt != null) {
+            throw new ApiException(409, "Die bestätigte Einschulung kann nicht neu zugeteilt werden.");
+        }
+        Partner partner = lockPartner(instruction.company, partnerId);
+        if (!trainingService.eligibleForInstruction(partner, instruction.specialistArea)) {
+            throw new ApiException(400, "Der Partner ist für diesen Fachbereich nicht einschulungsberechtigt.");
+        }
+        if (instruction.assignedPartner == null || !instruction.assignedPartner.id.equals(partnerId)) {
+            assign(instruction, partner, actor);
+            entityManager.flush();
+        }
+        return dto(instruction);
+    }
+
+    @Transactional
+    public Assignment checkCurrentAssignment(Long companyId, Long caseId, long expectedRevision, Long partnerId) {
+        CustomerInstruction instruction = find(lockCompany(companyId), caseId);
+        requireAssignee(instruction, partnerId);
+        checkConfirmationAllowed(instruction, expectedRevision, partnerId);
+        return dto(instruction);
+    }
+
+    // Synthetic identity and proof only. No live confirmation, mail or financial consumer is connected.
+    @Transactional
+    public PilotHandoff confirmPilot(Long companyId, Long caseId, long expectedRevision, Long partnerId,
+            String syntheticActor, String syntheticProof) {
+        if (!validReference(syntheticActor) || !validReference(syntheticProof)) {
+            throw new ApiException(400, "Für den Pilot sind eine Person und eine Belegreferenz erforderlich.");
+        }
+        CustomerInstruction instruction = find(lockCompany(companyId), caseId);
+        requireAssignee(instruction, partnerId);
+        if (instruction.confirmedAt != null) {
+            if (Objects.equals(instruction.confirmedFromRevision, expectedRevision)
+                    && instruction.confirmedBy.equals(syntheticActor)
+                    && instruction.proofReference.equals(syntheticProof)) {
+                return handoff(instruction);
+            }
+            throw new ApiException(409, "Die Einschulung wurde bereits bestätigt.");
+        }
+        checkConfirmationAllowed(instruction, expectedRevision, partnerId);
+        instruction.confirmedFromRevision = expectedRevision;
+        instruction.confirmedBy = syntheticActor;
+        instruction.proofReference = syntheticProof;
+        instruction.confirmedAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        instruction.status = CustomerInstruction.Status.NACHWEIS_VORHANDEN;
+        entityManager.flush();
+        return handoff(instruction);
+    }
+
+    private static void requireAssignee(CustomerInstruction instruction, Long partnerId) {
+        if (instruction.assignedPartner == null || !Objects.equals(instruction.assignedPartner.id, partnerId)) {
+            throw new ApiException(404, "Einschulung nicht gefunden.");
+        }
+    }
+
+    private void checkConfirmationAllowed(CustomerInstruction instruction, long expectedRevision, Long partnerId) {
+        checkRevision(instruction, expectedRevision);
+        if (instruction.confirmedAt != null) {
+            throw new ApiException(409, "Die Einschulung wurde bereits bestätigt.");
+        }
+        Partner partner = lockPartner(instruction.company, partnerId);
+        if (!trainingService.eligibleForInstruction(partner, instruction.specialistArea)) {
+            throw new ApiException(409, "Die Einschulungsberechtigung muss erneut geprüft werden.");
+        }
+    }
+
+    private static boolean validReference(String value) {
+        return value != null && !value.isBlank() && value.length() <= 255
+                && value.chars().noneMatch(Character::isISOControl);
+    }
+
+    private static PilotHandoff handoff(CustomerInstruction instruction) {
+        return new PilotHandoff(instruction.company.id, serviceKey(instruction),
+                instruction.orderReference, instruction.positionReference, instruction.assignedPartner.id,
+                instruction.confirmedAt, instruction.status);
+    }
+
+    private CompanyProfile lockCompany(Long companyId) {
+        CompanyProfile company = companyId == null ? null : CompanyProfile.findById(companyId);
+        if (company == null) {
+            throw new ApiException(404, "Firma nicht gefunden.");
+        }
+        specialistAreaService.lockCompany(company);
+        return company;
+    }
+
+    private Partner lockPartner(CompanyProfile company, Long partnerId) {
+        Partner partner = Partner.find("id = ?1 and company = ?2", partnerId, company)
+                .withLock(LockModeType.PESSIMISTIC_WRITE).firstResult();
+        if (partner == null) {
+            throw new ApiException(404, "Partner nicht gefunden.");
+        }
+        return partner;
+    }
+
+    private static CustomerInstruction find(CompanyProfile company, Long caseId) {
+        CustomerInstruction result = CustomerInstruction.find("id = ?1 and company = ?2", caseId, company).firstResult();
+        if (result == null) {
+            throw new ApiException(404, "Einschulung nicht gefunden.");
+        }
+        return result;
+    }
+
+    private static void assign(CustomerInstruction instruction, Partner partner, String actor) {
+        instruction.assignedPartner = partner;
+        instruction.status = CustomerInstruction.Status.ZUGETEILT;
+        InstructionAssignment history = new InstructionAssignment();
+        history.instruction = instruction;
+        history.partner = partner;
+        history.assignedBy = actor;
+        history.persist();
+    }
+
+    private static void checkRevision(CustomerInstruction instruction, long expected) {
+        if (instruction.revision != expected) {
+            throw new ApiException(409, "Die Zuteilung wurde geändert. Bitte erneut laden.");
+        }
+    }
+
+    private static boolean positive(Long value) {
+        return value != null && value > 0;
+    }
+
+    private static String serviceKey(CustomerInstruction instruction) {
+        return instruction.orderReference + ":" + instruction.positionReference;
+    }
+
+    private static Assignment dto(CustomerInstruction instruction) {
+        return new Assignment(instruction.id, serviceKey(instruction),
+                instruction.seller.id, instruction.assignedPartner == null ? null : instruction.assignedPartner.id,
+                instruction.status, instruction.revision);
+    }
+}

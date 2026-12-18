@@ -87,3 +87,5 @@ Teil A umgesetzt am 14.12.2026, Teil B beginnt mit B1. Entscheidungsbedarf für 
   B2-Testklasse 11/11 grün, andere Klassen nach langen Unterbrechungen mit HTTP 401 fehlgeschlagen,
   weiteren Lauf wegen Keycloak-Aufhängern abgebrochen. Release-Check offen.
 - Change nicht archiviert. Firmenfreigabe des Piloten bleibt offen.
+
+- GitHub PR #106: Test backend grün und gemergt. Firmenfreigabe offen.

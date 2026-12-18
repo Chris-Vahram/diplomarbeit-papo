@@ -16,7 +16,7 @@ Landingpage-Archiv (#96), Schulungen Teil A (#97), Bestellbestätigung (#98), 2T
 - **4C/4T** zuerst die [Abstimmung im Aufgabenplan](AUFGABENPLAN_2026-12.md) lesen.
   [Fragen mit Antwortfeldern](../Documentation/Fragen_an_die_Firma.md) und
   [vorläufige Annahmen in A-12](../Documentation/Abweichungen_Pflichtenheft.md) gemeinsam prüfen.
-  4C Teil A und Doku 3.2 sind gemergt. 4C B1 ist gemergt und live (#104). B2 ist lokal auf `feat/partner-ownership` umgesetzt. Firmenfreigabe und PR offen. Prüfungen in [tasks.md](../openspec/changes/add-partner-training-model/tasks.md). 4C.2 ist als `add-customer-instruction-process` geplant. Chris hat den [Pilotumfang](../Documentation/Prueffaelle_Einschulung.md) festgelegt. Firmenfreigaben und technische Übergabe bleiben offen.
+  4C Teil A und Doku 3.2 sind gemergt. 4C B1 ist gemergt und live (#104). B2 ist gemergt (#106), PR-CI grün. Firmenfreigabe offen. Prüfungen in [tasks.md](../openspec/changes/add-partner-training-model/tasks.md). 4C.2 ist als `add-customer-instruction-process` geplant. Lokaler Folgebranch `feat/customer-instruction-process` enthält Fall, Zuteilungshistorie und synthetische Bestätigung. Chris hat den [Pilotumfang](../Documentation/Prueffaelle_Einschulung.md) festgelegt. Firmenfreigaben und technische Übergabe bleiben offen.
 
 ## Stand 10.12.2026 — vorheriger Stand (1C und 2C.1 live)
 

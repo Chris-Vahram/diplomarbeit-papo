@@ -430,6 +430,12 @@ akzeptierte Belege und die Wiederfreigabe für den Echtbetrieb. Im lokal umgeset
 4C.2 wird für Einzelartikel mit Menge eins anhand von Testaufträgen vorbereitet. Die Firma teilt
 Ersatz zu. Der persönliche Nachweis bleibt vor dem Echtbetrieb zu klären. Provisionsfälle werden
 mit Testdaten vorbereitet. Eine echte Bonusbuchung setzt die Firmenentscheidung voraus.
+Im lokalen 4C.2-Pilot werden synthetische Person und Belegreferenz bei Bestätigung gemeinsam
+gespeichert. Wiederholte identische Bestätigungen ergeben dieselbe Übergabe. Nach Bestätigung
+ist eine Neuzuteilung vorläufig gesperrt. Die Firma klärt das Verfahren für nachträgliche
+Korrekturen und die akzeptierte persönliche Bestätigung. Produktive Auftragsdaten,
+Kundenmail und Bonusbuchung sind noch nicht angebunden.
+
 Chris hält für die laufende Schulungsverwaltung an der bisherigen 365-Tage-Grenze, Firmenpflege
 und Grundschulung spätestens am Tag der Wiederholung fest. Die [Entscheidungen und offenen
 Freigaben](Prueffaelle_Einschulung.md#pilotentscheidungen-von-chris-am-18122026) gelten für die
