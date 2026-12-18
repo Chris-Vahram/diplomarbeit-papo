@@ -38,3 +38,21 @@ Verify authorization, stale confirmations and idempotent handoff with fixtures. 
 and larger quantities require a confirmed producer and trigger. Individual confirmation, identity
 evidence and live processing remain subject to company approval. Prepare payment and correction
 scenarios with Tobias using test data and leave real bonus posting out of the pilot.
+
+## Local implementation boundary
+
+The synthetic order service is internal. It accepts known facts for one standalone unit and
+uses company, order reference and position reference as a provisional unique key. No order table
+or shop integration is assumed. The existing company row lock serializes case creation,
+replacement and confirmation with catalog and ownership changes. The assigned partner is
+locked while entitlement is checked. Each assignment is stored separately with its actor and time.
+The revision rejects stale requests. For the pilot any replacement after confirmation is
+rejected until the correction rules are decided.
+
+A synthetic confirmation must contain a synthetic personal identity and proof reference.
+The confirmation and assignment check share one transaction. Repeating exactly the same
+confirmation at the original revision returns the same handoff. Conflicting repeats fail.
+The handoff exposes company, provisional service key, order and position references, performing
+partner, confirmation time and proof status. It contains no customer details or proof reference.
+No REST resource, production OrderService caller, actual proof upload, notification or commission
+consumer is connected. Live identity and correction rules remain open.

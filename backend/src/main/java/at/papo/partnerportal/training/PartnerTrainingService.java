@@ -76,7 +76,15 @@ public class PartnerTrainingService {
 
     @Transactional
     public Matrix matrix(Long partnerId) {
-        Partner partner = partnerService.findOrThrow(partnerId);
+        return matrixForPartner(partnerService.findOrThrow(partnerId));
+    }
+
+    boolean eligibleForInstruction(Partner partner, SpecialistArea area) {
+        return matrixForPartner(partner).areas().stream()
+                .anyMatch(row -> row.areaId().equals(area.id) && row.entitled());
+    }
+
+    private Matrix matrixForPartner(Partner partner) {
         List<PartnerTraining> events = PartnerTraining
                 .<PartnerTraining>find("partner = ?1 order by trainedOn desc, id desc", partner).list();
         LocalDate today = LocalDate.now(ZONE);
