@@ -81,6 +81,14 @@ The company SHALL record for its own partner the ownership of an article of its 
 - **WHEN** an article with recorded ownership is later moved to another Fachbereich or loses the flag
 - **THEN** the ownership keeps its stored Fachbereich and is marked for review in the company view and cannot justify new assignment while pending
 
+#### Scenario: Catalog state is restored
+- **WHEN** an active ownership was marked for review and the article or Fachbereich later returns to its original state
+- **THEN** the ownership still requires review and cannot provide entitlement
+
+#### Scenario: Manual pilot recheck
+- **WHEN** the company ends the affected record and creates a new ownership with a valid proof reference for the currently qualifying article
+- **THEN** the old record is retained and the new record is evaluated for entitlement
+
 ### Requirement: Training entitlement per Fachbereich
 A partner SHALL be entitled to train customers in a Fachbereich only if the partner is active, the Fachbereich is active, the partner has a basic training in that Fachbereich and at least one active ownership stored for that Fachbereich whose start date is not after today and that is not pending review. The crown SHALL have no effect on entitlement. The company SHALL see per Fachbereich the state, the active ownerships and the entitlement with the missing condition.
 

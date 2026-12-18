@@ -176,6 +176,24 @@ class CompanyPartnerListPage extends HTMLElement {
         </form>
         <h3>Eingetragene Schulungen</h3>
         <ul class="login-list" id="training-events"></ul>
+        <form id="ownership-form" class="entity-form entity-form--grid">
+          <h3 class="form-field--wide">Warenbesitz eintragen</h3>
+          <p id="ownership-status" class="form-field--wide" aria-live="polite"></p>
+          <form-field label="Qualifizierender Artikel" name="productId" required>
+            <select name="productId" required></select>
+          </form-field>
+          <form-field label="Beginn" name="since" required>
+            <input type="date" name="since" required />
+          </form-field>
+          <form-field label="Belegreferenz" name="proofReference" required>
+            <input type="text" name="proofReference" maxlength="255" required />
+          </form-field>
+          <div class="entity-form__actions form-field--wide">
+            <button type="submit">Warenbesitz eintragen</button>
+          </div>
+        </form>
+        <h3>Warenbesitz und Historie</h3>
+        <ul class="login-list" id="ownership-list"></ul>
       </modal-dialog>
       <modal-dialog id="shop-modal" title="Webshop">
         <div class="shop-panel shop-panel--dialog">
@@ -295,10 +313,17 @@ class CompanyPartnerListPage extends HTMLElement {
       { key: "stateLabel", label: "Schulungsstand", mobile: "status" },
       { key: "lastBasic", label: "Letzte Grundschulung", mobile: "meta" },
       { key: "lastRepetition", label: "Letzte Wiederholung", mobile: "meta" },
+      { key: "activeOwnerships", label: "Aktiver Besitz" },
+      { key: "entitlementLabel", label: "Einschulungsberechtigung" },
     ];
     this.trainingTable.emptyMessage = "Noch keine Fachbereiche angelegt (Stammdaten → Fachbereiche).";
     this.trainingForm = this.querySelector("#training-form");
     this.trainingEvents = this.querySelector("#training-events");
+    this.ownershipForm = this.querySelector("#ownership-form");
+    this.ownershipStatus = this.querySelector("#ownership-status");
+    this.ownershipList = this.querySelector("#ownership-list");
+    this.ownershipForm.addEventListener("submit", (event) => this.recordOwnership(event));
+    this.ownershipList.addEventListener("submit", (event) => this.endOwnership(event));
     this.trainingForm.addEventListener("submit", (event) => this.recordTraining(event));
     this.trainingEvents.addEventListener("click", (event) => {
       const button = event.target.closest("[data-delete-training-id]");
@@ -486,6 +511,11 @@ class CompanyPartnerListPage extends HTMLElement {
     this.trainingSession = (this.trainingSession ?? 0) + 1;
     this.trainingPartnerId = partnerId;
     this.trainingForm.reset();
+    this.ownershipForm.reset();
+    this.ownershipForm.elements.since.max = todayIso();
+    this.ownershipForm.elements.productId.innerHTML = "";
+    this.ownershipList.innerHTML = "";
+    this.ownershipStatus.textContent = "";
     // No data of the previously opened partner while the new one loads.
     this.trainingTable.rows = [];
     this.trainingEvents.innerHTML = "";
@@ -506,7 +536,11 @@ class CompanyPartnerListPage extends HTMLElement {
     const areaSelect = this.trainingForm.elements.specialistAreaId;
     this.trainingStatus.textContent = "Schulungen werden geladen …";
     try {
-      const matrix = await apiFetch(`/company/partners/${this.trainingPartnerId}/training`);
+      const [matrix, catalog] = await Promise.all([
+        apiFetch(`/company/partners/${this.trainingPartnerId}/training`),
+        apiFetch("/company/products").then((products) => ({ products }))
+          .catch((error) => ({ products: [], error: error.message })),
+      ]);
       if (!current()) return;
       this.trainingStatus.textContent = "";
       this.trainingTable.rows = matrix.areas.map((row) => ({
@@ -514,6 +548,8 @@ class CompanyPartnerListPage extends HTMLElement {
         stateLabel: TRAINING_STATE_LABELS[row.state],
         lastBasic: row.lastBasicTraining ? formatDate(row.lastBasicTraining) : "–",
         lastRepetition: row.lastRepetition ? formatDate(row.lastRepetition) : "–",
+        activeOwnerships: row.activeOwnerships,
+        entitlementLabel: row.entitled ? "Ja" : row.missingCondition,
       }));
       // Read after the request so a draft changed while loading is preserved.
       const selectedArea = areaSelect.value;
@@ -528,12 +564,84 @@ class CompanyPartnerListPage extends HTMLElement {
             <span>${formatDate(e.trainedOn)} · ${escapeHtml(e.areaCode)} · ${e.kind === "GRUNDSCHULUNG" ? "Grundschulung" : "Wiederholung"}</span>
             <button type="button" class="button-danger" data-delete-training-id="${e.id}">Löschen</button>
           </li>`).join("");
+      const productSelect = this.ownershipForm.elements.productId;
+      const selection = productSelect.value;
+      const activeAreas = new Set(matrix.areas.filter((area) => area.active).map((area) => area.areaId));
+      const activeProducts = new Set(matrix.ownerships.filter((o) => !o.endedOn).map((o) => o.productId));
+      this.ownershipStatus.textContent = catalog.error ? `Artikel konnten nicht geladen werden: ${catalog.error}` : "";
+      productSelect.innerHTML = '<option value="">Bitte wählen</option>' + catalog.products
+        .filter((p) => p.qualifiesOwnership && activeAreas.has(p.specialistAreaId) && !activeProducts.has(p.id))
+        .map((p) => `<option value="${p.id}">${escapeHtml(p.articleNumber)} – ${escapeHtml(p.name)}</option>`).join("");
+      productSelect.value = selection;
+      if (productSelect.value !== selection) productSelect.value = "";
+      this.ownershipList.innerHTML = matrix.ownerships.length ? matrix.ownerships.map((o) => `
+        <li class="login-list__item">
+          <div>
+            <strong>${escapeHtml(o.articleNumber)} – ${escapeHtml(o.productName)}</strong>
+            <div>${escapeHtml(o.areaCode)} · seit ${formatDate(o.since)} · ${o.endedOn ? "Beendet am " + formatDate(o.endedOn) : o.reviewRequired ? "Prüfung erforderlich" : "Aktiv"}</div>
+            <div>Belegreferenz: <code>${escapeHtml(o.proofReference)}</code></div>
+            ${o.reviewRequired ? "<div>Nach erneuter Prüfung diesen Eintrag beenden und neu erfassen.</div>" : ""}
+          </div>
+          ${o.endedOn ? "" : `<form data-end-ownership-id="${o.id}">
+            <label>Ende <input type="date" name="endedOn" min="${o.since}" max="${todayIso()}" value="${todayIso()}" required /></label>
+            <button type="submit" class="button-danger">Beenden</button>
+          </form>`}
+        </li>`).join("") : "<li>Noch kein Warenbesitz eingetragen.</li>";
     } catch (error) {
       if (!current()) return;
       this.trainingTable.rows = [];
       this.trainingEvents.innerHTML = "";
       areaSelect.innerHTML = "";
+      this.ownershipForm.elements.productId.innerHTML = "";
+      this.ownershipList.innerHTML = "";
       this.trainingStatus.textContent = `Schulungen konnten nicht geladen werden: ${error.message}`;
+    }
+  }
+
+  async recordOwnership(event) {
+    event.preventDefault();
+    const session = this.trainingSession;
+    if (this.trainingPending === session) return;
+    this.trainingPending = session;
+    const elements = this.ownershipForm.elements;
+    try {
+      await apiFetch(`/company/partners/${this.trainingPartnerId}/training/ownerships`, {
+        method: "POST",
+        body: JSON.stringify({
+          productId: Number(elements.productId.value),
+          since: elements.since.value,
+          proofReference: elements.proofReference.value,
+        }),
+      });
+      if (session !== this.trainingSession) return;
+      this.ownershipForm.reset();
+      showToast("Warenbesitz eingetragen.", "success");
+      await this.loadTraining();
+    } catch (error) {
+      if (session === this.trainingSession) showToast(error.message, "error");
+    } finally {
+      if (this.trainingPending === session) this.trainingPending = undefined;
+    }
+  }
+
+  async endOwnership(event) {
+    event.preventDefault();
+    const session = this.trainingSession;
+    if (this.trainingPending === session) return;
+    const form = event.target;
+    this.trainingPending = session;
+    try {
+      await apiFetch(`/company/partners/${this.trainingPartnerId}/training/ownerships/${form.dataset.endOwnershipId}/end`, {
+        method: "PUT",
+        body: JSON.stringify({ endedOn: form.elements.endedOn.value }),
+      });
+      if (session !== this.trainingSession) return;
+      showToast("Warenbesitz beendet.", "success");
+      await this.loadTraining();
+    } catch (error) {
+      if (session === this.trainingSession) showToast(error.message, "error");
+    } finally {
+      if (this.trainingPending === session) this.trainingPending = undefined;
     }
   }
 

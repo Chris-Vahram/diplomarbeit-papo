@@ -9,7 +9,7 @@ Offene Erwartungen erst nach einer Entscheidung als Anwendungstests übernehmen.
 |---|---|---|
 | 4C Teil A · Schulungen | Gemergt in #97 | Firma bestätigt später Q4, Q6 und Q9 |
 | 4C B1 · Zwei Artikelmerkmale | Implementiert und live (#104), CI und Deploy grün | Erledigt |
-| 4C B2 · Besitz und Berechtigung | OpenSpec geplant, Prüffälle vorhanden, Anwendung fehlt | Chris legt Pilotumfang fest. Die Firma klärt mindestens Q2/Q3 und bestätigt, welche Artikel qualifizieren. Die Merkmale aus B1 sind auf main. |
+| 4C B2 · Besitz und Berechtigung | Pilot lokal umgesetzt, Prüffälle vorhanden | Chris prüft den PR-Umfang. Die Firma klärt mindestens Q2/Q3 und bestätigt, welche Artikel qualifizieren. Die Merkmale aus B1 sind auf main. |
 | 4C.2 · Zuteilung, Bestätigung, Nachweis, Mail | OpenSpec-Entwurf auf main, Anwendung fehlt | Chris liefert 4C B2. Chris und Tobias vereinbaren den Bestellsnapshot und den Übergabedatensatz. Die Firma entscheidet über Q8, P2 und P4. |
 | 4T.1 · Verkaufsprovision | Im Aufgabenplan, kein öffentlicher Umsetzungs-PR gefunden | Tobias kann PP/QP-Anzeige und Bewegungsmodell vorbereiten. Verbindliche Beträge brauchen Firmenregeln, insbesondere P1. |
 | 4T.1 · Einschulungsbonus | Integration offen | Chris liefert die bestätigte Leistung und den ausführenden Partner. Tobias liefert Zahlungs- und Korrekturlogik. Firma klärt P1/P3. |

@@ -344,6 +344,17 @@ einen gespeicherten `ProductImage`-Datensatz.
 `null` bedeutet „Offen“. Nur qualifizierender Besitz verlangt bei der Artikelpflege einen
 Fachbereich. Neue Importartikel bleiben offen. Die Einstufung löst keine Bestellaktion aus.
 
+### PartnerOwnership
+
+Die Firma erfasst Besitz mit Partner, Artikel, gespeichertem Fachbereich, Beginn, Belegreferenz
+und Ersteller. Das optionale Ende enthält Datum und Bearbeiter. Die Firmensperre serialisiert
+Erfassung, Beendigung und Artikeländerungen. Eine spätere Änderung des Fachbereichs,
+Verlust der Artikelqualifikation oder Deaktivierung des Fachbereichs setzt bei aktiven
+betroffenen Einträgen `reviewRequiredAt`. Dieser Zeitpunkt bleibt auch nach einer Rückänderung
+erhalten. Für eine erneute Prüfung im Pilot endet der alte Eintrag und ein neuer wird erfasst.
+Der Schulungsdialog berechnet die Berechtigung aus aktivem Partner, aktivem Fachbereich,
+Grundschulung und mindestens einem aktiven, qualifizierenden, nicht prüfpflichtigen Besitz.
+
 ### ArticleCategory
 Eine von der Firma verwaltete Artikelkategorie. `name` wird nach Trim und
 Unicode-validierter Längenprüfung gespeichert; `normalized_name` ist

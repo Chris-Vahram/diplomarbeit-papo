@@ -27,9 +27,9 @@ Computed on read, not stored, so it changes over time without a job. Boundary (e
 `Product.qualifiesOwnership` (Boolean, null = unclassified and cannot qualify). Setting it requires the article to have a Fachbereich; removing the Fachbereich from a flagged article is rejected with a message. Alternative (separate table article × Fachbereich) rejected: an article has exactly one Fachbereich today.
 
 ### D5 Ownership records (revised after Codex plan review)
-`PartnerOwnership(id, company, partner, product, specialistArea, status, since: LocalDate, until: LocalDate?, createdAt, createdBy, updatedAt)`; `status` ∈ `AKTIV`, `BEENDET`. §15 lists the Fachbereich on Warenbesitz, so it is stored at recording time from the article; later article changes (other Fachbereich, flag removed) do not move or end existing ownership — the matrix marks affected records for review and they cannot justify new assignment while pending. Q3 asks the company to confirm the rule and the method of reapproval for live use. Rules: only articles of the same company that are qualifying at recording time; `since` ≤ today; ending requires `until` with `since` ≤ `until` ≤ today; ending an already ended record → 409 (no silent date change). At most one `AKTIV` record per partner × article (partial unique index). For the pilot the company manually verifies ownership and records a proof reference. Accepted proof types for live use remain open (Q2). No automatic creation from purchases or loans and no scheduling of start or end.
+`PartnerOwnership(id, company, partner, product, specialistArea, status, since: LocalDate, until: LocalDate?, createdAt, createdBy, updatedAt)`; `status` ∈ `AKTIV`, `BEENDET`. §15 lists the Fachbereich on Warenbesitz, so it is stored at recording time from the article; later article changes (other Fachbereich, flag removed) do not move or end existing ownership — the matrix marks affected records for review and they cannot justify new assignment while pending. In the pilot a manual recheck can end the affected record and create a newly verified record. Q3 asks the company to confirm the rule and the method of reapproval for live use. Rules: only articles of the same company that are qualifying at recording time; `since` ≤ today; ending requires `until` with `since` ≤ `until` ≤ today; ending an already ended record → 409 (no silent date change). At most one `AKTIV` record per partner × article through the company lock. Status is derived from the end date. For the pilot the company manually verifies ownership and records a proof reference. Accepted proof types for live use remain open (Q2). No automatic creation from purchases or loans and no scheduling of start or end.
 
-Locking: recording locks the partner row, then the article row (pessimistic write), and re-checks the qualification after the lock. Article updates lock company → article and never the partner, so the order partner → article / company → article has no cycle; a parallel flag removal either commits first (recording rejected) or waits.
+Locking: recording and ending take the existing company-row lock before checking catalog or ownership state. This serializes the active-record check with ownership and catalog writes. The pilot lists, records and ends ownership through the company API and UI. Eligibility checks the durable review marker. Confirm the accepted proof types and reapproval procedure before using real records.
 
 ### D6 Entitlement derivation
 `entitled(partner, area) = partner.active ∧ area.active ∧ state(partner, area) ≠ KEINE ∧ ∃ ownership(status AKTIV, specialistArea = area, since ≤ today, ownership not pending review)`. Inactive Fachbereich → not entitled (conservative assumption, Q5); trainings and ownership stay visible. The response names the first missing condition (partner inactive, Fachbereich inactive, no basic training, no active goods). Read endpoint returns one row per active Fachbereich of the company plus any inactive one with data.
@@ -37,8 +37,8 @@ Locking: recording locks the partner row, then the article row (pessimistic writ
 ### D7 API (company only, tenant-scoped)
 - `GET /api/company/partners/{id}/training` → matrix rows `{areaId, code, name, state, lastBasicTraining, lastRepetition, activeOwnerships[], entitled}` plus the event list and ownership list.
 - `POST …/training/events`, `DELETE …/training/events/{eventId}`.
-- `POST …/training/ownerships`, `PUT …/training/ownerships/{ownershipId}/end`.
-All lookups go through `PartnerService.findOrThrow` and company-scoped Fachbereich/article queries (foreign ids → 404). Sub-objects (`eventId`, `ownershipId`) are looked up by id AND target partner AND current company; an id of another partner of the same company or of another company → 404 without change. Writes lock the partner row (pessimistic write) like other partner writes, so concurrent end/record cannot create two active records.
+- `GET …/training/ownerships`, `POST …/training/ownerships`, `PUT …/training/ownerships/{ownershipId}/end`.
+All lookups go through `PartnerService.findOrThrow` and company-scoped Fachbereich/article queries (foreign ids → 404). Sub-objects (`eventId`, `ownershipId`) are looked up by id AND target partner AND current company; an id of another partner of the same company or of another company → 404 without change. Training event writes lock the partner row. Ownership writes use the company-row lock described in D5.
 
 ### D8 Frontend
 Partner list gets a row action "Schulungen" opening a dialog: matrix (Fachbereich, Schulungsstand, Besitz, Einschulungsberechtigt ja/nein with reason), forms "Schulung eintragen" and "Warenbesitz eintragen", lists with delete/end actions. Dialog session isolation as in the proof dialog. Article form: two independent selectors, see D9.
@@ -51,7 +51,7 @@ Partner list gets a row action "Schulungen" opening a dialog: matrix (Fachbereic
 
 ## Migration Plan
 
-New tables and a nullable column via Hibernate `update`; no backfill. Rollback: old image ignores them. Rehearsal with main and new JAR before merge as in earlier changes.
+New tables and a nullable column via Hibernate `update`; no backfill. Rollback: old image ignores them. Rehearsal with main and new JAR before merge as in earlier changes. A version predating B2 cannot store review invalidations on catalog writes. Reverify affected active ownerships after a rollback window in which catalog edits were allowed, before trusting entitlement again.
 
 ## Open Questions
 
@@ -77,5 +77,5 @@ Scope of the first PR: company article create, read and edit, persistence, tests
 ## Sequencing and decisions
 
 - B1 implements classification only. Test all four explicit combinations with a valid Fachbereich and unknown legacy values. No dependency on commission logic. Q1 and Q8 require real examples before assigning production values.
-- B2 covers ownership and entitlement. D5/D6 and their scenarios describe candidate rules. Resolve Q2, Q3, Q5, Q7 and Q10 before implementing affected paths. In particular, storing the original area does not settle whether changed articles still grant entitlement. Agree Q1 examples and evidence with the company. Q4/Q6/Q9 concern existing training behavior.
+- B2 covers ownership and entitlement. D5/D6 and their scenarios describe candidate rules. Chris confirmed the pilot rules for Q2, Q3, Q5, Q7 and Q10. A durable review marker denies entitlement after a relevant catalog change even if the change is reverted. Company approvals and real article examples remain open. Q4/Q6/Q9 concern existing training behavior.
 - 4C.2 consumes entitlement. Agree order-time facts with Tobias before connecting real orders. No bonus logic in this change.
