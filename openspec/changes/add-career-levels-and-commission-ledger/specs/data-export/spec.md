@@ -1,11 +1,11 @@
 ## MODIFIED Requirements
 
 ### Requirement: Export order list as CSV
-The company SHALL be able to export the full order list of its own company as a downloadable CSV file, including per-order commission columns. For orders with movements the commission SHALL be their sum and the percentage column SHALL stay empty; for legacy orders the stored percentage and value SHALL be used.
+The company SHALL be able to export the full order list of its own company as a downloadable CSV file, including per-order commission columns. For orders with movements the commission SHALL be their sum and the percentage column SHALL stay empty; for legacy orders the stored percentage and value SHALL be used. A commission status column SHALL mark movement-based values as „vorläufig“ and stay empty for legacy orders.
 
 #### Scenario: Company exports orders
 - **WHEN** the company triggers the order CSV export
-- **THEN** the system returns a CSV file containing all orders of the own company with date, partner, Kunde, order value, commission percentage (legacy orders only), commission value, and status
+- **THEN** the system returns a CSV file containing all orders of the own company with date, partner, Kunde, order value, commission percentage (legacy orders only), commission value, commission status („vorläufig“ for movement-based values), and status
 
 #### Scenario: Other company's orders absent
 - **WHEN** company B exports orders while company A has orders

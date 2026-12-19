@@ -58,3 +58,14 @@
   `git diff --check` sauber; `openspec validate --strict` gültig. partnerportal-quality: Rollen und Mandant je Endpunkt,
   Partner nur über `CurrentPartner`, Geld als `BigDecimal` bzw. ganze Cent, deutsche Texte, Escaping und
   Doppelklickschutz geprüft, keine Befunde.
+
+## 5. Review fixes (code review 19.12.2026)
+
+- [x] 5.1 Company without levels (provisioned at runtime) gets „Stufe 1“ on demand instead of a 500 on partner create/import.
+- [x] 5.2 Manual demotion holds: history stores the qualifying QP; after a manual change only higher thresholds promote.
+- [x] 5.3 Startup migration rebuilds `customer_instruction_status_check`, so `KEINE_BERECHTIGTE_PERSON` is storable on an `update` schema.
+- [x] 5.4 New and imported partners always start at rank 1 with history entry `START` (also in the demo seeder); no level choice on create.
+- [x] 5.5 Company dashboard and order CSV mark movement-based commission as „vorläufig“.
+  - Checks: `./mvnw package` 516/516 grün; Generalprobe `main` → neu → `main`: alte DB hatte die Prüfregel ohne
+    neuen Status, neue Version ergänzt ihn, alte Version startet weiter; Playwright 1280/390 (Firmendashboard,
+    Partneranlage, Verlauf „Anlage“); `openspec validate --strict` gültig.

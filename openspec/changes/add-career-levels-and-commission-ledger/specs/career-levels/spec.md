@@ -43,11 +43,15 @@ For each level and commission model the company SHALL store a sales rate and a t
 - **THEN** the movements of that order keep the rate and amount they were booked with
 
 ### Requirement: Partner holds exactly one current level
-Every partner SHALL hold exactly one career level of its own company. New and imported partners SHALL start at rank 1. Every change of the level SHALL be stored with previous and new level, time, cause (`AUTO`, `MANUAL`, `MIGRATION`), acting user and, for manual changes, a reason.
+Every partner SHALL hold exactly one career level of its own company. New and imported partners SHALL start at rank 1; a level cannot be chosen when creating a partner. Every change of the level, including the first level of a new or imported partner, SHALL be stored with previous and new level, time, cause (`START`, `AUTO`, `MANUAL`, `MIGRATION`), acting user and, for manual changes, a reason. A company without any level (for example provisioned while the application runs) SHALL get rank 1 „Stufe 1“ at 0 QP when its first partner is created or imported.
 
 #### Scenario: New partner starts at the lowest level
-- **WHEN** the company creates a partner without choosing a level
-- **THEN** the partner holds rank 1
+- **WHEN** the company creates a partner, even with a higher level in the request
+- **THEN** the partner holds rank 1 and the history shows one entry with cause `START` and the acting user
+
+#### Scenario: Company without levels
+- **WHEN** a company that has no level yet creates its first partner
+- **THEN** the company gets rank 1 „Stufe 1“ at 0 QP and the partner holds it
 
 #### Scenario: Manual change with reason
 - **WHEN** the company sets a partner to another level and enters a reason
@@ -58,7 +62,7 @@ Every partner SHALL hold exactly one career level of its own company. New and im
 - **THEN** the request is rejected with „Bitte einen Grund angeben.“
 
 ### Requirement: Automatic promotion by QP
-The system SHALL sum the QP of a partner's movements that belong to fulfilled orders or to no order (corrections). When the sum reaches the threshold of a higher level, the partner SHALL move to the highest reached level automatically. The system SHALL never lower a level automatically. The evaluation SHALL run after an order of the partner becomes fulfilled and after each correction of the partner.
+The system SHALL sum the QP of a partner's movements that belong to fulfilled orders or to no order (corrections). When the sum reaches the threshold of a higher level, the partner SHALL move to the highest reached level automatically. After a manual level change, only thresholds above the qualifying QP at the time of that change SHALL count, so a manual demotion is not undone by the next booking. The system SHALL never lower a level automatically. The evaluation SHALL run after an order of the partner becomes fulfilled and after each correction of the partner.
 
 #### Scenario: Promotion on fulfilment
 - **WHEN** a partner at rank 1 with 900 qualifying QP has an order with 150 QP set to fulfilled and rank 2 starts at 1000
@@ -75,6 +79,10 @@ The system SHALL sum the QP of a partner's movements that belong to fulfilled or
 #### Scenario: Negative correction does not demote
 - **WHEN** a negative QP correction brings the sum below the current threshold
 - **THEN** the partner keeps the current level
+
+#### Scenario: Manual demotion holds
+- **WHEN** a partner with 1200 qualifying QP is set manually from rank 2 (threshold 1000) to rank 1 and then earns 5 QP
+- **THEN** the partner stays at rank 1, and moves up only when the sum reaches a threshold above 1200
 
 #### Scenario: New level applies to new bookings
 - **WHEN** a partner is promoted
