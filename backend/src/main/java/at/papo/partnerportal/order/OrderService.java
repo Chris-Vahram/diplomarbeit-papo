@@ -48,6 +48,9 @@ public class OrderService {
     CommissionService commissionService;
 
     @Inject
+    at.papo.partnerportal.career.CareerService careerService;
+
+    @Inject
     OrderEmailService orderEmailService;
 
     @Inject
@@ -192,6 +195,10 @@ public class OrderService {
             throw new ApiException(409, "Die Bestellung wurde inzwischen geändert. Bitte die Liste neu laden.");
         }
         Order.getEntityManager().refresh(order);
+        // A fulfilled order's QP now count towards the partner's level (design D7).
+        if (status == OrderStatus.FULFILLED) {
+            careerService.evaluatePromotion(order.partner);
+        }
         String notice = status == OrderStatus.FULFILLED ? orderEmailService.queueShipping(order) : null;
         return companyDto(order).withNotice(notice);
     }

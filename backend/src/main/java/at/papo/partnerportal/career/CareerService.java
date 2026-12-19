@@ -157,6 +157,46 @@ public class CareerService {
                 .list().stream().map(CareerDtos.LevelChangeDto::from).toList();
     }
 
+    // Automatic promotion (career-levels spec, design D7; assumptions A-14 K1-K3): QP of the
+    // partner's movements of fulfilled orders plus those without order (corrections), summed over
+    // all time. Moves up to the highest reached level, never down. Locks the partner row.
+    @Transactional
+    public void evaluatePromotion(Partner partner) {
+        Partner locked = lockPartner(partner.company, partner.id);
+        BigDecimal qp = qualifyingQp(locked);
+        int currentRank = locked.careerLevel == null ? 0 : locked.careerLevel.rank;
+        CareerLevel target = null;
+        for (CareerLevel level : levels(locked.company)) {
+            if (level.rank > currentRank && level.qpThreshold.compareTo(qp) <= 0) {
+                target = level;
+            }
+        }
+        if (target != null) {
+            record(locked, target, PartnerLevelChange.Cause.AUTO, null, "system");
+        }
+    }
+
+    public static BigDecimal qualifyingQp(Partner partner) {
+        return Partner.getEntityManager().createQuery("select coalesce(sum(m.qp), 0) from CommissionMovement m "
+                        + "left join m.order o where m.account = ?1 and m.partner = ?2 "
+                        + "and (o is null or o.status = ?3)", BigDecimal.class)
+                .setParameter(1, at.papo.partnerportal.commission.CommissionMovement.Account.PARTNER)
+                .setParameter(2, partner)
+                .setParameter(3, at.papo.partnerportal.order.OrderStatus.FULFILLED)
+                .getSingleResult().setScale(2);
+    }
+
+    // Partner view (D9): own level, qualifying QP, next level and the QP still missing.
+    public CareerDtos.PartnerCareerDto partnerView(Partner partner) {
+        BigDecimal qp = qualifyingQp(partner);
+        CareerLevel current = partner.careerLevel;
+        int rank = current == null ? 0 : current.rank;
+        CareerLevel next = levels(partner.company).stream().filter(level -> level.rank > rank).findFirst().orElse(null);
+        return new CareerDtos.PartnerCareerDto(current == null ? null : current.name, rank, qp,
+                next == null ? null : next.name, next == null ? null : next.qpThreshold,
+                next == null ? null : next.qpThreshold.subtract(qp).max(BigDecimal.ZERO.setScale(2)));
+    }
+
     // Sets the level and stores the history entry; the caller holds the partner row lock.
     static PartnerLevelChange record(Partner partner, CareerLevel target, PartnerLevelChange.Cause cause,
             String reason, String actor) {

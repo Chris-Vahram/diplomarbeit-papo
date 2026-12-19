@@ -17,10 +17,10 @@
 
 - [x] 2.1 `CommissionMovement` entity with indexes; `CommissionService` books one `SALE` per order line in `createOrder` (portal, company manual, shop); tests for PP basis, mixed models, missing model/rate, rounding per line, rejected/duplicate orders, shop path.
 - [x] 2.2 One read helper for order commission (movements or legacy record) used by `OrderDto`, dashboards, mails and exports; tests for legacy and new orders.
-- [ ] 2.3 Company corrections endpoint with reason and same-company reference; company movement list with filters and sums; tests incl. foreign ids.
-- [ ] 2.4 Automatic promotion (D7) on fulfilment and correction with partner lock; tests for promotion, skip, no demotion, submitted order, new rates after promotion.
-- [ ] 2.5 Partner endpoints `/api/partner/career` and `/api/partner/commission-movements`; enabled articles with PP, QP and expected rate; shop catalogue unchanged; tests for scoping.
-- [ ] 2.6 Bonus pool endpoints (company only): inflow, use, correction, balance, history by kind; tests for balance check, partner role, tenant isolation.
+- [x] 2.3 Company corrections endpoint with reason and same-company reference; company movement list with filters and sums; tests incl. foreign ids.
+- [x] 2.4 Automatic promotion (D7) on fulfilment and correction with partner lock; tests for promotion, skip, no demotion, submitted order, new rates after promotion.
+- [x] 2.5 Partner endpoints `/api/partner/career` and `/api/partner/commission-movements`; enabled articles with PP, QP and expected rate; shop catalogue unchanged; tests for scoping.
+- [x] 2.6 Bonus pool endpoints (company only): inflow, use, correction, balance, history by kind; tests for balance check, partner role, tenant isolation.
 - [x] 2.7 CSV exports (orders, commission) per data-export delta; tests.
 - [ ] 2.8 Demo seeder: models, two levels with demo rates, article models, movements for seeded orders (dev/demo only).
 
