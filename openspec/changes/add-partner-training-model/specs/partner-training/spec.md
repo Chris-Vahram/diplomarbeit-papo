@@ -47,7 +47,7 @@ The system SHALL derive per partner and Fachbereich the state `KEINE` (no basic 
 - **THEN** the state for "SP" is `GRUNDSCHULUNG`
 
 ### Requirement: Company records ownership of qualifying goods
-The company SHALL record for its own partner the ownership of an article of its own company that is qualifying at recording time, with a start date not after today and status `AKTIV`; the Fachbereich of the article SHALL be stored with the ownership. The company SHALL end an active ownership with an end date between start date and today (status `BEENDET`). There SHALL be at most one active ownership per partner and article.
+The company SHALL record for its own partner the ownership of an article of its own company that is qualifying at recording time, with a start date not after today and status `AKTIV`; the Fachbereich of the article SHALL be stored with the ownership. For the pilot the company SHALL record a proof reference after a manual check and SHALL NOT create ownership automatically from a purchase or loan. The company SHALL end an active ownership with an end date between start date and today (status `BEENDET`). There SHALL be at most one active ownership per partner and article.
 
 #### Scenario: Record ownership
 - **WHEN** the company records ownership of a qualifying article in Fachbereich "V" since 01.02.2026
@@ -79,10 +79,18 @@ The company SHALL record for its own partner the ownership of an article of its 
 
 #### Scenario: Article changed later
 - **WHEN** an article with recorded ownership is later moved to another Fachbereich or loses the flag
-- **THEN** the ownership keeps its stored Fachbereich and is marked as no longer qualifying in the company view
+- **THEN** the ownership keeps its stored Fachbereich and is marked for review in the company view and cannot justify new assignment while pending
+
+#### Scenario: Catalog state is restored
+- **WHEN** an active ownership was marked for review and the article or Fachbereich later returns to its original state
+- **THEN** the ownership still requires review and cannot provide entitlement
+
+#### Scenario: Manual pilot recheck
+- **WHEN** the company ends the affected record and creates a new ownership with a valid proof reference for the currently qualifying article
+- **THEN** the old record is retained and the new record is evaluated for entitlement
 
 ### Requirement: Training entitlement per Fachbereich
-A partner SHALL be entitled to train customers in a Fachbereich only if the partner is active, the Fachbereich is active, the partner has a basic training in that Fachbereich and at least one active ownership stored for that Fachbereich whose start date is not after today. The crown SHALL have no effect on entitlement. The company SHALL see per Fachbereich the state, the active ownerships and the entitlement with the missing condition.
+A partner SHALL be entitled to train customers in a Fachbereich only if the partner is active, the Fachbereich is active, the partner has a basic training in that Fachbereich and at least one active ownership stored for that Fachbereich whose start date is not after today and that is not pending review. The crown SHALL have no effect on entitlement. The company SHALL see per Fachbereich the state, the active ownerships and the entitlement with the missing condition.
 
 #### Scenario: All conditions met
 - **WHEN** an active partner has a basic training and an active qualifying ownership in "MF"

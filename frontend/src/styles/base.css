@@ -5072,6 +5072,13 @@ partner-order-new-page > .back-link { align-self: flex-start; }
   font-size: var(--font-size-sm);
 }
 
+#training-modal .modal-dialog__panel { width: 60rem; }
+
+#ownership-list .login-list__item > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .login-list__item code {
   overflow-wrap: anywhere;
 }

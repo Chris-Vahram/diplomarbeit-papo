@@ -10,6 +10,7 @@ import at.papo.partnerportal.support.KeycloakTestTokens;
 import at.papo.partnerportal.support.TestCompanies;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.response.Response;
 import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
 import org.junit.jupiter.api.AfterEach;
@@ -20,6 +21,9 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 import static io.restassured.RestAssured.given;
@@ -79,6 +83,42 @@ class CompanyTradeProofUploadTest {
                 .when().get(base + "/download").then().statusCode(409);
         given().auth().oauth2(company).queryParam("version", second)
                 .when().get(base + "/download").then().statusCode(200);
+    }
+
+    @Test
+    void concurrentCompanyUploadsWithSameVersionKeepOnlyTheWinner() throws Exception {
+        String company = tokens.tokenFor("company-demo", "company-demo");
+        long partnerId = createPartner(TestCompanies::one, true);
+        String path = "/api/company/partners/" + partnerId + "/trade-proof";
+        String version = upload(company, "NONE", "INITIAL").post(path).then().statusCode(200)
+                .extract().path("version");
+        var ready = new CyclicBarrier(2);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var first = executor.submit(() -> {
+                RequestSpecification request = upload(company, version, "FIRST");
+                ready.await(10, TimeUnit.SECONDS);
+                return request.post(path);
+            });
+            var second = executor.submit(() -> {
+                RequestSpecification request = upload(company, version, "SECOND");
+                ready.await(10, TimeUnit.SECONDS);
+                return request.post(path);
+            });
+            Response a = first.get(20, TimeUnit.SECONDS);
+            Response b = second.get(20, TimeUnit.SECONDS);
+            assertEquals(List.of(200, 409), java.util.stream.Stream.of(a, b)
+                    .map(Response::statusCode).sorted().toList());
+            Response winner = a.statusCode() == 200 ? a : b;
+            String winnerValue = a.statusCode() == 200 ? "FIRST" : "SECOND";
+            given().auth().oauth2(company).get(path).then().statusCode(200)
+                    .body("version", is(winner.jsonPath().getString("version")))
+                    .body("registerIdentifier.value", is(winnerValue))
+                    .body("status", is("PENDING")).body("uploadedBy", is("COMPANY"));
+            assertEquals(1, PartnerTradeProof.count("partner.id", partnerId));
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     @Test

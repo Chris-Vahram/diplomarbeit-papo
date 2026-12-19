@@ -421,6 +421,26 @@ den Partner sichtbar, ohne neue Personendaten anzulegen.
 **Vorgabe:** Für die Einschulungsberechtigung braucht ein aktiver Partner eine Grundschulung und
 qualifizierende Ware im selben Fachbereich. Das Krönchen zeigt den aktuellen Schulungsstand an.
 
+**Pilotentscheidungen von Chris vom 18.12.2026.** Die Firma soll Besitz manuell prüfen, die
+Belegreferenz speichern und Beginn und Ende erfassen. Eigenbestellung und Leihe erzeugen im Pilot
+keinen Besitz. Wenn sich Fachbereich, Qualifikation oder Aktivität ändern, bleibt die Historie
+erhalten. Betroffener Besitz begründet bis zur Prüfung keine neue Zuteilung. Die Firma klärt
+akzeptierte Belege und die Wiederfreigabe für den Echtbetrieb. Im lokal umgesetzten Pilot erfolgt die erneute Prüfung durch Beenden des alten Eintrags und Erfassen eines neuen. Die Prüfsperre bleibt bei Rückänderungen erhalten.
+
+4C.2 wird für Einzelartikel mit Menge eins anhand von Testaufträgen vorbereitet. Die Firma teilt
+Ersatz zu. Der persönliche Nachweis bleibt vor dem Echtbetrieb zu klären. Provisionsfälle werden
+mit Testdaten vorbereitet. Eine echte Bonusbuchung setzt die Firmenentscheidung voraus.
+Im lokalen 4C.2-Pilot werden synthetische Person und Belegreferenz bei Bestätigung gemeinsam
+gespeichert. Wiederholte identische Bestätigungen ergeben dieselbe Übergabe. Nach Bestätigung
+ist eine Neuzuteilung vorläufig gesperrt. Die Firma klärt das Verfahren für nachträgliche
+Korrekturen und die akzeptierte persönliche Bestätigung. Produktive Auftragsdaten,
+Kundenmail und Bonusbuchung sind noch nicht angebunden.
+
+Chris hält für die laufende Schulungsverwaltung an der bisherigen 365-Tage-Grenze, Firmenpflege
+und Grundschulung spätestens am Tag der Wiederholung fest. Die [Entscheidungen und offenen
+Freigaben](Prueffaelle_Einschulung.md#pilotentscheidungen-von-chris-am-18122026) gelten für die
+Pilotplanung.
+
 **Teil A:** Nur die Firma kann im Dialog „Schulungen“ für eigene Partner Grundschulungen und Wiederholungen
 erfassen und Fehleinträge löschen. Neue Einträge benötigen einen aktiven Fachbereich und dürfen nicht in der
 Zukunft liegen. Vorhandene Schulungen bleiben bei Deaktivierung des Fachbereichs sichtbar.
@@ -429,25 +449,27 @@ Vorläufig setzt jede Wiederholung eine Grundschulung im selben Fachbereich am s
 Das Portal verhindert Löschungen, die diese Regel verletzen. Bei einer Wiederholung vor höchstens 365 Tagen
 zeigt das Portal „Aktuell (Krönchen)“, danach wieder „Grundschulung“. Maßgeblich ist das Datum in Wien.
 
-**Offen:** Teil B wartet auf die Firmenantworten. Die Kennzeichnung qualifizierender Artikel, der Warenbesitz
-und die Berechnung der Einschulungsberechtigung fehlen noch. Der Einschulungsvorgang mit Zuteilung, Status,
-Nachweis und Kundenmail folgt separat in 4C.2 nach 4C und 4T.1. Sein Auslöser und der Zusammenhang mit
-dem Einschulungsbonus hängen vom Provisionsmodell und den Firmenregeln ab. Öffentliche Symbole gehören zu 5T.1.
+**Stand.** Die beiden Artikelmerkmale aus B1 sind seit PR #104 live. B2 umfasst die Besitzpflege
+und die Berechnung der Berechtigung. 4C.2 kann mit Testaufträgen parallel zu 4T.1 vorbereitet werden.
+Echte Aufträge und der Bonus brauchen die abgestimmten Schnittstellen. Öffentliche Symbole gehören
+zu 5T.1. Das Krönchen hat gemäß BR-13 keinen Einfluss auf die Berechtigung.
 
-**Rückfragen an die Firma**
+Die [Fragen an die Firma](Fragen_an_die_Firma.md) bleiben bis zur Firmenantwort offen. Für die
+Übergabe zwischen 4C.2 und 4T.1 sind diese Punkte vorgesehen:
 
-| Nr. | Offene Frage |
-|---|---|
-| Q1 | Welche Artikel qualifizieren für den Warenbesitz? Gibt es einen Mindestwert? |
-| Q2 | Was gilt als Besitznachweis, etwa eine Bestellung, eine Rechnung oder eine Seriennummer? |
-| Q3 | Was passiert mit bestehendem Warenbesitz, wenn der Artikel den Fachbereich wechselt oder die Qualifikation verliert? |
-| Q4 | Zählt eine Wiederholung vor genau 365 Tagen noch für das Krönchen? |
-| Q5 | Bleibt die Einschulungsberechtigung bei inaktivem Fachbereich bestehen? |
-| Q6 | Dürfen neben der Firma auch Trainer oder Partner Schulungen erfassen? |
-| Q7 | Sollen Eigenbestellungen oder Leihvorgänge automatisch als Warenbesitz gelten? |
-| Q8 | Welche Bestellungen lösen eine Einschulung aus und wie hängt sie mit dem Provisionsmodell zusammen? |
-| Q9 | Welche Reihenfolge gilt für Grundschulung und Wiederholung, auch bei gleichem Datum und bei Korrekturen? |
-| Q10 | Steuern Beginn und Ende den Besitzstatus automatisch oder dokumentieren sie ihn nur? |
+- Q8. Auftrag, Position und gegebenenfalls Setkomponente beim Kauf festhalten. Pro relevanter Leistung
+  eine stabile Kennung verwenden, auch bei Neuzuteilung. Wie viele Leistungen bei mehreren Geräten
+  entstehen, ist offen. Keine automatische Bonusfreigabe aus der Zuteilung.
+- Die Provisionslogik bleibt bei Tobias. Chris liefert den bestätigten Durchführungsvorgang.
+  Beide können ihre Teile mit Testfällen vorbereiten. Eine echte Bonusbuchung erfordert die geklärten
+  Regeln für Leistung, Empfänger, Zahlung und Korrekturen. Sie bleibt im Aufgabenplan separat.
+- P4. Ein gemeinsames Partnerkonto belegt den Betrieb. Die Identität der ausführenden Person lässt sich
+  daraus allein nicht ableiten. Vor der Bestätigung und Bonusübergabe die Nachweispflicht klären.
+
+**Prüffall für die Abstimmung:** A verkauft, B wird zugeteilt, C übernimmt und bestätigt. A behält
+den Verkaufsanteil. B erhält keinen Bonus. Die Bestätigung von C darf auch bei doppelter Übermittlung
+höchstens eine endgültige Bonusfreigabe auslösen. Eine spätere Retoure muss derselben Leistung
+zugeordnet werden können. Die Höhe der Korrektur ist fachlich zu klären.
 
 ---
 

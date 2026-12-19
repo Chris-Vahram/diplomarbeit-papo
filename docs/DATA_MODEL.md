@@ -340,6 +340,31 @@ geänderte Bruttopreise ab.
 hochgeladenen oder aus der Galerie gewählten Bild verweist `image` optional auf
 einen gespeicherten `ProductImage`-Datensatz.
 
+`qualifiesOwnership` und `requiresInstruction` sind zwei unabhängige optionale Ja/Nein-Werte.
+`null` bedeutet „Offen“. Nur qualifizierender Besitz verlangt bei der Artikelpflege einen
+Fachbereich. Neue Importartikel bleiben offen. Die Einstufung löst keine Bestellaktion aus.
+
+### PartnerOwnership
+
+Die Firma erfasst Besitz mit Partner, Artikel, gespeichertem Fachbereich, Beginn, Belegreferenz
+und Ersteller. Das optionale Ende enthält Datum und Bearbeiter. Die Firmensperre serialisiert
+Erfassung, Beendigung und Artikeländerungen. Eine spätere Änderung des Fachbereichs,
+Verlust der Artikelqualifikation oder Deaktivierung des Fachbereichs setzt bei aktiven
+betroffenen Einträgen `reviewRequiredAt`. Dieser Zeitpunkt bleibt auch nach einer Rückänderung
+erhalten. Für eine erneute Prüfung im Pilot endet der alte Eintrag und ein neuer wird erfasst.
+Der Schulungsdialog berechnet die Berechtigung aus aktivem Partner, aktivem Fachbereich,
+Grundschulung und mindestens einem aktiven, qualifizierenden, nicht prüfpflichtigen Besitz.
+
+### CustomerInstruction und InstructionAssignment (lokaler Pilot)
+
+Ein Einschulungsfall speichert Firma, synthetische Auftrags- und Positionsreferenz, Verkäufer,
+Fachbereich, Zuteilung, Status und Revision. Die Kombination aus Firma und beiden Referenzen
+ist eindeutig. Jede Zuteilung erzeugt einen Historieneintrag mit Partner, Bearbeiter und Zeitpunkt.
+Eine synthetische Bestätigung speichert die ursprüngliche Zuteilungsrevision, Person, Belegreferenz
+und Zeitpunkt in derselben Transaktion wie die Berechtigungsprüfung. Ein identischer Wiederholungsversuch
+liefert dieselbe Übergabe. Auftragsintegration, echter Identitätsnachweis, Kundenmail und Provisionsbuchung
+sind noch offen.
+
 ### ArticleCategory
 Eine von der Firma verwaltete Artikelkategorie. `name` wird nach Trim und
 Unicode-validierter Längenprüfung gespeichert; `normalized_name` ist

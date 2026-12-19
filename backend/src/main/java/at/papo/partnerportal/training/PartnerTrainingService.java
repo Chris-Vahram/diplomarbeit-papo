@@ -6,6 +6,7 @@ import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.partner.PartnerService;
 import at.papo.partnerportal.training.PartnerTraining.Kind;
+import at.papo.partnerportal.training.PartnerOwnershipService.OwnershipDto;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
@@ -39,10 +40,11 @@ public class PartnerTrainingService {
     }
 
     public record AreaRow(Long areaId, String code, String name, boolean active, State state,
-            LocalDate lastBasicTraining, LocalDate lastRepetition) {
+            LocalDate lastBasicTraining, LocalDate lastRepetition, int activeOwnerships,
+            boolean entitled, String missingCondition) {
     }
 
-    public record Matrix(List<AreaRow> areas, List<EventDto> events) {
+    public record Matrix(List<AreaRow> areas, List<EventDto> events, List<OwnershipDto> ownerships) {
     }
 
     static final ZoneId ZONE = ZoneId.of("Europe/Vienna");
@@ -52,6 +54,9 @@ public class PartnerTrainingService {
 
     @Inject
     PartnerService partnerService;
+
+    @Inject
+    PartnerOwnershipService ownershipService;
 
     @Inject
     EntityManager entityManager;
@@ -69,25 +74,45 @@ public class PartnerTrainingService {
                 ? State.AKTUELL : State.GRUNDSCHULUNG;
     }
 
+    @Transactional
     public Matrix matrix(Long partnerId) {
-        Partner partner = partnerService.findOrThrow(partnerId);
+        return matrixForPartner(partnerService.findOrThrow(partnerId));
+    }
+
+    boolean eligibleForInstruction(Partner partner, SpecialistArea area) {
+        return matrixForPartner(partner).areas().stream()
+                .anyMatch(row -> row.areaId().equals(area.id) && row.entitled());
+    }
+
+    private Matrix matrixForPartner(Partner partner) {
         List<PartnerTraining> events = PartnerTraining
                 .<PartnerTraining>find("partner = ?1 order by trainedOn desc, id desc", partner).list();
         LocalDate today = LocalDate.now(ZONE);
+        List<OwnershipDto> ownerships = ownershipService.listForPartner(partner);
         // D6: every active Fachbereich of the company plus inactive ones that still hold data.
         List<AreaRow> rows = SpecialistArea.<SpecialistArea>find("company = ?1 order by code", partner.company)
                 .stream()
                 .map(area -> {
                     LocalDate basic = latest(events, area, Kind.GRUNDSCHULUNG);
                     LocalDate repetition = latest(events, area, Kind.WIEDERHOLUNG);
-                    return area.active || basic != null
+                    var areaOwnerships = ownerships.stream().filter(o -> o.areaId().equals(area.id)).toList();
+                    int active = (int) areaOwnerships.stream()
+                            .filter(o -> o.endedOn() == null && !o.since().isAfter(today)).count();
+                    boolean valid = areaOwnerships.stream().anyMatch(o -> o.endedOn() == null
+                            && !o.since().isAfter(today) && !o.reviewRequired());
+                    String missing = !partner.active ? "Partner ist deaktiviert."
+                            : !area.active ? "Fachbereich ist deaktiviert."
+                            : basic == null ? "Grundschulung fehlt."
+                            : valid ? null : active > 0 ? "Warenbesitz muss geprüft werden."
+                            : "Aktiver qualifizierender Warenbesitz fehlt.";
+                    return area.active || basic != null || !areaOwnerships.isEmpty()
                             ? new AreaRow(area.id, area.code, area.name, area.active,
-                                    state(basic, repetition, today), basic, repetition)
+                                    state(basic, repetition, today), basic, repetition, active, missing == null, missing)
                             : null;
                 })
                 .filter(Objects::nonNull)
                 .toList();
-        return new Matrix(rows, events.stream().map(EventDto::from).toList());
+        return new Matrix(rows, events.stream().map(EventDto::from).toList(), ownerships);
     }
 
     @Transactional

@@ -1,5 +1,6 @@
 package at.papo.partnerportal.product;
 
+import at.papo.partnerportal.training.PartnerOwnership;
 import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.category.Category;
 import at.papo.partnerportal.category.CategoryNames;
@@ -102,8 +103,17 @@ public class ProductService {
         if (category != null && !category.active && !Objects.equals(category.id, currentCategoryId)) {
             throw new ApiException(400, "Artikelkategorie ist deaktiviert.");
         }
+        Long previousArea = product.specialistArea == null ? null : product.specialistArea.id;
+        boolean previouslyQualified = Boolean.TRUE.equals(product.qualifiesOwnership);
         applyRequest(product, request, category);
         persistChecked(product);
+        Long currentArea = product.specialistArea == null ? null : product.specialistArea.id;
+        if (!Objects.equals(previousArea, currentArea)
+                || (previouslyQualified && !Boolean.TRUE.equals(product.qualifiesOwnership))) {
+            PartnerOwnership.update("reviewRequiredAt = ?1 where company = ?2 and product = ?3 "
+                    + "and endedOn is null and reviewRequiredAt is null", java.time.Instant.now(),
+                    product.company, product);
+        }
         return ProductDto.from(product);
     }
 
@@ -130,10 +140,25 @@ public class ProductService {
         product.productGroup = productGroup(request.productGroup());
         product.specialistArea = specialistAreaService.findForAssignment(product.company,
                 request.specialistAreaId(), product.specialistArea);
+        product.qualifiesOwnership = classification(request.qualifiesOwnership(), product.qualifiesOwnership);
+        product.requiresInstruction = classification(request.requiresInstruction(), product.requiresInstruction);
+        if (Boolean.TRUE.equals(product.qualifiesOwnership) && product.specialistArea == null) {
+            throw new ApiException(400, "Qualifizierende Ware braucht einen Fachbereich.");
+        }
         product.description = request.description();
         product.available = request.available() == null || request.available();
         product.articleCategory = category;
         applyImage(product, request.imageUrl());
+    }
+
+    private static Boolean classification(String choice, Boolean existing) {
+        if (choice == null) return existing;
+        return switch (choice) {
+            case "OFFEN" -> null;
+            case "JA" -> true;
+            case "NEIN" -> false;
+            default -> throw new ApiException(400, "Bitte Offen, Ja oder Nein wählen.");
+        };
     }
 
     private static void applyGermanZone(Product product, BigDecimal net, BigDecimal rate) {

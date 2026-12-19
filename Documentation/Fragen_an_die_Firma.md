@@ -1,0 +1,59 @@
+# Offene Fragen an die Firma
+
+Stand 17.12.2026 · Für das Gespräch mit der Firma über die Betreuung.
+Bitte Antwort, Datum und bestätigende Stelle festhalten. Vertrauliche Beispiele und Konditionen
+bleiben außerhalb des öffentlichen Repositorys.
+
+Die konkreten [Pilotentscheidungen von Chris und Übergabefragen an Tobias](Prueffaelle_Einschulung.md) stehen bei den Prüffällen. Die Antwortspalten unten sind für die Bestätigung durch die Firma vorgesehen.
+
+## Zuerst klären
+
+1. **Artikelbeispiele (Q1, Q8).** Bitte je einen Artikel mit und ohne Einschulung sowie ein Set nennen
+   und für jedes Beispiel beide Merkmale getrennt angeben. Ein Artikel kann Besitz nachweisen, ohne
+   selbst eine Einschulung auszulösen.
+2. **Besitz (Q2, Q3, Q5, Q7, Q10).** Welchen Beleg prüft wer? Wann beginnt und endet die Berechtigung?
+3. **Abrechnung (Q8 und P1–P4).** Bitte einen Verkauf mit anderer ausführender Person,
+   einer Neuzuteilung und einer Teilretoure gemeinsam durchspielen.
+
+## Schulungen und Warenbesitz
+
+Die Nummern entsprechen dem [4C-Entwurf](../openspec/changes/add-partner-training-model/design.md).
+Die vorläufigen Annahmen stehen in [A-12](Abweichungen_Pflichtenheft.md#a-12--schulungsstand-und-einschulungsberechtigung).
+
+| Nr. | Frage | Antwort / Datum |
+|---|---|---|
+| Q1 | Welche konkreten Artikel markiert die Firma als „Besitz qualifiziert“? Gibt es weitere Bedingungen wie einen Mindestwert? | |
+| Q2 | Was gilt als Besitznachweis, etwa eine Bestellung, eine Rechnung oder eine Seriennummer? | |
+| Q3 | Was passiert mit bestehendem Warenbesitz, wenn der Artikel den Fachbereich wechselt oder die Qualifikation verliert? | |
+| Q4 | Zählt eine Wiederholung vor genau 365 Tagen noch für das Krönchen? | |
+| Q5 | Bleibt die Einschulungsberechtigung bei inaktivem Fachbereich bestehen? | |
+| Q6 | Dürfen neben der Firma auch Trainer oder Partner Schulungen erfassen? | |
+| Q7 | Sollen Eigenbestellungen oder Leihvorgänge automatisch als Warenbesitz gelten? | |
+| Q8 | Welche Artikel und Setkomponenten erfordern eine Einschulung? Wie viele Leistungen entstehen bei mehreren Geräten, und wann wird der Vorgang eröffnet? | |
+| Q9 | Welche Reihenfolge gilt für Grundschulung und Wiederholung, auch bei gleichem Datum und bei Korrekturen? | |
+| Q10 | Steuern Beginn und Ende den Besitzstatus automatisch oder dokumentieren sie ihn nur? | |
+
+## Provision und Übergabe zwischen 4C.2 und 4T.1
+
+| Nr. | Frage | Antwort / Datum |
+|---|---|---|
+| P1 | Welche Version der Karrierestufe und welche Produktregel gelten, wenn Verkauf, Durchführung und Zahlung in verschiedene Monate fallen? Wie werden PP in Geld umgerechnet und gerundet? | |
+| P2 | Wer wählt einen Ersatz, wenn der Verkäufer nicht berechtigt ist? Wann wird die Berechtigung erneut geprüft und was gilt, wenn bis zur Bestätigung niemand mehr berechtigt ist? | |
+| P3 | Was passiert bei einer Bestätigung nach dem Abrechnungslauf, einer Teilretoure oder einem Storno nach Durchführung? Wie wird die Korrektur auf beide Anteile verteilt? | |
+| P4 | Reicht die Bestätigung über das gemeinsame Partnerkonto oder muss die ausführende Person einzeln identifiziert werden? Welcher Nachweis genügt? | |
+
+**Bereits vorgegeben** (§§10–11, BR-12–16 und BR-28–30). Grundschulung, aktiver Partner und
+aktiver qualifizierender Besitz im selben Fachbereich sind erforderlich. Das Krönchen ist rein informativ.
+Der berechtigte Verkäufer erhält die Zuteilung, sonst eine andere berechtigte Person. Die ausführende
+Person bestätigt die Durchführung. Die Gegenbestätigung des Kunden ist optional. Der Bonus darf je
+Leistung nur einmal endgültig berücksichtigt werden. Der reguläre Abrechnungslauf richtet sich nach
+dem Zahlungseingang und erfolgt am 20. des Folgemonats. Der im Pflichtenheft genannte Geräteeigenkauf
+mit angewendetem Eigenrabatt löst weder provisionsrelevante Einschulung noch Bonus aus.
+
+## Weitere Fragen aus dem Aufgabenplan
+
+| Thema | Bitte an die Firma | Antwort / Datum |
+|---|---|---|
+| Nachweise (A-06) | Welche Dokumentarten müssen gleichzeitig vorliegen? Gilt ein Firmen-Upload sofort als akzeptiert? | |
+| BMD | Bitte anonymisierte Partner- und Artikeldaten mit Nummernformaten, führenden Nullen und Feldbeschreibungen bereitstellen. | |
+| Weitere Abweichungen | Offene Punkte zu Preiszonen, Steueridentifikation, Bestellbestätigung und Endkundenverwaltung stehen bei [A-04 bis A-11](Abweichungen_Pflichtenheft.md). | |
