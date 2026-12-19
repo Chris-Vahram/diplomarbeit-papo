@@ -80,6 +80,19 @@ Geplante Umsetzung in [A-13](Abweichungen_Pflichtenheft.md#a-13--bonuspool-quali
 | BP7 | Wer verwendet Geld aus dem Pool, wofür, und darf der Stand durch Stornos negativ werden? | |
 | BP8 | Welcher Bonussatz gilt für den Pool, wenn es keine berechtigte Person gibt: der der Stufe des Verkäufers, ein fester Satz oder ein anderer? | |
 
+## Eigenbestellung
+
+Annahmen bis zur Antwort in [A-15](Abweichungen_Pflichtenheft.md#a-15--eigenbestellung-abgeschlossen-statt-bezahlt-und-weitere-annahmen),
+Umsetzung in `partner-internal-order` (4T.2).
+
+| Nr. | Frage | Antwort / Datum |
+|---|---|---|
+| E1 | Zählen die QP aus Eigenbestellungen für die Karrierestufe? | |
+| E2 | Bringt eine Eigenbestellung ohne Rabatt (Gerät unter der Schwelle) eine Provision? | |
+| E3 | Wird der Eigenrabatt vom Netto- oder vom Bruttopreis abgezogen, und wie wird gerundet? | |
+| E4 | Gilt die Schwelle von 15.000 PP über die gesamte Partnerschaft oder je Abrechnungsjahr? | |
+| E5 | Wird die Bestellung, mit der die Schwelle erreicht wird, schon rabattiert? | |
+
 ## Weitere Fragen aus dem Aufgabenplan
 
 | Thema | Bitte an die Firma | Antwort / Datum |
