@@ -514,9 +514,9 @@ nicht.
 - Die Berechtigung wird nicht als Häkchen am Partner gespeichert, sondern je Fachbereich aus Schulung, Warenbesitz und
   Partnerstatus berechnet. Die Bonusbuchung hält das Ergebnis und den fehlenden Punkt fest.
 
-**Abhängigkeit:** Warenbesitz und Berechnung der Berechtigung fehlen noch (A-12, Teil B), ebenso der
-Einschulungsvorgang (4C.2). Bis dahin kann der Pool als Konto bestehen, aber keine automatischen Zuführungen aus dem
-Einschulungsbonus erhalten.
+**Abhängigkeit:** Warenbesitz und Berechtigung sind umgesetzt (A-12), der Einschulungsvorgang läuft als Pilot
+(4C.2). `add-career-levels-and-commission-ledger` ergänzt den Endstatus „Keine berechtigte Person“. Die automatische
+Zuführung in den Pool folgt mit der Buchung des Einschulungsbonus; dafür fehlt noch der anzuwendende Satz (BP8).
 
 **Rückfragen an die Firma:** [Fragen an die Firma, Abschnitt „Bonuspool“](Fragen_an_die_Firma.md).
 

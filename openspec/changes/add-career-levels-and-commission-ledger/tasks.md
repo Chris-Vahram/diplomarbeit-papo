@@ -22,14 +22,18 @@
 - [ ] 2.7 CSV exports (orders, commission) per data-export delta; tests.
 - [ ] 2.8 Demo seeder: models, two levels with demo rates, article models, movements for seeded orders (dev/demo only).
 
+- [ ] 2.9 `OrderItem` snapshots of commission model, Fachbereich and „Einschulung erforderlich“ (D12); tests for open/yes/no, later article change, legacy lines, shop path.
+- [ ] 2.10 Status `KEINE_BERECHTIGTE_PERSON` with close operation and handoff outcome (D13), agreed with Chris; tests for allowed states, stale revision, repeated close, closed case rejects confirmation, tenant isolation.
+
 ## 3. Frontend
 
 - [ ] 3.1 Company page „Karrierestufen“: levels list/form and rate matrix level × model; commission model catalog.
 - [ ] 3.2 Article form „Provisionsmodell“; partner form/list with career level and level change dialog with history.
-- [ ] 3.3 Company page „Provision“: movements with filters and sums, correction dialog, tab „Bonuspool“ with balance and history.
-- [ ] 3.4 Partner catalogue and cart with PP, QP and provisional commission preview (integer cents, half-up per line).
-- [ ] 3.5 Partner dashboard card „Punkte und Provision“ with notice; „Meine Provision“ movement list; order views label „vorläufig“.
-- [ ] 3.6 Browser check 1280 px and 390 px with `company-demo` and `partner-demo`.
+- [ ] 3.3 Company action „Ohne berechtigte Person abschließen“ with reason, once 4C.2 has a company view (otherwise backend only).
+- [ ] 3.4 Company page „Provision“: movements with filters and sums, correction dialog, tab „Bonuspool“ with balance and history.
+- [ ] 3.5 Partner catalogue and cart with PP, QP and provisional commission preview (integer cents, half-up per line).
+- [ ] 3.6 Partner dashboard card „Punkte und Provision“ with notice; „Meine Provision“ movement list; order views label „vorläufig“.
+- [ ] 3.7 Browser check 1280 px and 390 px with `company-demo` and `partner-demo`.
 
 ## 4. Docs and release
 

@@ -30,7 +30,7 @@ BR-04 asks for configurable and time-versionable rules. Every movement stores th
 Alternative: keep `CommissionRecord` and add columns — its unique `order_id` would survive Hibernate `update` and block more than one row per order.
 
 ### D5 Booking an order
-In `OrderService.createOrder` (portal, company manual and shop path share it) after items are stored: for each item one `SALE` movement with `pp = ppSnapshot × quantity`, `qp = qpSnapshot × quantity`, `ratePercent` from the partner's current level × the article's model (0 without model or without rate), `amount = pp × rate / 100` rounded HALF_UP to cents per line. The model is snapshotted on the movement (`modelCode`), not on `OrderItem`. Same transaction as the order, so the duplicate-submit guard still yields exactly one set of movements. The order's commission = sum of its `PARTNER` movements; `OrderDto.commissionPercentUsed` is null for new orders (mixed rates), the UI shows the amount only.
+In `OrderService.createOrder` (portal, company manual and shop path share it) after items are stored: for each item one `SALE` movement with `pp = ppSnapshot × quantity`, `qp = qpSnapshot × quantity`, `ratePercent` from the partner's current level × the article's model (0 without model or without rate), `amount = pp × rate / 100` rounded HALF_UP to cents per line. The model code is stored on the movement (`modelCode`) and on the order line (D12). Same transaction as the order, so the duplicate-submit guard still yields exactly one set of movements. The order's commission = sum of its `PARTNER` movements; `OrderDto.commissionPercentUsed` is null for new orders (mixed rates), the UI shows the amount only.
 
 ### D6 Legacy records
 `CommissionRecord` stays read-only. Reads (order list, dashboard, exports) use movements if an order has any, otherwise the legacy record. No conversion: the legacy basis is net value × percent and cannot be expressed in PP.
@@ -49,6 +49,12 @@ New partner card „Punkte und Provision“: level, progress, Σ PP, Σ QP and �
 
 ### D11 Removing the partner percentage
 `Partner.commissionPercent` leaves DTOs, requests, form, import and export. The entity keeps the field internally and writes 0 for new partners, so the NOT NULL column stays valid and an old image can still start (rollback). New partners get the rank-1 level of their company. The partner form gets a level select (default rank 1). Partner import no longer maps a commission column; imported partners get rank 1.
+
+### D12 Order-time facts for the instruction process
+`OrderItem` gains `commissionModelCode` (text snapshot), `specialistArea` (FK, nullable) and `requiresInstructionSnapshot` (Boolean, null = open), set in `OrderItem.from(product)` next to PP/QP. Answer to Chris' question 1 (`Prueffaelle_Einschulung.md`): the order line is the producer, the event is order creation inside `createOrder`; 4C.2 reads the stored line, never the current article. The movement keeps its own `modelCode` so the ledger stays readable without joins. Legacy lines stay null (no backfill from today's catalog). Set components and applied own-purchase discount are not part of this change (Q8, 4T.2).
+
+### D13 Final status `KEINE_BERECHTIGTE_PERSON`
+`CustomerInstruction.Status` gains `KEINE_BERECHTIGTE_PERSON`, plus `closedAt`, `closedBy`, `closeReason`. A company operation `close(companyId, caseId, expectedRevision, reason, actor)` follows the locking and revision pattern of `replace`. Allowed from `ZUTEILUNG_ERFORDERLICH` and `ZUGETEILT`; after `NACHWEIS_VORHANDEN` → 409 (corrections after confirmation stay open, P3). The handoff record gets a nullable performing partner and an outcome (`DURCHGEFUEHRT`, `KEINE_BERECHTIGTE_PERSON`) so one consumer handles both. Alternative: a pool-specific flag on the movement — rejected, the decision belongs to the instruction case and must be traceable there. No pool booking yet: the amount needs the training-bonus rate, and which level's rate applies without recipient is open (BP8). Code lives in Chris' `training` package; implemented in coordination with him (task 0.1).
 
 ## Risks / Trade-offs
 

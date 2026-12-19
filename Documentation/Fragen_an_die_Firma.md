@@ -78,6 +78,7 @@ Geplante Umsetzung in [A-13](Abweichungen_Pflichtenheft.md#a-13--bonuspool-quali
 | BP5 | Kann ein Betrag aus dem Pool zurückgebucht werden, wenn später doch eine berechtigte Person die Einschulung durchführt? | |
 | BP6 | Fließt bei einem Eigeneinkauf mit Eigenrabatt (§10.2) nichts in den Pool, weil der Bonus dort gar nicht entsteht? | |
 | BP7 | Wer verwendet Geld aus dem Pool, wofür, und darf der Stand durch Stornos negativ werden? | |
+| BP8 | Welcher Bonussatz gilt für den Pool, wenn es keine berechtigte Person gibt: der der Stufe des Verkäufers, ein fester Satz oder ein anderer? | |
 
 ## Weitere Fragen aus dem Aufgabenplan
 

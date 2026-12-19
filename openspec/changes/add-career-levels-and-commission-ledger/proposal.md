@@ -12,6 +12,8 @@ The company's test feedback (03.11.2026, point 8) and its specification (§6, §
   - The company books manual corrections (positive or negative PP, QP and/or amount) with a mandatory reason.
   - Every movement has status `VORLAEUFIG`; the status `ABGERECHNET` exists in the model but is set only by a later settlement change (B-07).
 - **Automatic promotion:** QP from movements of fulfilled orders plus corrections are summed over the whole time; when the sum reaches a higher threshold the partner rises automatically. Demotion only manually by the company with a reason. These rules are assumptions (A-14 K1–K3) until the company answers.
+- **Order snapshot for 4C.2:** every new order line additionally stores the article's commission model, Fachbereich and „Einschulung erforderlich“ (yes/no/open) at ordering time, so the instruction process reads order-time facts instead of today's catalog.
+- **Instruction case without eligible person:** the company can close an open instruction case with the final status `KEINE_BERECHTIGTE_PERSON` and a reason; the case hands off once without recipient. This is the trigger the bonus pool needs later (A-13); the pool booking itself follows with the training-bonus integration.
 - **Bonus pool:** one pool account per company, visible to the company only. The company books inflows, uses and corrections manually with a reason; history and balance are shown. Automatic inflows from the training bonus follow after 4C.2.
 - **Partner view:** articles and cart show PP, QP and the expected commission; the dashboard shows current level, progress to the next level, provisional PP/QP/commission for the selected period and the mandatory notice „Vorläufige Werte: …“ (§10.3).
 - **BREAKING:** `Partner.commissionPercent` is removed from form, API, import and export; the 5/10/15 preset disappears. Existing commission records stay unchanged as legacy data and are never recalculated.
@@ -37,10 +39,12 @@ Not in this change: training bonus bookings and automatic pool inflows (after 4C
 - `partner-dashboard`: level, progress and provisional values with mandatory notice.
 - `data-import`: partner import without commission percentage.
 - `data-export`: order, commission and partner exports follow the new model.
+- `order-management`: order items snapshot commission model, Fachbereich and „Einschulung erforderlich“.
+- `customer-instruction` (from `add-customer-instruction-process`, not yet archived): final status „Keine berechtigte Person“.
 
 ## Impact
 
-- Backend: new entities `CareerLevel`, `CommissionModel`, `CareerLevelRate`, `PartnerLevelChange`, `CommissionMovement`; `Product.commissionModel`, `Partner.careerLevel`; `CommissionService` books movements; `OrderService`, `DashboardService`, `CsvExportService`, `MasterDataExport`, `PartnerImportDefinition`, `DemoDataSeeder`; startup migration for existing companies and partners.
+- Backend: new entities `CareerLevel`, `CommissionModel`, `CareerLevelRate`, `PartnerLevelChange`, `CommissionMovement`; `Product.commissionModel`, `Partner.careerLevel`; `CommissionService` books movements; `OrderService`, `DashboardService`, `CsvExportService`, `MasterDataExport`, `PartnerImportDefinition`, `DemoDataSeeder`; `OrderItem` snapshot columns; `CustomerInstruction` status and close operation (Chris' package, coordinated); startup migration for existing companies and partners.
 - API: new company resources for levels, rates, models, movements, corrections and pool; partner endpoints for own level and movements; `commissionPercent` removed from partner DTOs/requests.
 - Frontend: company pages „Karrierestufen“ and „Provision“ (movements, pool), article form field, partner form level select, partner catalogue/cart/dashboard.
 - Schema: five new tables, two nullable foreign keys; `partner.commission_percent` stays and is written as 0 for new partners.
