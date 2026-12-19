@@ -72,6 +72,13 @@ public class Order extends PanacheEntity {
     @Column(length = 16)
     public OrderOrigin origin = OrderOrigin.INTERNAL;
 
+    // CUSTOMER or OWN (partner-own-order D3), derived on the server from kunde.origin == SELF.
+    // Nullable in DDL for Hibernate update on existing rows; OwnCustomerMigrationService backfills
+    // CUSTOMER.
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    public OrderPurpose purpose = OrderPurpose.CUSTOMER;
+
     // AGB and Widerrufsbelehrung versions valid for this order (order-confirmation-with-legal-consent
     // D4): the confirmed ones for portal orders, the current ones for shop orders. The customer
     // confirmation links these versions. null for orders from before the change.

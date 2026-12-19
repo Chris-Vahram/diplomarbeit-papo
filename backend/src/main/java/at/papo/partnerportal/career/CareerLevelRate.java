@@ -34,6 +34,10 @@ public class CareerLevelRate extends PanacheEntity {
     @Column(name = "training_bonus_percent", nullable = false, precision = 5, scale = 2)
     public BigDecimal trainingBonusPercent;
 
+    // Own-purchase discount (partner-own-order D4); null = follows salesPercent.
+    @Column(name = "own_discount_percent", precision = 5, scale = 2)
+    public BigDecimal ownDiscountPercent;
+
     @Column(name = "updated_at", nullable = false)
     public Instant updatedAt = Instant.now();
 

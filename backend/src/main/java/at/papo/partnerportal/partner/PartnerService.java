@@ -4,6 +4,7 @@ import at.papo.partnerportal.business.BusinessTaxIdentifierValidator;
 import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.career.CareerService;
 import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.customer.OwnCustomerService;
 import at.papo.partnerportal.security.CurrentCompany;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -25,6 +26,9 @@ public class PartnerService {
 
     @Inject
     at.papo.partnerportal.security.CurrentActor currentActor;
+
+    @Inject
+    OwnCustomerService ownCustomerService;
 
     public List<CompanyPartnerDto> list() {
         return list(currentCompany.resolve());
@@ -61,6 +65,7 @@ public class PartnerService {
         // New partners start at the lowest level with a history entry; other levels only through the
         // level dialog with reason (career-levels spec).
         CareerService.assignStart(partner, currentActor.name());
+        ownCustomerService.sync(partner);
         return CompanyPartnerDto.from(partner);
     }
 
@@ -71,6 +76,7 @@ public class PartnerService {
         assertPartnerNumberFree(partner.company, partnerNumber, id);
         partner.partnerNumber = partnerNumber;
         applyCompanyFields(partner, request);
+        ownCustomerService.sync(partner);
         return CompanyPartnerDto.from(partner);
     }
 
@@ -79,6 +85,7 @@ public class PartnerService {
         partner.address = request.address().toEntity();
         partner.email = request.email();
         partner.phone = request.phone();
+        ownCustomerService.sync(partner);
         return PartnerDto.from(partner);
     }
 

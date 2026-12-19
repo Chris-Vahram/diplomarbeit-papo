@@ -79,6 +79,12 @@ public class Partner extends PanacheEntity {
     @Column(nullable = false)
     public boolean active = true;
 
+    // Historical own-purchase PP start value (partner-own-order D4), changed only by the company with
+    // a reason; history in PartnerOwnPurchaseStartChange.
+    @Column(name = "own_purchase_start_pp", nullable = false, precision = 12, scale = 2,
+            columnDefinition = "numeric(12,2) not null default 0")
+    public BigDecimal ownPurchaseStartPp = BigDecimal.ZERO.setScale(2);
+
     // Name shown everywhere (partner-management "Partner display name"): company name if set,
     // otherwise "Titel Vorname Nachname, Titel".
     public String displayName() {

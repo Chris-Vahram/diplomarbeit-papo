@@ -1,13 +1,14 @@
 ## 0. Before implementation
 
-- [ ] 0.1 Tobias reviews proposal, design and specs; Chris confirms D9 (`ownDiscountPercent > 0` as 4C.2 exclusion signal). Record decisions here.
+- [x] 0.1 Tobias reviews proposal, design and specs; Chris confirms D9 (`ownDiscountPercent > 0` as 4C.2 exclusion signal). Record decisions here.
+  - 19.12.2026: Tobias approved proposal, design and specs. D9 is implemented as an assumption; Chris' confirmation is still open (no code depends on it beyond the stored line value).
 
 ## 1. Data model and migration (backend)
 
-- [ ] 1.1 `KundeOrigin.SELF`, `Order.purpose` (`CUSTOMER`/`OWN`), `OrderItem.ownDiscountPercent` and `undiscountedNetSnapshot`, `CareerLevelRate.ownDiscountPercent`, `CommissionModel.ownDiscountThresholdPp`, `Partner.ownPurchaseStartPp`, entity `PartnerOwnPurchaseStartChange`.
-- [ ] 1.2 `OwnCustomerService.sync(partner)` (D2) called from company create/update, partner self-edit and import; tests per write path incl. Firma/Privat derivation.
-- [ ] 1.3 Startup migration: `purpose = CUSTOMER` where null, one synced `SELF` Kunde per partner, idempotent; test on second start.
-- [ ] 1.4 Exclude `SELF` from DOI jobs (reminder, expiry, deletion), dormancy marker, Kunde validation and the confirmed-portal-customer export selection; tests.
+- [x] 1.1 `KundeOrigin.SELF`, `Order.purpose` (`CUSTOMER`/`OWN`), `OrderItem.ownDiscountPercent` and `undiscountedNetSnapshot`, `CareerLevelRate.ownDiscountPercent`, `CommissionModel.ownDiscountThresholdPp`, `Partner.ownPurchaseStartPp`, entity `PartnerOwnPurchaseStartChange`.
+- [x] 1.2 `OwnCustomerService.sync(partner)` (D2) called from company create/update, partner self-edit and import; tests per write path incl. Firma/Privat derivation.
+- [x] 1.3 Startup migration: `purpose = CUSTOMER` where null, one synced `SELF` Kunde per partner, idempotent; test on second start.
+- [x] 1.4 Exclude `SELF` from DOI jobs (reminder, expiry, deletion), dormancy marker, Kunde validation and the confirmed-portal-customer export selection; tests.
 
 ## 2. Rates, threshold and start value (backend)
 
