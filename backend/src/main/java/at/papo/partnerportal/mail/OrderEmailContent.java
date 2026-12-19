@@ -1,6 +1,7 @@
 package at.papo.partnerportal.mail;
 
 import at.papo.partnerportal.business.CompanyProfile;
+import at.papo.partnerportal.commission.CommissionMovement;
 import at.papo.partnerportal.commission.CommissionRecord;
 import at.papo.partnerportal.common.Address;
 import at.papo.partnerportal.customer.CustomerCountry;
@@ -102,10 +103,16 @@ final class OrderEmailContent {
         List<String[]> totals = new ArrayList<>();
         totals.add(new String[] {"Bestellwert inkl. USt", eur.format(order.orderValue)});
         totals.add(new String[] {"Netto", eur.format(order.netValue)});
-        CommissionRecord commission = CommissionRecord.find("order", order).firstResult();
-        if (commission != null) {
-            totals.add(new String[] {"Provision", eur.format(commission.commissionValue) + " ("
-                    + commission.commissionPercentUsed.stripTrailingZeros().toPlainString() + " %)"});
+        CommissionRecord legacy = CommissionRecord.find("order", order).firstResult();
+        if (legacy != null) {
+            totals.add(new String[] {"Provision", eur.format(legacy.commissionValue) + " ("
+                    + legacy.commissionPercentUsed.stripTrailingZeros().toPlainString() + " %)"});
+        } else {
+            BigDecimal provisional = CommissionMovement.getEntityManager().createQuery(
+                    "select coalesce(sum(m.amount), 0) from CommissionMovement m where m.account = ?1 and m.order = ?2",
+                    BigDecimal.class).setParameter(1, CommissionMovement.Account.PARTNER).setParameter(2, order)
+                    .getSingleResult();
+            totals.add(new String[] {"Provision (vorläufig)", eur.format(provisional)});
         }
         mail.totals(totals);
     }

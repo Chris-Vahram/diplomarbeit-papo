@@ -199,7 +199,11 @@ class CompanyTenancyResourceTest {
             given().auth().oauth2(zwei).contentType(ContentType.JSON).body(partner)
                     .when().post("/api/company/partners").then().statusCode(409);
         } finally {
-            QuarkusTransaction.requiringNew().run(() -> Partner.deleteById(id));
+            QuarkusTransaction.requiringNew().run(() -> {
+                // The start level is part of the partner's history (career-levels spec).
+                at.papo.partnerportal.career.PartnerLevelChange.delete("partner.id", id);
+                Partner.deleteById(id);
+            });
         }
     }
 

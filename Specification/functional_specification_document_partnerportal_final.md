@@ -214,6 +214,8 @@ The system shall render a simulated order confirmation and shipping confirmation
 The system shall ensure product price and description are controlled by the company; partners may not modify central product master data.
 
 ### FR-19 Per-Partner Commission Calculation
+> **Superseded 19.12.2026 (`add-career-levels-and-commission-ledger`):** Commission is now based on PP per order line, the partner's career level and the article's commission model, booked as provisional movements. See deviations A-13/A-14 and the `commission-ledger` spec. The text below describes the earlier stage; legacy orders keep their stored percent.
+
 The system shall calculate a commission per order as a percentage of the total order value, using the assigned partner's commission percentage (`Partner.commissionPercent`), and store it as its own commission record. The company sets the percentage via a dropdown with presets 5% / 10% / 15% plus an optional custom value; it is changeable at any time.
 
 ### FR-20 Role Separation and Access Control
@@ -360,6 +362,8 @@ Main relationships:
 - Commission is derived per order from the partner's commission level.
 
 ### Commission Rule
+> **Superseded 19.12.2026:** see FR-19 note — PP × rate (level × commission model), rounded half up per line; QP drive automatic promotion; all values provisional until settlement (B-07).
+
 Commission = percentage of the total order value, where the percentage is the assigned partner's `commissionPercent`. The company sets it on the Partner record via a dropdown with presets **5% / 10% / 15%** plus an optional custom value, and can change it at any time. There is no separate commission-level entity; the preset values act as the "level" label. Automatic level-up by sales threshold is deferred (B-03). Each order produces one commission record.
 
 ### Order Status Rule

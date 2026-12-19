@@ -27,6 +27,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
 class ImportTemplateAndExportTest {
@@ -98,9 +99,9 @@ class ImportTemplateAndExportTest {
         String number = "RT-" + (System.nanoTime() % 1_000_000);
         String lastName = "Müller\\Schütz \"Nord\"; Süd";
         byte[] seed = workbook(List.of("Partnernummer", "Vorname", "Nachname", "Straße und Hausnummer", "PLZ", "Ort",
-                "Land", "Steuerland", "Steuerart", "Steueridentifikationswert", "Telefon", "Provision (%)"),
+                "Land", "Steuerland", "Steuerart", "Steueridentifikationswert", "Telefon"),
                 List.of(number, "Anna", lastName, "Gasse 1", "0420", "Linz", "Österreich", "AT", "UID", "ATU45678903",
-                        "+43 1 234", "7,5"));
+                        "+43 1 234"));
         importFile("partners", seed, partnerImport, null);
         assertEquals(lastName, partner(number).lastName);
 
@@ -113,7 +114,10 @@ class ImportTemplateAndExportTest {
         assertEquals(lastName, again.lastName);
         assertEquals("+43 1 234", again.phone);
         assertEquals("0420", again.address.postalCode);
-        assertEquals(new BigDecimal("7.5"), again.commissionPercent.stripTrailingZeros());
+        // The career level column is informative: exported, but not read back.
+        assertTrue(dataValues(export).contains("Stufe 1"));
+        assertEquals("Stufe 1", QuarkusTransaction.requiringNew().call(() ->
+                Partner.<Partner>find("partnerNumber", copy).firstResult().careerLevel.name));
 
         byte[] foreign = given().auth().oauth2(tokens.tokenFor("company-zwei", "company-zwei"))
                 .when().get("/api/company/partners/export").then().statusCode(200).extract().asByteArray();

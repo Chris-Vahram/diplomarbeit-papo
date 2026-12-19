@@ -8,11 +8,11 @@ import {
 } from "./format.js";
 import { isOrderable, notOrderableReason } from "./doi.js";
 import { NO_ZONE_PRICE, ZONE_DE_NOTE } from "./price-zone.js";
-import { toCents, commissionCentsHalfUp } from "./money.js";
+import { toCents } from "./money.js";
+import { commissionText } from "./commission.js";
 import { cartTotals, orderTotalsHtml, priceStackHtml } from "./price.js";
 
 const MAX_SUGGESTIONS = 20;
-const percentFormat = new Intl.NumberFormat("de-AT", { maximumFractionDigits: 2 });
 
 // Full Endkunde details (name, "z. Hd." line, billing/delivery address blocks, contact) — shown
 // on the partner wizard's "Übersicht" step and in the company's manual order so the order's
@@ -385,20 +385,10 @@ export function itemsTableFragment(items) {
     </div>`;
 }
 
-// Commission preview on the net value (commission spec), same rounding as the backend.
-function commissionLineHtml(percent, netCents) {
-  const commissionCents = commissionCentsHalfUp(netCents, percent);
-  return `
-    <p class="order-summary__commission">
-      Ihre Provision (${percentFormat.format(percent)} % vom Nettowert): ${formatEuro(commissionCents / 100)}
-      <span class="order-summary__estimate-hint">(Vorschau)</span>
-    </p>`;
-}
-
 // Live order-summary panel (order-form-experience spec): tracks the composed
-// order as the partner/company works. `commissionPercent` is null until known
-// (company flow, before a partner is chosen) - the commission line is then omitted.
-export function renderOrderSummaryHtml({ items: allItems, commissionPercent, zone = "AT" }) {
+// order as the company works. The commission is booked per line from the partner's level
+// when the order is saved (commission-ledger spec), so no percent preview is shown here.
+export function renderOrderSummaryHtml({ items: allItems, zone = "AT" }) {
   const note = zone === "DE" ? `<p class="cart-zone-note">${ZONE_DE_NOTE}</p>` : "";
   const blocked = allItems.filter((i) => i.product.noZonePrice);
   const items = allItems.filter((i) => !i.product.noZonePrice);
@@ -426,7 +416,6 @@ export function renderOrderSummaryHtml({ items: allItems, commissionPercent, zon
       ${blockedHtml}
       ${itemsTableFragment(rows)}
       ${orderTotalsHtml(totals, { live: true })}
-      ${commissionPercent != null ? commissionLineHtml(commissionPercent, totals.netCents) : ""}
     </div>`;
 }
 
@@ -482,7 +471,7 @@ export function renderOrderConfirmationHtml(order, { showPartner = false, action
         <dl class="profile-readonly">${orderCustomerDlHtml(order.customer)}</dl>
         ${itemsTableFragment(items)}
         ${orderTotalsHtml({ gross: order.orderValue, net: order.netValue, tax: order.taxValue })}
-        ${order.commissionValue != null ? `<p class="print-only">Provision (${percentFormat.format(order.commissionPercentUsed)} %): ${formatEuro(order.commissionValue)}</p>` : ""}
+        ${order.commissionValue != null ? `<p class="print-only">${commissionText(order)}</p>` : ""}
       </div>
       <button type="button" class="print-button" data-action="print">Beleg drucken</button>
       ${emailNoticeHtml(order, isShipping)}

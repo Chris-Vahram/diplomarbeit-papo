@@ -59,6 +59,9 @@ class CompanyProductListPage extends HTMLElement {
               ${PRODUCT_GROUPS.map((g) => `<option value="${g}">${g}${g === "E" ? " (ohne PP/QP)" : ""}</option>`).join("")}
             </select>
           </form-field>
+          <form-field label="Provisionsmodell" name="commissionModelId">
+            <select name="commissionModelId"><option value="">Keines (keine Provision)</option></select>
+          </form-field>
           <form-field label="Fachbereich" name="specialistAreaId">
             <select name="specialistAreaId"><option value="">Kein Fachbereich</option></select>
           </form-field>
@@ -103,6 +106,7 @@ class CompanyProductListPage extends HTMLElement {
       { key: "taxLabel", label: "USt" },
       { key: "category", label: "Artikelkategorie", mobile: "meta" },
       { key: "area", label: "Fachbereich" },
+      { key: "model", label: "Provisionsmodell" },
       { key: "availableLabel", label: "Verfügbar", mobile: "status" },
       { key: "actions", label: "", html: true },
     ];
@@ -131,10 +135,11 @@ class CompanyProductListPage extends HTMLElement {
 
   async load() {
     try {
-      [this.products, this.categories, this.areas] = await Promise.all([
+      [this.products, this.categories, this.areas, this.models] = await Promise.all([
         apiFetch("/company/products"),
         apiFetch("/company/categories"),
         apiFetch("/company/specialist-areas"),
+        apiFetch("/company/commission-models"),
       ]);
       const categories = [...new Set(this.products.map((p) => p.category).filter(Boolean))].sort();
       this.table.filters = [
@@ -151,6 +156,7 @@ class CompanyProductListPage extends HTMLElement {
       ];
       this.renderCategoryOptions();
       this.renderAreaOptions();
+      this.renderModelOptions();
       const rows = this.products.map((p) => ({
         imageUrl: p.imageUrl ?? "",
         articleNumber: p.articleNumber ?? "",
@@ -160,6 +166,7 @@ class CompanyProductListPage extends HTMLElement {
         taxLabel: `${percentFormat.format(p.taxRatePercent)} %`,
         category: p.category ?? "–",
         area: p.specialistAreaCode ?? "–",
+        model: p.commissionModelName ?? "Keines",
         availableLabel: p.available ? "Ja" : "Nein",
         actions: `<button type="button" data-edit-id="${p.id}">Bearbeiten</button>`,
       }));
@@ -175,6 +182,7 @@ class CompanyProductListPage extends HTMLElement {
     this.trainingFlagDefaults = { qualifiesOwnership: "OFFEN", requiresInstruction: "OFFEN" };
     this.renderCategoryOptions();
     this.renderAreaOptions("");
+    this.renderModelOptions("");
     this.imageChooser.reset();
     this.form.elements.taxRatePercent.value = "20";
     this.form.elements.productGroup.value = "A";
@@ -199,6 +207,7 @@ class CompanyProductListPage extends HTMLElement {
     el.qp.value = product.qp ?? "";
     el.productGroup.value = product.productGroup ?? "A";
     this.renderAreaOptions(product.specialistAreaId ?? "");
+    this.renderModelOptions(product.commissionModelId ?? "");
     const selection = (value) => value == null ? "OFFEN" : value ? "JA" : "NEIN";
     this.trainingFlagDefaults = {
       qualifiesOwnership: selection(product.qualifiesOwnership),
@@ -232,6 +241,7 @@ class CompanyProductListPage extends HTMLElement {
       qp: optionalNumber("qp"),
       productGroup: data.get("productGroup"),
       specialistAreaId: optionalNumber("specialistAreaId"),
+      commissionModelId: optionalNumber("commissionModelId"),
       description: data.get("description") || null,
       categoryId: data.get("categoryId") ? Number(data.get("categoryId")) : null,
       imageUrl: data.get("imageUrl") || null,
@@ -275,6 +285,21 @@ class CompanyProductListPage extends HTMLElement {
     // Same rounding as ArticleTax.grossFromNet: per piece, half up to cents.
     const grossCents = Math.round(Math.round(net * 10000) * (100 + rate) / 10000);
     output.textContent = `Brutto ${formatEuro(grossCents / 100)} inkl. ${rate} % USt`;
+  }
+
+  // Commission models (commission-models spec): an inactive model stays selectable only where set.
+  renderModelOptions(selectedId = this.form.elements.commissionModelId.value) {
+    const select = this.form.elements.commissionModelId;
+    select.innerHTML = `<option value="">Keines (keine Provision)</option>`;
+    for (const model of this.models ?? []) {
+      if (model.active || String(model.id) === String(selectedId)) {
+        const option = document.createElement("option");
+        option.value = model.id;
+        option.textContent = `${model.name}${model.active ? "" : " (deaktiviert)"}`;
+        select.appendChild(option);
+      }
+    }
+    select.value = selectedId;
   }
 
   renderAreaOptions(selectedId = this.form.elements.specialistAreaId.value) {

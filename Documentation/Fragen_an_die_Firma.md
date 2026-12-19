@@ -50,6 +50,36 @@ Leistung nur einmal endgültig berücksichtigt werden. Der reguläre Abrechnungs
 dem Zahlungseingang und erfolgt am 20. des Folgemonats. Der im Pflichtenheft genannte Geräteeigenkauf
 mit angewendetem Eigenrabatt löst weder provisionsrelevante Einschulung noch Bonus aus.
 
+## Karrierestufen und vorläufige Werte
+
+Annahmen bis zur Antwort in [A-14](Abweichungen_Pflichtenheft.md#a-14--karrierestufen-und-vorläufige-werte-regeln-fehlen),
+Umsetzung in `add-career-levels-and-commission-ledger` (4T.1).
+
+| Nr. | Frage | Antwort / Datum |
+|---|---|---|
+| K1 | Über welchen Zeitraum werden QP für die Stufe gezählt: seit Beginn, je Monat oder Jahr, oder rollierend? | |
+| K2 | Kann ein Partner wieder absteigen? Wenn ja, automatisch oder nur durch die Firma? | |
+| K3 | Zählen vorläufige QP schon für den Aufstieg oder erst bezahlte oder abgerechnete? | |
+| K4 | Ab wann gilt der Satz einer neuen Stufe: sofort, für neue Bestellungen oder ab dem nächsten Abrechnungszeitraum? (siehe auch P1) | |
+| K5 | Mit welcher Stufe und welchen QP starten bestehende Partner? | |
+| K6 | Welcher Satz gilt für Artikel ohne Provisionsmodell („KEINES“), die trotzdem PP haben? | |
+| K7 | Wer erfasst das Bezahldatum, solange es keine Anbindung an die Buchhaltung gibt? | |
+
+## Bonuspool
+
+Geplante Umsetzung in [A-13](Abweichungen_Pflichtenheft.md#a-13--bonuspool-qualifikation-und-zuführung).
+
+| Nr. | Frage | Antwort / Datum |
+|---|---|---|
+| BP1 | Was ist mit „Partnerqualifikation“ in §10.5 gemeint: Einschulungsberechtigung, Karrierestufe oder etwas anderes? | |
+| BP2 | Welche Boni können in den Pool fließen: nur der Einschulungsbonus oder weitere? | |
+| BP3 | Reicht es, wenn die Firma den Vorgang auf „Keine berechtigte Person“ setzt? Gibt es dafür eine Frist? | |
+| BP4 | Welcher Zeitpunkt zählt für die Berechtigung: Bestellung, Zuteilung, Durchführung oder Bezahlung? | |
+| BP5 | Kann ein Betrag aus dem Pool zurückgebucht werden, wenn später doch eine berechtigte Person die Einschulung durchführt? | |
+| BP6 | Fließt bei einem Eigeneinkauf mit Eigenrabatt (§10.2) nichts in den Pool, weil der Bonus dort gar nicht entsteht? | |
+| BP7 | Wer verwendet Geld aus dem Pool, wofür, und darf der Stand durch Stornos negativ werden? | |
+| BP8 | Welcher Bonussatz gilt für den Pool, wenn es keine berechtigte Person gibt: der der Stufe des Verkäufers, ein fester Satz oder ein anderer? | |
+
 ## Weitere Fragen aus dem Aufgabenplan
 
 | Thema | Bitte an die Firma | Antwort / Datum |

@@ -86,7 +86,8 @@ class OrderPriceZoneTest {
         long kundeId = customer(k -> k.deliveryAddress = new Address("Marktstraße 3", "80331", "München", "DE"));
         int orderId = order(kundeId, article(true)).statusCode(200)
                 .body("orderValue", is(11.31f))
-                .body("commissionValue", is(0.95f))
+                // Commission is PP-based and independent of the zone; this article has no PP.
+                .body("commissionValue", is(0.0f))
                 .extract().path("id");
         Order order = stored(orderId);
         assertEquals(PriceZone.DE, order.priceZone);

@@ -22,7 +22,9 @@ import java.time.Instant;
         name = "uk_instruction_position", columnNames = {"company_id", "order_reference", "position_reference"}))
 public class CustomerInstruction extends PanacheEntity {
 
-    public enum Status { ZUTEILUNG_ERFORDERLICH, ZUGETEILT, NACHWEIS_VORHANDEN }
+    // KEINE_BERECHTIGTE_PERSON is final (add-career-levels-and-commission-ledger D13): the company
+    // closed the case because no eligible person exists; it is the later trigger for the bonus pool.
+    public enum Status { ZUTEILUNG_ERFORDERLICH, ZUGETEILT, NACHWEIS_VORHANDEN, KEINE_BERECHTIGTE_PERSON }
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "company_id", nullable = false)
@@ -54,6 +56,12 @@ public class CustomerInstruction extends PanacheEntity {
     public String confirmedBy;
     public String proofReference;
     public Long confirmedFromRevision;
+
+    public Instant closedAt;
+    public String closedBy;
+    @Column(name = "close_reason", length = 500)
+    public String closeReason;
+    public Long closedFromRevision;
 
     @Version
     public long revision;

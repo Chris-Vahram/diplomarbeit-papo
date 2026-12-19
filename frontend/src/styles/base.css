@@ -6287,3 +6287,60 @@ shop-design-panel .assistant-inline { margin: var(--spacing-1) 0 0; padding: var
   background: var(--color-neutral-100);
   font-weight: var(--font-weight-semibold);
 }
+
+/* Career levels and commission ledger (add-career-levels-and-commission-ledger): functional
+   defaults until the design pass. */
+.page-hint {
+  max-width: 60rem;
+  margin: 0 0 var(--spacing-4);
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+.page-hint--warning,
+.provisional-notice {
+  padding: var(--spacing-3) var(--spacing-4);
+  border-radius: var(--radius-md);
+  background: var(--color-info-100);
+  color: var(--color-info-800);
+}
+.provisional-notice { margin: var(--spacing-3) 0 0; font-size: var(--font-size-sm); }
+.form-hint { margin: 0 0 var(--spacing-3); color: var(--text-secondary); font-size: var(--font-size-sm); }
+.button-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-brand);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.button-link:focus-visible { outline: none; box-shadow: var(--shadow-focus-ring); border-radius: var(--radius-sm); }
+.provisional-label { color: var(--text-secondary); font-size: var(--font-size-sm); font-weight: var(--font-weight-medium); }
+.career-progress { margin: var(--spacing-2) 0 0; }
+.career-progress__track {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-neutral-100);
+  overflow: hidden;
+}
+.career-progress__track > span { display: block; height: 100%; background: var(--color-accent); }
+.career-progress__text { margin: var(--spacing-1) 0 0; color: var(--text-secondary); font-size: var(--font-size-sm); }
+.ledger-sums {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-3) var(--spacing-6);
+  margin: var(--spacing-3) 0;
+  font-variant-numeric: tabular-nums;
+}
+.entity-form--inline {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  max-width: none;
+  align-items: flex-end;
+  gap: var(--spacing-3) var(--spacing-4);
+  margin: 0 0 var(--spacing-3);
+}
+.entity-form--inline .entity-form__actions { margin: 0; }

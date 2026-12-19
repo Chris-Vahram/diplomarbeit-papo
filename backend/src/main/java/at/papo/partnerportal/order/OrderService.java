@@ -1,6 +1,6 @@
 package at.papo.partnerportal.order;
 
-import at.papo.partnerportal.commission.CommissionRecord;
+import at.papo.partnerportal.commission.OrderCommission;
 import at.papo.partnerportal.commission.CommissionService;
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.common.Address;
@@ -48,6 +48,9 @@ public class OrderService {
     CommissionService commissionService;
 
     @Inject
+    at.papo.partnerportal.career.CareerService careerService;
+
+    @Inject
     OrderEmailService orderEmailService;
 
     @Inject
@@ -71,7 +74,7 @@ public class OrderService {
                 "select distinct o from Order o join fetch o.items join fetch o.partner join fetch o.kunde "
                         + "where o.partner = ?1 order by o.id desc",
                 partner).list();
-        Map<Long, CommissionRecord> commissionsByOrderId = commissionService.findForOrders(orders);
+        Map<Long, OrderCommission> commissionsByOrderId = commissionService.forOrders(orders);
         return orders.stream()
                 .map(order -> OrderDto.from(order, commissionsByOrderId.get(order.id)))
                 .toList();
@@ -81,7 +84,7 @@ public class OrderService {
         List<Order> orders = Order.find(
                 "select distinct o from Order o join fetch o.items join fetch o.partner join fetch o.kunde "
                         + "where o.partner.company = ?1 order by o.id", currentCompany.resolve()).list();
-        Map<Long, CommissionRecord> commissionsByOrderId = commissionService.findForOrders(orders);
+        Map<Long, OrderCommission> commissionsByOrderId = commissionService.forOrders(orders);
         Map<Long, OrderConfirmation> confirmations = orders.isEmpty() ? Map.of()
                 : OrderConfirmation.<OrderConfirmation>list("orderId in ?1", orders.stream().map(o -> o.id).toList())
                         .stream().collect(Collectors.toMap(c -> c.orderId, c -> c));
@@ -122,7 +125,7 @@ public class OrderService {
     }
 
     // The new order plus what the create response needs besides it.
-    public record CreatedOrder(Order order, CommissionRecord commission, String customerEmailNotice) {
+    public record CreatedOrder(Order order, OrderCommission commission, String customerEmailNotice) {
     }
 
     // Shared order-creation core for portal and shop orders (add-shop-guest-checkout design D1):
@@ -170,11 +173,9 @@ public class OrderService {
         order.applyTotalsFromItems();
         order.persist();
 
-        // Partner.commissionPercent is @NotNull/non-nullable end to end (PartnerRequest,
-        // Partner entity) - there is no reachable "missing commissionPercent" state to
-        // guard against here (commission spec's "missing" scenario is satisfied by
-        // construction, not by a runtime check).
-        CommissionRecord commission = commissionService.createForOrder(order, partner);
+        // One provisional SALE movement per line in this transaction (commission-ledger spec): a
+        // rejected or rolled-back order books nothing.
+        OrderCommission commission = new OrderCommission(commissionService.bookOrder(order, partner), null, true);
         // Outbox rows in the same transaction: a rolled-back order never mails (order-emails spec).
         String notice = orderEmailService.queueForNewOrder(order);
         return new CreatedOrder(order, commission, notice);
@@ -194,6 +195,10 @@ public class OrderService {
             throw new ApiException(409, "Die Bestellung wurde inzwischen geändert. Bitte die Liste neu laden.");
         }
         Order.getEntityManager().refresh(order);
+        // A fulfilled order's QP now count towards the partner's level (design D7).
+        if (status == OrderStatus.FULFILLED) {
+            careerService.evaluatePromotion(order.partner);
+        }
         String notice = status == OrderStatus.FULFILLED ? orderEmailService.queueShipping(order) : null;
         return companyDto(order).withNotice(notice);
     }
@@ -211,7 +216,7 @@ public class OrderService {
 
     // Single-order company response, with the confirmation record if there is one.
     private OrderDto companyDto(Order order) {
-        return OrderDto.from(order, commissionService.findForOrder(order))
+        return OrderDto.from(order, commissionService.forOrder(order).orElse(null))
                 .withConfirmation(OrderConfirmationDto.from(OrderConfirmation.find("orderId", order.id).firstResult()));
     }
 

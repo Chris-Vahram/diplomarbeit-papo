@@ -26,6 +26,8 @@ public record ProductRequest(
         String imageUrl,
         Long categoryId,
         Long specialistAreaId,
+        // Null = no commission model ("keines").
+        Long commissionModelId,
         @Pattern(regexp = "OFFEN|JA|NEIN", message = "Für „Besitz qualifiziert“ bitte Offen, Ja oder Nein wählen.")
         String qualifiesOwnership,
         @Pattern(regexp = "OFFEN|JA|NEIN", message = "Für „Einschulung erforderlich“ bitte Offen, Ja oder Nein wählen.")

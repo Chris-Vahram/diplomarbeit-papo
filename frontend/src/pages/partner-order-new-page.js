@@ -76,15 +76,15 @@ class PartnerOrderNewPage extends HTMLElement {
   async load() {
     this.resetState();
     try {
-      const [products, customers, profile, confirmationTexts] = await Promise.all([
+      const [products, customers, confirmationTexts] = await Promise.all([
         apiFetch("/partner/products"),
         apiFetch("/partner/customers"),
-        apiFetch("/partner/profile"),
         loadConfirmationTexts(),
       ]);
       this.confirmationTexts = confirmationTexts;
       this.customers = customers;
-      this.commissionPercent = profile.commissionPercent;
+      // Partners always see their provisional points and commission preview.
+      this.showCommission = true;
       if (products.length === 0) {
         this.content.innerHTML = `<p>Für Sie sind noch keine Artikel freigeschaltet. Eine Bestellung ist erst möglich, sobald die Firma Artikel für Sie freischaltet.</p>`;
         return;
@@ -393,7 +393,7 @@ class PartnerOrderNewPage extends HTMLElement {
         <div class="cart cart--preview">
           <h2 class="cart-preview__heading">Bestellung für ${kundeName}</h2>
           ${this.zoneNoteHtml()}
-          <div class="cart-step-body" id="produkte-cart-step-root">${cartStepHtml(this.state.cart, this.commissionPercent, { showSubmit: false })}</div>
+          <div class="cart-step-body" id="produkte-cart-step-root">${cartStepHtml(this.state.cart, this.showCommission, { showSubmit: false })}</div>
         </div>
       </div>
       <div class="wizard-step__actions">
@@ -413,14 +413,14 @@ class PartnerOrderNewPage extends HTMLElement {
     // the just-added line shows up (wireCartStep's delegated listeners, bound to
     // cartRoot itself rather than its children, keep working after this innerHTML swap).
     const refreshCartPanel = () => {
-      cartRoot.innerHTML = cartStepHtml(this.state.cart, this.commissionPercent, { showSubmit: false });
+      cartRoot.innerHTML = cartStepHtml(this.state.cart, this.showCommission, { showSubmit: false });
     };
 
     wireCatalogStep(catalogRoot, this.zoneProducts(), this.state.cart, () => {
       refreshCartPanel();
       this.updateProdukteWeiterBtn();
     });
-    wireCartStep(cartRoot, this.state.cart, this.commissionPercent, () => this.updateProdukteWeiterBtn(), {
+    wireCartStep(cartRoot, this.state.cart, this.showCommission, () => this.updateProdukteWeiterBtn(), {
       showSubmit: false,
     });
 
@@ -445,7 +445,7 @@ class PartnerOrderNewPage extends HTMLElement {
         <p>Bitte Adresse und Warenkorb überprüfen.</p>
         <div class="uebersicht-layout">
           ${kunde ? kundeDetailsHtml(kunde) : "<div></div>"}
-          <div class="cart cart--summary" id="cart-step-root">${this.zoneNoteHtml()}${cartSummaryHtml(this.state.cart, this.commissionPercent, { showSubmit: false })}</div>
+          <div class="cart cart--summary" id="cart-step-root">${this.zoneNoteHtml()}${cartSummaryHtml(this.state.cart, this.showCommission, { showSubmit: false })}</div>
         </div>
         <div class="wizard-step__actions">
           <button type="button" class="button-secondary" id="wizard-prev-btn">Zurück</button>

@@ -1,6 +1,6 @@
 package at.papo.partnerportal.dashboard;
 
-import at.papo.partnerportal.commission.CommissionRecord;
+import at.papo.partnerportal.commission.OrderCommission;
 import at.papo.partnerportal.commission.CommissionService;
 import at.papo.partnerportal.enablement.EnablementService;
 import at.papo.partnerportal.order.Order;
@@ -43,18 +43,18 @@ public class DashboardService {
 
         // Batch lookup instead of one findForOrder call per fulfilled order (same
         // pattern as buildForCompany below).
-        Map<Long, CommissionRecord> fulfilledCommissionsByOrderId = commissionService.findForOrders(fulfilledOrders);
+        Map<Long, OrderCommission> fulfilledCommissionsByOrderId = commissionService.forOrders(fulfilledOrders);
         BigDecimal totalCommission = fulfilledOrders.stream()
                 .map(order -> fulfilledCommissionsByOrderId.get(order.id))
                 .filter(java.util.Objects::nonNull)
-                .map(commission -> commission.commissionValue)
+                .map(OrderCommission::value)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         // DB-side limit instead of loading every order and slicing in Java.
         List<Order> latestOrderEntities = Order.<Order>find("partner = ?1 order by id desc", partner)
                 .page(0, LATEST_ORDERS_LIMIT)
                 .list();
-        Map<Long, CommissionRecord> latestCommissionsByOrderId = commissionService.findForOrders(latestOrderEntities);
+        Map<Long, OrderCommission> latestCommissionsByOrderId = commissionService.forOrders(latestOrderEntities);
         List<OrderDto> latestOrders = latestOrderEntities.stream()
                 .map(order -> OrderDto.from(order, latestCommissionsByOrderId.get(order.id)))
                 .toList();
@@ -68,7 +68,7 @@ public class DashboardService {
     public CompanyDashboardDto buildForCompany() {
         var company = currentCompany.resolve();
         List<Order> fulfilledOrders = Order.list("status = ?1 and partner.company = ?2", OrderStatus.FULFILLED, company);
-        Map<Long, CommissionRecord> commissionsByOrderId = commissionService.findForOrders(fulfilledOrders);
+        Map<Long, OrderCommission> commissionsByOrderId = commissionService.forOrders(fulfilledOrders);
         Map<Long, List<Order>> ordersByPartnerId = fulfilledOrders.stream()
                 .collect(Collectors.groupingBy(order -> order.partner.id));
 
@@ -81,7 +81,7 @@ public class DashboardService {
                     BigDecimal commission = partnerOrders.stream()
                             .map(order -> commissionsByOrderId.get(order.id))
                             .filter(java.util.Objects::nonNull)
-                            .map(record -> record.commissionValue)
+                            .map(OrderCommission::value)
                             .reduce(BigDecimal.ZERO, BigDecimal::add);
                     return new CompanySettlementDto(partner.id, partner.displayName(), partnerOrders.size(), revenue, commission);
                 })

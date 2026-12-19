@@ -1,5 +1,7 @@
 package at.papo.partnerportal.importer;
 
+import at.papo.partnerportal.career.CareerService;
+
 import at.papo.partnerportal.business.BusinessTaxIdentifierRequest;
 import at.papo.partnerportal.business.BusinessTaxIdentifierType;
 import at.papo.partnerportal.business.BusinessTaxIdentifierValidator;
@@ -12,7 +14,6 @@ import at.papo.partnerportal.security.CurrentCompany;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -21,13 +22,15 @@ import java.util.Map;
 import static at.papo.partnerportal.importer.ImportValueParsing.blankToNull;
 import static at.papo.partnerportal.importer.ImportValueParsing.isBlank;
 import static at.papo.partnerportal.importer.ImportValueParsing.parseBoolean;
-import static at.papo.partnerportal.importer.ImportValueParsing.parseDecimal;
 
 @ApplicationScoped
 public class PartnerImportDefinition implements ImportDefinition {
 
     @Inject
     CurrentCompany currentCompany;
+
+    @Inject
+    at.papo.partnerportal.security.CurrentActor currentActor;
 
     @Inject
     BusinessTaxIdentifierValidator taxIdentifierValidator;
@@ -70,9 +73,6 @@ public class PartnerImportDefinition implements ImportDefinition {
                     "E-Mail-Adresse des Partners.", "office@beispiel.at"),
             new ImportField("phone", "Telefon", false, List.of("tel", "telefonnummer"),
                     "Telefonnummer.", "+43 732 123456"),
-            new ImportField("commissionPercent", "Provision (%)", true,
-                    List.of("provision", "commission", "prozent"),
-                    "Provisionssatz in Prozent, Zahl mit Komma oder Punkt.", "10"),
             new ImportField("active", "Aktiv", false, List.of("status", "aktiviert"),
                     "ja oder nein; leer = ja.", "ja")
     );
@@ -134,22 +134,6 @@ public class PartnerImportDefinition implements ImportDefinition {
             }
         }
 
-        String commissionPercent = mappedValues.get("commissionPercent");
-        if (isBlank(commissionPercent)) {
-            errors.add("Provision fehlt.");
-        } else {
-            try {
-                BigDecimal commission = parseDecimal(commissionPercent);
-                if (commission.compareTo(BigDecimal.ZERO) < 0) {
-                    errors.add("Provision darf nicht negativ sein.");
-                } else if (commission.compareTo(BigDecimal.valueOf(100)) > 0) {
-                    errors.add("Provision darf 100% nicht überschreiten.");
-                }
-            } catch (NumberFormatException e) {
-                errors.add("Provision ist keine gültige Zahl.");
-            }
-        }
-
         String active = mappedValues.get("active");
         if (!isBlank(active) && parseBoolean(active) == null) {
             errors.add("Aktiv muss ja/nein bzw. true/false sein.");
@@ -192,10 +176,11 @@ public class PartnerImportDefinition implements ImportDefinition {
                 mappedValues.get("taxIdentifierType"));
         partner.taxIdentifier = taxIdentifierValidator.normalize(new BusinessTaxIdentifierRequest(
                 mappedValues.get("taxCountry"), type, mappedValues.get("taxIdentifierValue")));
-        partner.commissionPercent = parseDecimal(mappedValues.get("commissionPercent"));
         Boolean active = parseBoolean(mappedValues.get("active"));
         partner.active = active == null || active;
         partner.persist();
+        // Imported partners start at the lowest career level, with history entry (data-import spec).
+        CareerService.assignStart(partner, currentActor.name());
     }
 
     private static void tooLong(Map<String, String> values, String key, String label, int max, List<String> errors) {

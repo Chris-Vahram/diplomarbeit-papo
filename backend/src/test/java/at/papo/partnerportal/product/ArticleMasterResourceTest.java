@@ -76,13 +76,13 @@ class ArticleMasterResourceTest {
     }
 
     @Test
-    void partnerSeesNumberButNoPointsOrGroup() {
+    void partnerSeesNumberAndPointsButNoGroup() {
         given().auth().oauth2(tokens.tokenFor("partner-demo", "partner-demo"))
                 .when().get("/api/partner/products")
                 .then().statusCode(200)
                 .body("[0]", hasKey("articleNumber"))
-                .body("[0]", not(hasKey("pp")))
-                .body("[0]", not(hasKey("qp")))
+                .body("[0]", hasKey("pp"))
+                .body("[0]", hasKey("qp"))
                 .body("[0]", not(hasKey("productGroup")));
     }
 

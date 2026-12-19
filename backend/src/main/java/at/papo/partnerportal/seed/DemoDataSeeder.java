@@ -2,6 +2,9 @@ package at.papo.partnerportal.seed;
 
 import at.papo.partnerportal.category.Category;
 import at.papo.partnerportal.category.CategoryNames;
+import at.papo.partnerportal.career.CareerLevel;
+import at.papo.partnerportal.career.CareerLevelRate;
+import at.papo.partnerportal.commission.CommissionModel;
 import at.papo.partnerportal.commission.CommissionService;
 import at.papo.partnerportal.business.BusinessTaxIdentifier;
 import at.papo.partnerportal.business.BusinessTaxIdentifierMigrationService;
@@ -112,6 +115,12 @@ public class DemoDataSeeder {
     LegalTextArchive legalTextArchive;
 
     @Inject
+    at.papo.partnerportal.training.InstructionStatusMigrationService instructionStatusMigrationService;
+
+    @Inject
+    at.papo.partnerportal.career.CareerLevelMigrationService careerLevelMigrationService;
+
+    @Inject
     ShopPageService shopPageService;
 
     // Company 1 of the current seed run (set by seedCompanyProfile).
@@ -167,6 +176,8 @@ public class DemoDataSeeder {
         orderCustomerSnapshotMigrationService.migrate();
         customerDoiMigrationService.migrate();
         legalTextArchive.migrate();
+        instructionStatusMigrationService.migrate();
+        careerLevelMigrationService.migrate();
     }
 
     static boolean shouldSeed(LaunchMode launchMode, long partnerCount) {
@@ -270,7 +281,7 @@ public class DemoDataSeeder {
     }
 
     private void persistPartner(String partnerNumber, String name, Address address, String email,
-            String phone, String commissionPercent, boolean active, String taxIdentifierValue) {
+            String phone, String legacyCommissionPercent, boolean active, String taxIdentifierValue) {
         Partner partner = new Partner();
         partner.company = company;
         partner.partnerNumber = partnerNumber;
@@ -301,7 +312,8 @@ public class DemoDataSeeder {
         partner.taxIdentifier = new BusinessTaxIdentifier("AT", BusinessTaxIdentifierType.VAT_ID, taxIdentifierValue);
         partner.email = email;
         partner.phone = phone;
-        partner.commissionPercent = new BigDecimal(commissionPercent);
+        // Legacy percentage column only (D11); commission comes from career levels and models.
+        partner.commissionPercent = BigDecimal.ZERO;
         partner.active = active;
         partner.persist();
     }
@@ -425,7 +437,63 @@ public class DemoDataSeeder {
     // Historical orders so the dashboards, charts, and settlement demo with real
     // data out of the box (dashboards aggregate orders client-side, and orders
     // otherwise all carry today's date). Dev/test only, like the rest of this seed.
+    // Demo career levels, commission models and rates (dev/demo only, like the orders): tests start
+    // with the migrated "Stufe 1" and no rates. The values are invented demo data, not company rules.
+    private void seedCareer() {
+        CareerLevel first = level(1, "Stufe 1", "0");
+        CareerLevel second = level(2, "Stufe 2", "500");
+        CommissionModel tools = model("WERKZEUG", "Werkzeug");
+        CommissionModel accessories = model("ZUBEHOER", "Zubehör");
+        rate(first, tools, "10", "5");
+        rate(first, accessories, "5", "3");
+        rate(second, tools, "12", "6");
+        rate(second, accessories, "7", "4");
+        for (Product product : Product.<Product>list("company", company)) {
+            String category = product.articleCategory == null ? "" : product.articleCategory.name;
+            // Elektro stays without model to show "keines".
+            product.commissionModel = switch (category) {
+                case "Werkzeug" -> tools;
+                case "Elektro" -> null;
+                default -> accessories;
+            };
+        }
+        Partner.<Partner>list("company", company).forEach(partner -> at.papo.partnerportal.career.CareerService.record(
+                partner, first, at.papo.partnerportal.career.PartnerLevelChange.Cause.START, null, "system"));
+    }
+
+    private CareerLevel level(int rank, String name, String threshold) {
+        CareerLevel level = new CareerLevel();
+        level.company = company;
+        level.rank = rank;
+        level.name = name;
+        level.normalizedName = name.toLowerCase(java.util.Locale.ROOT);
+        level.qpThreshold = new BigDecimal(threshold).setScale(2);
+        level.updatedBy = "demo-seed";
+        level.persist();
+        return level;
+    }
+
+    private CommissionModel model(String code, String name) {
+        CommissionModel model = new CommissionModel();
+        model.company = company;
+        model.code = code;
+        model.name = name;
+        model.persist();
+        return model;
+    }
+
+    private static void rate(CareerLevel level, CommissionModel model, String sales, String bonus) {
+        CareerLevelRate rate = new CareerLevelRate();
+        rate.level = level;
+        rate.commissionModel = model;
+        rate.salesPercent = new BigDecimal(sales).setScale(2);
+        rate.trainingBonusPercent = new BigDecimal(bonus).setScale(2);
+        rate.updatedBy = "demo-seed";
+        rate.persist();
+    }
+
     private void seedOrders() {
+        seedCareer();
         Partner p1 = Partner.find("partnerNumber", "PARTNER-DEMO").firstResult();
         Partner p2 = Partner.find("partnerNumber", "P-1002").firstResult();
         Partner p3 = Partner.find("partnerNumber", "P-1003").firstResult();
@@ -622,8 +690,8 @@ public class DemoDataSeeder {
         order.applyTotalsFromItems();
         order.persist();
 
-        // Commission is snapshotted at order creation in the real flow — mirror that
-        // so settlement/commission views have data for the fulfilled orders.
-        commissionService.createForOrder(order, partner);
+        // Movements are booked at order creation in the real flow — mirror that so settlement
+        // and commission views have data for the seeded orders.
+        commissionService.bookOrder(order, partner);
     }
 }

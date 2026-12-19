@@ -1,6 +1,6 @@
 package at.papo.partnerportal.order;
 
-import at.papo.partnerportal.commission.CommissionRecord;
+import at.papo.partnerportal.commission.CommissionMovement;
 import at.papo.partnerportal.common.Address;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.product.Product;
@@ -62,7 +62,9 @@ class OrderCustomerSnapshotMigrationTest {
 
     private static BigDecimal commission(long id) {
         return QuarkusTransaction.requiringNew().call(
-                () -> CommissionRecord.<CommissionRecord>find("order.id", id).firstResult().commissionValue);
+                () -> CommissionMovement.getEntityManager().createQuery("select coalesce(sum(m.amount), 0) "
+                        + "from CommissionMovement m where m.order.id = ?1", BigDecimal.class)
+                        .setParameter(1, id).getSingleResult());
     }
 
     @Test

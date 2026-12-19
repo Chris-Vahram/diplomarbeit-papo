@@ -64,7 +64,7 @@ class PartnerImportResourceTest {
                 + "PARTNER-DEMO,Duplikat,Teststraße 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678903,10\n";
         byte[] csv = csvText.getBytes(StandardCharsets.UTF_8);
         String mapping = "{\"partnerNumber\":\"Nr\",\"companyName\":\"Name\",\"firstName\":\"Name\",\"lastName\":\"Name\"," + ADDRESS_MAPPING
-                + "," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
+                + "," + TAX_MAPPING + "}";
 
         given().auth().oauth2(token)
                 .multiPart("file", "partner.csv", csv, "text/csv")
@@ -91,7 +91,7 @@ class PartnerImportResourceTest {
                 + "partner-demo,Kleinschreibung,Teststraße 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678904,5\n";
         byte[] csv = csvText.getBytes(StandardCharsets.UTF_8);
         String mapping = "{\"partnerNumber\":\"Nr\",\"companyName\":\"Name\",\"firstName\":\"Name\",\"lastName\":\"Name\"," + ADDRESS_MAPPING
-                + "," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
+                + "," + TAX_MAPPING + "}";
 
         given().auth().oauth2(token)
                 .multiPart("file", "partner.csv", csv, "text/csv")
@@ -111,7 +111,7 @@ class PartnerImportResourceTest {
                 + "P-9011,Unvollständig,Teststraße 1,4020,Linz,Österreich,AT,,ATU12345678,5\n";
         String mapping = "{\"partnerNumber\":\"Nr\",\"companyName\":\"Name\",\"firstName\":\"Name\",\"lastName\":\"Name\",\"street\":\"Strasse\","
                 + "\"postalCode\":\"PLZ\",\"city\":\"Ort\","
-                + "\"country\":\"Land\"," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
+                + "\"country\":\"Land\"," + TAX_MAPPING + "}";
 
         given().auth().oauth2(token)
                 .multiPart("file", "partner.csv", csvText.getBytes(StandardCharsets.UTF_8), "text/csv")
@@ -146,7 +146,7 @@ class PartnerImportResourceTest {
                 + "P-9004,Müller & Söhne,Teststraße 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678905,5\n";
         byte[] csv = csvText.getBytes(StandardCharsets.ISO_8859_1);
         String mapping = "{\"partnerNumber\":\"Nr\",\"companyName\":\"Name\",\"firstName\":\"Name\",\"lastName\":\"Name\"," + ADDRESS_MAPPING
-                + "," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
+                + "," + TAX_MAPPING + "}";
 
         given().auth().oauth2(token)
                 .multiPart("file", "partner.csv", csv, "text/csv")
@@ -236,7 +236,7 @@ class PartnerImportResourceTest {
                 + "P-9302,,Ohne,,Lindengasse 8,4020,Linz,Österreich,AT,VAT_ID,ATU45678912,5\n"
                 + "P-9303,Dr.,Max,Muster,Lindengasse 8,4020,Linz,Österreich,AT,VAT_ID,ATU45678913,5\n";
         String mapping = "{\"partnerNumber\":\"Nr\",\"salutation\":\"Anrede\",\"firstName\":\"Vorname\","
-                + "\"lastName\":\"Nachname\"," + ADDRESS_MAPPING + "," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
+                + "\"lastName\":\"Nachname\"," + ADDRESS_MAPPING + "," + TAX_MAPPING + "}";
         given().auth().oauth2(token)
                 .multiPart("file", "partner.csv", csvText.getBytes(StandardCharsets.UTF_8), "text/csv")
                 .multiPart("mapping", mapping)
@@ -251,24 +251,21 @@ class PartnerImportResourceTest {
     }
 
     @Test
-    void commissionsAboveOneHundredAreRowErrors() {
+    void importedPartnersStartAtLowestCareerLevel() {
         String token = tokens.tokenFor("company-demo", "company-demo");
-        String csv = "Nr,Vorname,Nachname,Strasse,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer,Provision\n"
-                + "P-9321,Anna,Berger,Weg 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678931,100\n"
-                + "P-9322,Max,Muster,Weg 2,4020,Linz,Österreich,AT,VAT_ID,ATU45678932,150\n"
-                + "P-9323,Eva,Huber,Weg 3,4020,Linz,Österreich,AT,VAT_ID,ATU45678933,1000\n";
+        String csv = "Nr,Vorname,Nachname,Strasse,PLZ,Ort,Land,Steuerland,Steuerart,Steuernummer\n"
+                + "P-9321,Anna,Berger,Weg 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678931\n";
         String mapping = "{\"partnerNumber\":\"Nr\",\"firstName\":\"Vorname\",\"lastName\":\"Nachname\","
-                + ADDRESS_MAPPING + "," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
+                + ADDRESS_MAPPING + "," + TAX_MAPPING + "}";
 
         given().auth().oauth2(token)
                 .multiPart("file", "partner.csv", csv.getBytes(StandardCharsets.UTF_8), "text/csv")
                 .multiPart("mapping", mapping)
                 .when().post("/api/company/import/partners/commit")
                 .then().statusCode(200)
-                .body("acceptedCount", is(1))
-                .body("rows[0].accepted", is(true))
-                .body("rows[1].errors[0]", is("Provision darf 100% nicht überschreiten."))
-                .body("rows[2].errors[0]", is("Provision darf 100% nicht überschreiten."));
+                .body("acceptedCount", is(1));
+        given().auth().oauth2(token).when().get("/api/company/partners").then().statusCode(200)
+                .body("find { it.partnerNumber == 'P-9321' }.careerLevelName", is("Stufe 1"));
     }
 
     @Test
@@ -278,7 +275,7 @@ class PartnerImportResourceTest {
                 + "P-9311,Mag.,Ok,Zeile,Weg 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678921,5\n"
                 + "P-9312," + "T".repeat(51) + ",Zu,Lang,Weg 1,4020,Linz,Österreich,AT,VAT_ID,ATU45678922,5\n";
         String mapping = "{\"partnerNumber\":\"Nr\",\"titlePrefix\":\"Titel\",\"firstName\":\"Vorname\","
-                + "\"lastName\":\"Nachname\"," + ADDRESS_MAPPING + "," + TAX_MAPPING + ",\"commissionPercent\":\"Provision\"}";
+                + "\"lastName\":\"Nachname\"," + ADDRESS_MAPPING + "," + TAX_MAPPING + "}";
         given().auth().oauth2(token)
                 .multiPart("file", "partner.csv", csvText.getBytes(StandardCharsets.UTF_8), "text/csv")
                 .multiPart("mapping", mapping)

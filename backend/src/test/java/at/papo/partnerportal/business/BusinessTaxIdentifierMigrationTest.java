@@ -40,6 +40,13 @@ class BusinessTaxIdentifierMigrationTest {
         // Fachbereiche did not exist before tenancy either (extend-article-master).
         entityManager.createNativeQuery("update product set specialist_area_id = null").executeUpdate();
         entityManager.createNativeQuery("delete from specialist_areas").executeUpdate();
+        // Career levels and commission models are later company catalogs as well.
+        entityManager.createNativeQuery("delete from partner_level_changes").executeUpdate();
+        entityManager.createNativeQuery("update partner set career_level_id = null").executeUpdate();
+        entityManager.createNativeQuery("delete from career_level_rates").executeUpdate();
+        entityManager.createNativeQuery("delete from career_levels").executeUpdate();
+        entityManager.createNativeQuery("update product set commission_model_id = null").executeUpdate();
+        entityManager.createNativeQuery("delete from commission_models").executeUpdate();
     }
 
     private static final String UNKNOWN_PARTNER_NUMBER = "MIGRATION-UNKNOWN";

@@ -11,11 +11,11 @@ export function sumCents(values) {
   return cents / 100;
 }
 
-// Mirrors CommissionService.createForOrder exactly: BigDecimal orderValue
-// .multiply(percent).divide(100, 2, HALF_UP). Computed as an exact integer
+// Mirrors CommissionService.lineAmount exactly: BigDecimal pp
+// .multiply(rate).divide(100, 2, HALF_UP). Computed as an exact integer
 // division with an explicit half-up tie rule (not a float divide/Math.round,
 // which can drift a cent right at the .5 boundary) so the preview equals the
-// stored CommissionRecord to the cent.
+// booked commission movement to the cent.
 export function commissionCentsHalfUp(orderValueCents, percent) {
   const percentBasisPoints = Math.round(percent * 100);
   const numerator = orderValueCents * percentBasisPoints;

@@ -29,7 +29,17 @@ class CompanyDashboardResourceTest {
     void fulfilledOrderRaisesCompanyDashboardTotalsAndSettlementByExactAmount() {
         String partnerToken = tokens.tokenFor("partner-demo", "partner-demo");
         String companyToken = tokens.tokenFor("company-demo", "company-demo");
-        long productId = Product.<Product>find("name", "Schutzhelm gelb").firstResult().id;
+        // Net 10.25 at 20 % = 12.30 gross; PP 10.25 at 10 % = 1.025 -> 1.03 (HALF_UP).
+        int model = at.papo.partnerportal.support.TestCommission.model(companyToken, "DASH-HELM", "10");
+        int productId = given().auth().oauth2(companyToken).contentType("application/json")
+                .body("{\"name\":\"Dashboardhelm\",\"articleNumber\":\"DASH-HELM\",\"productGroup\":\"A\","
+                        + "\"netPrice\":10.25,\"taxRatePercent\":20,\"pp\":10.25,\"commissionModelId\":" + model + "}")
+                .when().post("/api/company/products").then().statusCode(200).extract().path("id");
+        long partnerId = io.quarkus.narayana.jta.QuarkusTransaction.requiringNew().call(() ->
+                at.papo.partnerportal.partner.Partner.<at.papo.partnerportal.partner.Partner>find("partnerNumber",
+                        "PARTNER-DEMO").firstResult().id);
+        given().auth().oauth2(companyToken).when().put("/api/company/partners/" + partnerId + "/products/" + productId)
+                .then().statusCode(204);
 
         JsonPath before = given().auth().oauth2(companyToken)
                 .when().get("/api/company/dashboard")
@@ -61,7 +71,6 @@ class CompanyDashboardResourceTest {
                 .when().get("/api/company/dashboard")
                 .then().statusCode(200)
                 .body("totalRevenue", is(revenueBefore.add(new BigDecimal("12.30")).floatValue()))
-                // 12.30 gross / 20 % USt = 10.25 net; 10 % commission = 1.025 -> 1.03 (HALF_UP)
                 .body("totalCommission", is(commissionBefore.add(new BigDecimal("1.03")).floatValue()))
                 .body("fulfilledOrderCount", is((int) fulfilledCountBefore + 1))
                 .body("settlement.find { it.partnerName == 'Huemer GmbH' }.revenue",
@@ -69,6 +78,10 @@ class CompanyDashboardResourceTest {
                 .body("settlement.find { it.partnerName == 'Sanitär Bauer KG' }.fulfilledOrderCount", is(0))
                 .body("settlement.find { it.partnerName == 'Sanitär Bauer KG' }.revenue", is(0))
                 .body("settlement.find { it.partnerName == 'Sanitär Bauer KG' }.commission", is(0));
+
+        // Keeps partner-demo's catalogue at its seeded size for other test classes.
+        given().auth().oauth2(companyToken).when().delete("/api/company/partners/" + partnerId + "/products/" + productId)
+                .then().statusCode(204);
     }
 
     @Test

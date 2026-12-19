@@ -1,3 +1,4 @@
+import { commissionCell } from "../lib/commission.js";
 import { apiFetch, apiDownload } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { escapeHtml } from "../lib/html.js";
@@ -153,7 +154,7 @@ class CompanyOrderListPage extends HTMLElement {
       kundeCell: nameWithOriginHtml(customerName(o.customer), o.origin),
       origin: o.origin,
       orderValueLabel: formatNumber(o.orderValue),
-      commissionLabel: o.commissionValue != null ? formatNumber(o.commissionValue) : "–",
+      commissionLabel: commissionCell(o),
       statusSelect: `<select class="status-select status-select--${o.status.toLowerCase()}" data-order-id="${o.id}">${STATUSES.map(
         (s) => `<option value="${s}" ${s === o.status ? "selected" : ""}>${STATUS_LABELS[s]}</option>`
       ).join("")}</select>`,
@@ -303,7 +304,7 @@ class CompanyOrderListPage extends HTMLElement {
       const selectedKunde = () => customers.find((c) => c.id === readKundePayload(form).kundeId);
       const renderSummary = ({ items }) => {
         summaryEl.innerHTML = renderOrderSummaryHtml({
-          items, commissionPercent: partner?.commissionPercent ?? null, zone: customerZone(selectedKunde()),
+          items, zone: customerZone(selectedKunde()),
         });
       };
       let lines;

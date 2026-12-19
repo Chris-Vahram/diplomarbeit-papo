@@ -27,8 +27,13 @@ public class CustomerInstructionService {
             CustomerInstruction.Status status, long revision) {
     }
 
+    public enum Outcome { DURCHGEFUEHRT, KEINE_BERECHTIGTE_PERSON }
+
+    // One consumer handles both outcomes (D13): performingPartnerId and reason are null/set by outcome;
+    // completedAt is the confirmation or closing time.
     public record PilotHandoff(Long companyId, String serviceKey, Long orderReference, Long positionReference,
-            Long performingPartnerId, Instant confirmedAt, CustomerInstruction.Status proofStatus) {
+            Long performingPartnerId, Instant completedAt, CustomerInstruction.Status proofStatus, Outcome outcome,
+            String reason) {
     }
 
     @Inject EntityManager entityManager;
@@ -87,6 +92,7 @@ public class CustomerInstructionService {
         if (instruction.confirmedAt != null) {
             throw new ApiException(409, "Die bestätigte Einschulung kann nicht neu zugeteilt werden.");
         }
+        rejectClosed(instruction);
         Partner partner = lockPartner(instruction.company, partnerId);
         if (!trainingService.eligibleForInstruction(partner, instruction.specialistArea)) {
             throw new ApiException(400, "Der Partner ist für diesen Fachbereich nicht einschulungsberechtigt.");
@@ -133,6 +139,45 @@ public class CustomerInstructionService {
         return handoff(instruction);
     }
 
+    // Company closes an open case without eligible person (customer-instruction spec, D13). Uses the
+    // revision like reassignment; a repeat of the same request returns the same handoff. The
+    // seller's sales movement stays untouched.
+    @Transactional
+    public PilotHandoff closeWithoutEligiblePerson(Long companyId, Long caseId, long expectedRevision, String reason,
+            String actor) {
+        String text = reason == null ? "" : reason.strip();
+        if (text.length() < 3 || text.length() > 500) {
+            throw new ApiException(400, "Bitte einen Grund angeben.");
+        }
+        if (!validReference(actor)) {
+            throw new ApiException(400, "Partner und Bearbeiter angeben.");
+        }
+        CustomerInstruction instruction = find(lockCompany(companyId), caseId);
+        if (instruction.status == CustomerInstruction.Status.KEINE_BERECHTIGTE_PERSON) {
+            if (Objects.equals(instruction.closedFromRevision, expectedRevision) && instruction.closeReason.equals(text)) {
+                return handoff(instruction);
+            }
+            throw new ApiException(409, "Die Einschulung wurde bereits abgeschlossen.");
+        }
+        if (instruction.confirmedAt != null) {
+            throw new ApiException(409, "Die bestätigte Einschulung kann nicht mehr abgeschlossen werden.");
+        }
+        checkRevision(instruction, expectedRevision);
+        instruction.closedFromRevision = expectedRevision;
+        instruction.closedAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        instruction.closedBy = actor;
+        instruction.closeReason = text;
+        instruction.status = CustomerInstruction.Status.KEINE_BERECHTIGTE_PERSON;
+        entityManager.flush();
+        return handoff(instruction);
+    }
+
+    private static void rejectClosed(CustomerInstruction instruction) {
+        if (instruction.status == CustomerInstruction.Status.KEINE_BERECHTIGTE_PERSON) {
+            throw new ApiException(409, "Die Einschulung wurde ohne berechtigte Person abgeschlossen.");
+        }
+    }
+
     private static void requireAssignee(CustomerInstruction instruction, Long partnerId) {
         if (instruction.assignedPartner == null || !Objects.equals(instruction.assignedPartner.id, partnerId)) {
             throw new ApiException(404, "Einschulung nicht gefunden.");
@@ -140,6 +185,7 @@ public class CustomerInstructionService {
     }
 
     private void checkConfirmationAllowed(CustomerInstruction instruction, long expectedRevision, Long partnerId) {
+        rejectClosed(instruction);
         checkRevision(instruction, expectedRevision);
         if (instruction.confirmedAt != null) {
             throw new ApiException(409, "Die Einschulung wurde bereits bestätigt.");
@@ -156,9 +202,14 @@ public class CustomerInstructionService {
     }
 
     private static PilotHandoff handoff(CustomerInstruction instruction) {
+        if (instruction.status == CustomerInstruction.Status.KEINE_BERECHTIGTE_PERSON) {
+            return new PilotHandoff(instruction.company.id, serviceKey(instruction), instruction.orderReference,
+                    instruction.positionReference, null, instruction.closedAt, instruction.status,
+                    Outcome.KEINE_BERECHTIGTE_PERSON, instruction.closeReason);
+        }
         return new PilotHandoff(instruction.company.id, serviceKey(instruction),
                 instruction.orderReference, instruction.positionReference, instruction.assignedPartner.id,
-                instruction.confirmedAt, instruction.status);
+                instruction.confirmedAt, instruction.status, Outcome.DURCHGEFUEHRT, null);
     }
 
     private CompanyProfile lockCompany(Long companyId) {

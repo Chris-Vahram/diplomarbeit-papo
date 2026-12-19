@@ -1,3 +1,4 @@
+import { commissionCell } from "../lib/commission.js";
 import { apiFetch } from "../lib/api.js";
 import { formatNumber, formatDate, customerName } from "../lib/format.js";
 import { renderOrderDetailsHtml } from "../lib/order-details.js";
@@ -64,7 +65,7 @@ class PartnerOrderListPage extends HTMLElement {
         kundeCell: nameWithOriginHtml(customerName(o.customer), o.origin),
         origin: o.origin,
         orderValueLabel: formatNumber(o.orderValue),
-        commissionLabel: o.commissionValue != null ? formatNumber(o.commissionValue) : "–",
+        commissionLabel: commissionCell(o),
         statusBadge: `<status-badge status="${o.status.toLowerCase()}"></status-badge>`,
       }));
     } catch (error) {

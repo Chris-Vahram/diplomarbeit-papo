@@ -1,3 +1,4 @@
+import { PROVISIONAL_NOTICE } from "../lib/commission.js";
 import { apiFetch } from "../lib/api.js";
 import { formatEuro, formatNumber } from "../lib/format.js";
 import { filterByPeriod, fulfilledTotals, trailingMonths, monthlyRevenue, toLocalIsoDate, presetPeriod, previousPeriod, periodTrends, trailingWindowTrend } from "../lib/dashboard-data.js";
@@ -27,6 +28,7 @@ class CompanyDashboardPage extends HTMLElement {
       <div class="metric-row" id="metric-row"></div>
       <div class="chart-row" id="chart-row"></div>
       <h2>Provisionsabrechnung nach Partner</h2>
+      <p class="provisional-notice">${PROVISIONAL_NOTICE}</p>
       <data-table id="settlement-table"></data-table>
     `;
 
@@ -37,7 +39,7 @@ class CompanyDashboardPage extends HTMLElement {
       { key: "partnerName", label: "Partner", mobile: "title" },
       { key: "fulfilledOrderCount", label: "Abgeschlossene Bestellungen" },
       { key: "revenueLabel", label: "Umsatz brutto (€)" },
-      { key: "commissionLabel", label: "Provision (€)", mobile: "amount" },
+      { key: "commissionLabel", label: "Provision vorläufig (€)", mobile: "amount" },
     ];
     this.table.emptyMessage = "Noch keine Partner angelegt.";
     this.table.retry = () => this.load();
@@ -96,7 +98,7 @@ class CompanyDashboardPage extends HTMLElement {
 
     this.metricRow.innerHTML = `
       <metric-card lead label="Umsatz brutto (abgeschlossen)" value="${formatEuro(revenue)}" icon="trending-up" tone="positive" ${trendAttrs(trends.revenueTrend)}></metric-card>
-      <metric-card label="Provision (abgeschlossen)" value="${formatEuro(commission)}" icon="percent" tone="positive" ${trendAttrs(trends.commissionTrend)}></metric-card>
+      <metric-card label="Provision (abgeschlossen, vorläufig)" value="${formatEuro(commission)}" icon="percent" tone="positive" ${trendAttrs(trends.commissionTrend)}></metric-card>
       <metric-card label="Abgeschlossene Bestellungen" value="${count}" icon="check-circle" tone="positive" ${trendAttrs(trends.countTrend)}></metric-card>
       <metric-card label="Ø Bestellwert" value="${formatEuro(avgOrderValue)}" icon="receipt" tone="positive" ${trendAttrs(trends.avgTrend)}></metric-card>
       ${renderMonthChart("Umsatz nach Monat", labels, monthly)}
