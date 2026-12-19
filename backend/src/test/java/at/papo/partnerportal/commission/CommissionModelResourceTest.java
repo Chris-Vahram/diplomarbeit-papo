@@ -71,4 +71,49 @@ class CommissionModelResourceTest {
         given().auth().oauth2(tokens.tokenFor("partner-demo", "partner-demo"))
                 .when().get("/api/company/commission-models").then().statusCode(403);
     }
+
+    private static String article(String number, String modelId) {
+        return "{\"articleNumber\":\"" + number + "\",\"name\":\"Modell " + number + "\",\"netPrice\":10,"
+                + "\"productGroup\":\"A\",\"commissionModelId\":" + modelId + "}";
+    }
+
+    private static ValidatableResponse saveArticle(String token, Integer id, String body) {
+        return (id == null
+                ? given().auth().oauth2(token).contentType("application/json").body(body)
+                        .when().post("/api/company/products")
+                : given().auth().oauth2(token).contentType("application/json").body(body)
+                        .when().put("/api/company/products/" + id)).then();
+    }
+
+    private static void setActive(String token, int id, String code, boolean active) {
+        given().auth().oauth2(token).contentType("application/json")
+                .body("{\"code\":\"" + code + "\",\"name\":\"" + code + "\",\"active\":" + active + "}")
+                .when().put("/api/company/commission-models/" + id).then().statusCode(200);
+    }
+
+    @Test
+    void articleReferencesModel() {
+        String token = demo();
+        int model = create(token, "CMT-ART", "Artikelmodell").statusCode(200).extract().path("id");
+        int article = saveArticle(token, null, article("CMT-A1", String.valueOf(model))).statusCode(200)
+                .body("commissionModelId", is(model)).body("commissionModelName", is("Artikelmodell"))
+                .extract().path("id");
+        // Deactivated model stays on the article that already has it.
+        setActive(token, model, "CMT-ART", false);
+        saveArticle(token, article, article("CMT-A1", String.valueOf(model))).statusCode(200)
+                .body("commissionModelId", is(model));
+        // ... but is not newly assigned.
+        saveArticle(token, null, article("CMT-A2", String.valueOf(model))).statusCode(400)
+                .body("message", is("Dieses Provisionsmodell ist nicht aktiv."));
+        // "Keines" clears the model.
+        saveArticle(token, article, article("CMT-A1", "null")).statusCode(200)
+                .body("commissionModelId", org.hamcrest.Matchers.nullValue());
+    }
+
+    @Test
+    void foreignModelCannotBeAssigned() {
+        int foreign = create(zwei(), "CMT-ZWEI", "Nur Zwei").statusCode(200).extract().path("id");
+        saveArticle(demo(), null, article("CMT-F1", String.valueOf(foreign))).statusCode(400)
+                .body("message", is("Provisionsmodell nicht gefunden."));
+    }
 }
