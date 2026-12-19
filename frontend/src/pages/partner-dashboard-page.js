@@ -18,6 +18,9 @@ const STATUS_META = {
 
 const kundeName = customerName;
 
+// Whole PP like "3.000"; two decimals only when needed.
+const formatPp = (value) => new Intl.NumberFormat("de-DE", { maximumFractionDigits: 2 }).format(Number(value ?? 0));
+
 class PartnerDashboardPage extends HTMLElement {
   connectedCallback() {
     this.classList.add("area--partner");
@@ -108,7 +111,10 @@ class PartnerDashboardPage extends HTMLElement {
         apiFetch("/partner/commission-movements").catch(() => null),
       ]);
       this.base = base;
-      this.orders = orders;
+      // Own orders are no sales revenue (partner-own-order): totals, trends and charts run on
+      // customer orders; own orders get their own figure, the latest list shows all.
+      this.allOrders = orders;
+      this.orders = orders.filter((o) => o.purpose !== "OWN");
       this.career = career;
       this.movements = movements?.movements ?? null;
       this.render();
@@ -119,6 +125,11 @@ class PartnerDashboardPage extends HTMLElement {
 
   render() {
     if (!this.orders) return;
+    const ownInRange = this.period
+      ? filterByPeriod(this.allOrders.filter((o) => o.purpose === "OWN"),
+        toLocalIsoDate(this.period.from), toLocalIsoDate(this.period.to))
+      : this.allOrders.filter((o) => o.purpose === "OWN");
+    const own = fulfilledTotals(ownInRange);
 
     let inRange, revenue, commission, count, revenueTrend, commissionTrend, countTrend;
     if (this.period) {
@@ -159,19 +170,23 @@ class PartnerDashboardPage extends HTMLElement {
       <metric-card lead label="Provision (abgeschlossen, vorläufig)" value="${formatEuro(commission)}" icon="percent" ${trendAttrs(commissionTrend)}></metric-card>
       <metric-card label="Umsatz brutto (abgeschlossen)" value="${formatEuro(revenue)}" icon="trending-up" ${trendAttrs(revenueTrend)}></metric-card>
       <metric-card label="Abgeschlossene Bestellungen" value="${count}" icon="check-circle" ${trendAttrs(countTrend)}></metric-card>
+      <metric-card label="Eigenbestellungen (abgeschlossen)" value="${own.count} · ${formatEuro(own.revenue)}" icon="shopping-bag"></metric-card>
       <metric-card label="Freigeschaltete Artikel" value="${this.base.enabledProductCount}" ring="${ringPct}" ring-layout="full" ring-caption="von ${total} Artikeln"></metric-card>
       ${renderMonthChart("Umsatz nach Monat", labels, monthly)}
     `;
 
     this.chartRow.innerHTML = this.renderCharts(inRange);
-    this.pointsRow.innerHTML = this.renderPoints();
+    this.pointsRow.innerHTML = this.renderPoints() + this.renderOwnPurchase();
     window.lucide?.createIcons();
 
     // Newest 5 orders in the period (any status), matching the latest-orders convention.
-    const latest = [...inRange].sort((a, b) => b.orderDate.localeCompare(a.orderDate)).slice(0, 5);
+    const latestPool = this.period
+      ? filterByPeriod(this.allOrders, toLocalIsoDate(this.period.from), toLocalIsoDate(this.period.to))
+      : this.allOrders;
+    const latest = [...latestPool].sort((a, b) => b.orderDate.localeCompare(a.orderDate)).slice(0, 5);
     this.table.rows = latest.map((o) => ({
       orderDate: formatDate(o.orderDate),
-      kundeName: kundeName(o.customer),
+      kundeName: kundeName(o.customer) + (o.purpose === "OWN" ? " · Eigenbestellung" : ""),
       orderValueLabel: formatNumber(o.orderValue),
       statusBadge: `<status-badge status="${o.status.toLowerCase()}"></status-badge>`,
     }));
@@ -212,6 +227,21 @@ class PartnerDashboardPage extends HTMLElement {
         </p>
         <p class="provisional-notice">${PROVISIONAL_NOTICE}</p>
         <a class="button-secondary" href="#/partner/commission">Meine Provision</a>
+      </div>`;
+  }
+
+  // Own-discount progress (partner-dashboard "Own-discount progress"): only with a threshold model.
+  renderOwnPurchase() {
+    const progress = this.base.ownPurchase;
+    if (!progress?.thresholds?.length) return "";
+    const lines = progress.thresholds.map((t) => `<li>${escapeHtml(t.name)}: ${t.reached
+      ? "Eigenrabatt aktiv"
+      : `Noch ${formatPp(t.remainingPp)} PP bis zum Eigenrabatt`}</li>`).join("");
+    return `
+      <div class="chart-card">
+        <h3 class="chart-card__title">Eigenrabatt</h3>
+        <p>Kumulierte PP aus Eigenbestellungen: <strong>${formatPp(progress.cumulativePp)}</strong></p>
+        <ul>${lines}</ul>
       </div>`;
   }
 

@@ -36,7 +36,7 @@
 - [x] 4.3 „Meine Endkunden“: pinned „Eigenbedarf“ row, no edit/delete, „Für mich bestellen“, „Stammdaten ergänzen“ hint.
 - [x] 4.4 Order wizard: own order without confirmation step; discount rate and discounted price in cart and review; notices for discount and missing threshold PP; master-data block message.
 - [x] 4.5 Badge „Eigenbestellung“ and purpose filter in partner and company order lists, details, confirmation and print document with discount per line.
-- [ ] 4.6 Partner dashboard: „Eigenbestellungen“ figure and threshold progress; company end-customer list: „Eigenbedarf“ label, filter, no edit.
+- [x] 4.6 Partner dashboard: „Eigenbestellungen“ figure and threshold progress; company end-customer list: „Eigenbedarf“ label, filter, no edit.
 
 ## 5. Documentation and verification
 

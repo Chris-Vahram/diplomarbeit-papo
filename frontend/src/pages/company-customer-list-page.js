@@ -15,7 +15,8 @@ const LANGUAGES = { DE: "Deutsch", EN: "Englisch" };
 const CHANGE_ROLES = { COMPANY: "Firma", PARTNER: "Partner" };
 
 function canEdit(kunde) {
-  return kunde.origin !== "SHOP" && kunde.doiStatus !== "ABGELAUFEN";
+  // Own customers "Eigenbedarf" come from the partner data (company-customer-management).
+  return kunde.origin !== "SHOP" && kunde.origin !== "SELF" && kunde.doiStatus !== "ABGELAUFEN";
 }
 
 function partnerLabel(row) {
@@ -42,7 +43,9 @@ function lastChangeText(kunde) {
 function detailHtml(detail) {
   const k = detail.customer;
   const auth = detail.authorization;
-  const doi = k.origin === "SHOP"
+  const doi = k.origin === "SELF"
+    ? [["Bestätigung", "Eigenbedarf des Partners, kein Double-Opt-in; Änderungen in den Partnerdaten"]]
+    : k.origin === "SHOP"
     ? [["Bestätigung", "Shop-Endkunde, kein Double-Opt-in"]]
     : [
         ["Bestätigung", escapeHtml(doiStatusLabel(k)) || "–"],
@@ -186,7 +189,7 @@ class CompanyCustomerListPage extends HTMLElement {
           { value: "NONE", label: "Ohne DOI (Shop)" },
         ],
       },
-      originFilter("PORTAL"),
+      originFilter("PORTAL", { withOwn: true }),
     ];
     this.table.rows = this.rows
       .map((row) => {
