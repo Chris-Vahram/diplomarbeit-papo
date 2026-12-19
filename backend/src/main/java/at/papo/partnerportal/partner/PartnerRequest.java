@@ -4,15 +4,12 @@ import at.papo.partnerportal.business.BusinessTaxIdentifierRequest;
 import at.papo.partnerportal.common.AddressRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-import java.math.BigDecimal;
 
-// Company-side create/edit — full record incl. commissionPercent and active
+// Company-side create/edit — full record incl. active
 // (never exposed on the partner self-edit path, see PartnerContactRequest / FR-08).
 public class PartnerRequest {
     @NotBlank(message = "Partnernummer ist erforderlich.")
@@ -41,10 +38,8 @@ public class PartnerRequest {
     @Email(message = "E-Mail-Adresse ist ungültig.") @Size(max = 254, message = "E-Mail-Adresse ist zu lang.")
     private String email;
     private String phone;
-    @NotNull(message = "Provision ist erforderlich.")
-    @DecimalMin(value = "0.0", message = "Provision darf nicht negativ sein.")
-    @DecimalMax(value = "100.0", message = "Provision darf 100% nicht überschreiten.")
-    private BigDecimal commissionPercent;
+    // Only read on create (default: lowest level); later changes go through the level dialog with reason.
+    private Long careerLevelId;
     @Valid
     private BusinessTaxIdentifierRequest taxIdentifier;
     @Size(max = 4000, message = "Interne Notiz darf höchstens 4.000 Zeichen enthalten.")
@@ -95,8 +90,8 @@ public class PartnerRequest {
         return phone;
     }
 
-    public BigDecimal commissionPercent() {
-        return commissionPercent;
+    public Long careerLevelId() {
+        return careerLevelId;
     }
 
     public BusinessTaxIdentifierRequest taxIdentifier() {
@@ -155,8 +150,8 @@ public class PartnerRequest {
         this.phone = phone;
     }
 
-    public void setCommissionPercent(BigDecimal commissionPercent) {
-        this.commissionPercent = commissionPercent;
+    public void setCareerLevelId(Long careerLevelId) {
+        this.careerLevelId = careerLevelId;
     }
 
     public void setTaxIdentifier(BusinessTaxIdentifierRequest taxIdentifier) {

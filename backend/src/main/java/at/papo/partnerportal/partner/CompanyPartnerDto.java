@@ -3,7 +3,6 @@ package at.papo.partnerportal.partner;
 import at.papo.partnerportal.business.BusinessTaxIdentifierDto;
 import at.papo.partnerportal.common.AddressRequest;
 
-import java.math.BigDecimal;
 
 public record CompanyPartnerDto(
         Long id,
@@ -20,7 +19,8 @@ public record CompanyPartnerDto(
         String email,
         String phone,
         String internalNote,
-        BigDecimal commissionPercent,
+        Long careerLevelId,
+        String careerLevelName,
         boolean active,
         BusinessTaxIdentifierDto taxIdentifier,
         PartnerTradeProofDto tradeProof
@@ -35,7 +35,9 @@ public record CompanyPartnerDto(
                 partner.companyName, partner.salutation, partner.titlePrefix, partner.firstName,
                 partner.lastName, partner.titleSuffix,
                 AddressRequest.from(partner.address), partner.email, partner.phone,
-                partner.internalNote, partner.commissionPercent, partner.active,
+                partner.internalNote,
+                partner.careerLevel == null ? null : partner.careerLevel.id,
+                partner.careerLevel == null ? null : partner.careerLevel.name, partner.active,
                 BusinessTaxIdentifierDto.from(partner.taxIdentifier),
                 tradeProof);
     }

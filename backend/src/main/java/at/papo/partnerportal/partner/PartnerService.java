@@ -2,6 +2,7 @@ package at.papo.partnerportal.partner;
 
 import at.papo.partnerportal.business.BusinessTaxIdentifierValidator;
 import at.papo.partnerportal.business.CompanyProfile;
+import at.papo.partnerportal.career.CareerService;
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.security.CurrentCompany;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -27,7 +28,7 @@ public class PartnerService {
     }
 
     public List<CompanyPartnerDto> list(CompanyProfile company) {
-        List<Partner> partners = Partner.list("company", company);
+        List<Partner> partners = Partner.list("select p from Partner p left join fetch p.careerLevel where p.company = ?1", company);
         if (partners.isEmpty()) {
             return List.of();
         }
@@ -53,6 +54,9 @@ public class PartnerService {
         partner.company = company;
         partner.partnerNumber = partnerNumber;
         applyCompanyFields(partner, request);
+        // New partners start at the lowest level unless the form chose another one (D11).
+        partner.careerLevel = request.careerLevelId() == null ? CareerService.lowest(company)
+                : CareerService.findOwn(company, request.careerLevelId());
         partner.persist();
         return CompanyPartnerDto.from(partner);
     }
@@ -96,7 +100,6 @@ public class PartnerService {
         partner.address = request.address().toEntity();
         partner.email = request.email();
         partner.phone = request.phone();
-        partner.commissionPercent = request.commissionPercent();
         partner.taxIdentifier = taxIdentifierValidator.normalize(request.taxIdentifier());
         // Keep older full-update clients from deleting a note they do not know about.
         // The current company form sends an empty string explicitly when the user clears it.

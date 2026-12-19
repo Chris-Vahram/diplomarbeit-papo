@@ -1,0 +1,274 @@
+package at.papo.partnerportal.career;
+
+import at.papo.partnerportal.business.CompanyProfile;
+import at.papo.partnerportal.career.CareerDtos.LevelDto;
+import at.papo.partnerportal.career.CareerDtos.LevelRequest;
+import at.papo.partnerportal.career.CareerDtos.RateDto;
+import at.papo.partnerportal.career.CareerDtos.RateRequest;
+import at.papo.partnerportal.category.SpecialistAreaService;
+import at.papo.partnerportal.commission.CommissionModel;
+import at.papo.partnerportal.commission.CommissionModelService;
+import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.partner.Partner;
+import at.papo.partnerportal.security.CurrentActor;
+import at.papo.partnerportal.security.CurrentCompany;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.transaction.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+// Company management of career levels and rates (career-levels spec, design D2/D3). Every write
+// takes the company row lock first, like the other company catalogs.
+@ApplicationScoped
+public class CareerService {
+
+    public static final String NOT_FOUND = "Karrierestufe nicht gefunden.";
+    static final String LOWEST_AT_ZERO = "Die niedrigste Stufe beginnt immer bei 0 QP.";
+    static final String NOT_INCREASING = "Die QP-Grenze muss höher sein als bei der Stufe darunter.";
+    static final String RATE_RANGE = "Der Satz muss zwischen 0 und 100 % liegen.";
+    private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
+
+    @Inject
+    CurrentCompany currentCompany;
+
+    @Inject
+    CurrentActor currentActor;
+
+    @Inject
+    SpecialistAreaService specialistAreaService;
+
+    @Inject
+    CommissionModelService commissionModelService;
+
+    public List<LevelDto> listLevels() {
+        CompanyProfile company = currentCompany.resolve();
+        Map<Long, Long> counts = Partner.getEntityManager().createQuery("select p.careerLevel.id, count(p) "
+                        + "from Partner p where p.company = ?1 and p.careerLevel is not null group by p.careerLevel.id",
+                        Object[].class).setParameter(1, company).getResultList().stream()
+                .collect(Collectors.toMap(row -> (Long) row[0], row -> (Long) row[1]));
+        return levels(company).stream().map(level -> new LevelDto(level.id, level.rank, level.name,
+                level.qpThreshold, counts.getOrDefault(level.id, 0L))).toList();
+    }
+
+    @Transactional
+    public LevelDto create(LevelRequest request) {
+        CompanyProfile company = currentCompany.resolve();
+        specialistAreaService.lockCompany(company);
+        if (request.rank() == null || request.rank() < 1 || request.rank() > 999) {
+            throw new ApiException(400, "Rang: eine ganze Zahl von 1 bis 999.");
+        }
+        if (CareerLevel.count("company = ?1 and rank = ?2", company, request.rank()) > 0) {
+            throw new ApiException(409, "Diesen Rang gibt es schon.");
+        }
+        CareerLevel level = new CareerLevel();
+        level.company = company;
+        level.rank = request.rank();
+        apply(level, request, company);
+        level.persist();
+        checkOrder(company);
+        return new LevelDto(level.id, level.rank, level.name, level.qpThreshold, 0);
+    }
+
+    // The rank is fixed after creation; name and threshold may change.
+    @Transactional
+    public LevelDto update(Long id, LevelRequest request) {
+        CompanyProfile company = currentCompany.resolve();
+        specialistAreaService.lockCompany(company);
+        CareerLevel level = findOwn(company, id);
+        apply(level, request, company);
+        checkOrder(company);
+        return new LevelDto(level.id, level.rank, level.name, level.qpThreshold,
+                Partner.count("careerLevel", level));
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        CompanyProfile company = currentCompany.resolve();
+        specialistAreaService.lockCompany(company);
+        CareerLevel level = findOwn(company, id);
+        if (level.rank == lowest(company).rank) {
+            throw new ApiException(409, "Die niedrigste Stufe kann nicht gelöscht werden.");
+        }
+        if (Partner.count("careerLevel", level) > 0) {
+            throw new ApiException(409, "Diese Stufe ist noch Partnern zugeordnet.");
+        }
+        CareerLevelRate.delete("level", level);
+        level.delete();
+    }
+
+    public List<RateDto> listRates() {
+        return CareerLevelRate.<CareerLevelRate>find("level.company = ?1", currentCompany.resolve())
+                .list().stream().map(RateDto::from).toList();
+    }
+
+    @Transactional
+    public RateDto setRate(Long levelId, Long modelId, RateRequest request) {
+        CompanyProfile company = currentCompany.resolve();
+        specialistAreaService.lockCompany(company);
+        CareerLevel level = findOwn(company, levelId);
+        CommissionModel model = commissionModelService.findOwn(company, modelId);
+        BigDecimal sales = percent(request.salesPercent());
+        BigDecimal bonus = percent(request.trainingBonusPercent());
+        CareerLevelRate rate = CareerLevelRate.find("level = ?1 and commissionModel = ?2", level, model).firstResult();
+        if (rate == null) {
+            rate = new CareerLevelRate();
+            rate.level = level;
+            rate.commissionModel = model;
+        }
+        rate.salesPercent = sales;
+        rate.trainingBonusPercent = bonus;
+        rate.updatedAt = Instant.now();
+        rate.updatedBy = currentActor.name();
+        rate.persist();
+        return RateDto.from(rate);
+    }
+
+    // Manual level change by the company with a mandatory reason (career-levels spec); any level,
+    // also lower ones. The partner row is locked like in the other partner writes.
+    @Transactional
+    public CareerDtos.LevelChangeDto changeManually(Long partnerId, CareerDtos.LevelChangeRequest request) {
+        CompanyProfile company = currentCompany.resolve();
+        String reason = request.reason() == null ? "" : request.reason().strip();
+        if (reason.length() < 3 || reason.length() > 500) {
+            throw new ApiException(400, "Bitte einen Grund angeben.");
+        }
+        Partner partner = lockPartner(company, partnerId);
+        CareerLevel target = findOwn(company, request.levelId());
+        if (partner.careerLevel != null && partner.careerLevel.id.equals(target.id)) {
+            throw new ApiException(409, "Der Partner hat diese Stufe bereits.");
+        }
+        return CareerDtos.LevelChangeDto.from(
+                record(partner, target, PartnerLevelChange.Cause.MANUAL, reason, currentActor.name()));
+    }
+
+    public List<CareerDtos.LevelChangeDto> history(Long partnerId) {
+        Partner partner = Partner.find("id = ?1 and company = ?2", partnerId, currentCompany.resolve()).firstResult();
+        if (partner == null) {
+            throw new ApiException(404, "Partner nicht gefunden.");
+        }
+        return PartnerLevelChange.<PartnerLevelChange>find("partner = ?1 order by changedAt desc, id desc", partner)
+                .list().stream().map(CareerDtos.LevelChangeDto::from).toList();
+    }
+
+    // Sets the level and stores the history entry; the caller holds the partner row lock.
+    static PartnerLevelChange record(Partner partner, CareerLevel target, PartnerLevelChange.Cause cause,
+            String reason, String actor) {
+        PartnerLevelChange change = new PartnerLevelChange();
+        change.company = partner.company;
+        change.partner = partner;
+        if (partner.careerLevel != null) {
+            change.fromLevelName = partner.careerLevel.name;
+            change.fromRank = partner.careerLevel.rank;
+        }
+        change.toLevelName = target.name;
+        change.toRank = target.rank;
+        change.cause = cause;
+        change.reason = reason;
+        change.changedBy = actor;
+        change.persist();
+        partner.careerLevel = target;
+        return change;
+    }
+
+    public static Partner lockPartner(CompanyProfile company, Long partnerId) {
+        Partner partner = Partner.find("id = ?1 and company = ?2", partnerId, company)
+                .withLock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE).firstResult();
+        if (partner == null) {
+            throw new ApiException(404, "Partner nicht gefunden.");
+        }
+        return partner;
+    }
+
+    // Sales rate of a level for a model; 0 without model or without rate row (D2).
+    public BigDecimal salesPercent(CareerLevel level, CommissionModel model) {
+        if (level == null || model == null) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+        CareerLevelRate rate = CareerLevelRate.find("level = ?1 and commissionModel = ?2", level, model).firstResult();
+        return rate == null ? BigDecimal.ZERO.setScale(2) : rate.salesPercent;
+    }
+
+    // Sales rates of one level by model id, for list views without one query per article.
+    public Map<Long, BigDecimal> salesPercentByModel(CareerLevel level) {
+        if (level == null) {
+            return Map.of();
+        }
+        return CareerLevelRate.<CareerLevelRate>find("level", level).list().stream()
+                .collect(Collectors.toMap(rate -> rate.commissionModel.id, rate -> rate.salesPercent));
+    }
+
+    public static List<CareerLevel> levels(CompanyProfile company) {
+        return CareerLevel.<CareerLevel>find("company = ?1 order by rank", company).list();
+    }
+
+    // Level of new and imported partners (career-levels spec): the company's lowest rank.
+    public static CareerLevel lowest(CompanyProfile company) {
+        CareerLevel level = CareerLevel.find("company = ?1 order by rank", company).firstResult();
+        if (level == null) {
+            throw new IllegalStateException("Firma ohne Karrierestufe.");
+        }
+        return level;
+    }
+
+    public static CareerLevel findOwn(CompanyProfile company, Long id) {
+        CareerLevel level = id == null ? null : CareerLevel.find("id = ?1 and company = ?2", id, company).firstResult();
+        if (level == null) {
+            throw new ApiException(404, NOT_FOUND);
+        }
+        return level;
+    }
+
+    private void apply(CareerLevel level, LevelRequest request, CompanyProfile company) {
+        String name = request.name() == null ? "" : request.name().strip();
+        if (name.isEmpty() || name.length() > 100) {
+            throw new ApiException(400, "Name ist erforderlich (höchstens 100 Zeichen).");
+        }
+        String normalized = name.toLowerCase(Locale.ROOT);
+        if (CareerLevel.count("company = ?1 and normalizedName = ?2 and id <> ?3", company, normalized,
+                level.id == null ? -1L : level.id) > 0) {
+            throw new ApiException(409, "Dieser Name ist bereits vergeben.");
+        }
+        BigDecimal threshold = request.qpThreshold();
+        if (threshold == null || threshold.signum() < 0 || threshold.scale() > 2
+                || threshold.compareTo(new BigDecimal("9999999999.99")) > 0) {
+            throw new ApiException(400, "Bitte eine QP-Grenze ab 0 mit höchstens zwei Nachkommastellen angeben.");
+        }
+        level.name = name;
+        level.normalizedName = normalized;
+        level.qpThreshold = threshold.setScale(2, RoundingMode.UNNECESSARY);
+        level.updatedAt = Instant.now();
+        level.updatedBy = currentActor.name();
+    }
+
+    // Rank 1 (the lowest) starts at 0 QP, every higher rank needs a strictly higher threshold.
+    private static void checkOrder(CompanyProfile company) {
+        CareerLevel.flush();
+        List<CareerLevel> levels = levels(company);
+        if (levels.isEmpty()) {
+            return;
+        }
+        if (levels.get(0).rank != 1 || levels.get(0).qpThreshold.signum() != 0) {
+            throw new ApiException(400, LOWEST_AT_ZERO);
+        }
+        for (int i = 1; i < levels.size(); i++) {
+            if (levels.get(i).qpThreshold.compareTo(levels.get(i - 1).qpThreshold) <= 0) {
+                throw new ApiException(400, NOT_INCREASING);
+            }
+        }
+    }
+
+    private static BigDecimal percent(BigDecimal value) {
+        BigDecimal result = value == null ? BigDecimal.ZERO : value;
+        if (result.signum() < 0 || result.compareTo(HUNDRED) > 0 || result.stripTrailingZeros().scale() > 2) {
+            throw new ApiException(400, RATE_RANGE);
+        }
+        return result.setScale(2, RoundingMode.UNNECESSARY);
+    }
+}

@@ -112,6 +112,9 @@ public class DemoDataSeeder {
     LegalTextArchive legalTextArchive;
 
     @Inject
+    at.papo.partnerportal.career.CareerLevelMigrationService careerLevelMigrationService;
+
+    @Inject
     ShopPageService shopPageService;
 
     // Company 1 of the current seed run (set by seedCompanyProfile).
@@ -167,6 +170,7 @@ public class DemoDataSeeder {
         orderCustomerSnapshotMigrationService.migrate();
         customerDoiMigrationService.migrate();
         legalTextArchive.migrate();
+        careerLevelMigrationService.migrate();
     }
 
     static boolean shouldSeed(LaunchMode launchMode, long partnerCount) {
