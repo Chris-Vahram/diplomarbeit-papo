@@ -43,6 +43,6 @@
 
 ## 4. Docs and release
 
-- [ ] 4.1 Update `CLAUDE.md` locked decision, `phase2_backlog.md` (B-03 superseded, decisions log), FSD commission section, deviations A-13/A-14, task plan 4T.1.
+- [x] 4.1 Update `CLAUDE.md` locked decision, `phase2_backlog.md` (B-03 superseded, decisions log), FSD commission section, deviations A-13/A-14, task plan 4T.1.
 - [ ] 4.2 Rehearsal main JAR ↔ new JAR on local PostgreSQL (migration, rollback start); record result here.
 - [ ] 4.3 `./mvnw package -Dquarkus.http.test-port=8091`, `node --check` on changed JS, `git diff --check`, `openspec validate add-career-levels-and-commission-ledger --strict`; partnerportal-quality review.

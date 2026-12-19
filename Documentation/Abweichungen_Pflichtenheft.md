@@ -479,8 +479,8 @@ zugeordnet werden können. Die Höhe der Korrektur ist fachlich zu klären.
 |---|---|
 | **Bezug** | Pflichtenheft §4, §10.5, §11.3, §11.4, §14, §15; BR-12, BR-15, BR-16, BR-22, T-06 |
 | **Datum** | 17.12.2026 |
-| **Status** | entschieden (Team); Rückfragen mit Firma abzustimmen; noch nicht umgesetzt |
-| **Change** | `add-career-levels-and-commission-ledger` (4T.1), geplant |
+| **Status** | entschieden (Team); Rückfragen mit Firma abzustimmen; Pool-Konto umgesetzt (19.12.2026) |
+| **Change** | `add-career-levels-and-commission-ledger` (4T.1) |
 
 **Vorgabe:** Bonusanteile, die „aufgrund nicht erreichter Partnerqualifikationen“ nicht an einen Partner ausgezahlt
 werden, sammelt die Firma in einem nachvollziehbaren Bonuspool. Zuführung, Verwendung und Saldo müssen getrennt
@@ -518,6 +518,11 @@ nicht.
 (4C.2). `add-career-levels-and-commission-ledger` ergänzt den Endstatus „Keine berechtigte Person“. Die automatische
 Zuführung in den Pool folgt mit der Buchung des Einschulungsbonus; dafür fehlt noch der anzuwendende Satz (BP8).
 
+**Stand 19.12.2026:** Umgesetzt sind das Pool-Konto je Firma mit Stand, Verlauf und Summen nach Art (Seite
+„Provision“, Ansicht „Bonuspool“), manuelle Zuflüsse, Verwendungen und Korrekturen mit Grund sowie der Endstatus
+„Keine berechtigte Person“ im Einschulungsvorgang (nur Backend, da es noch keine Firmenansicht der Vorgänge gibt). Eine
+Verwendung über den Stand hinaus wird abgelehnt. Die automatische Zuführung des Einschulungsbonus fehlt weiterhin.
+
 **Rückfragen an die Firma:** [Fragen an die Firma, Abschnitt „Bonuspool“](Fragen_an_die_Firma.md).
 
 ---
@@ -528,8 +533,8 @@ Zuführung in den Pool folgt mit der Buchung des Einschulungsbonus; dafür fehlt
 |---|---|
 | **Bezug** | Pflichtenheft §5.1, §6, §10.1, §10.3, §10.4, §10.6; BR-01 bis BR-04, BR-10, BR-28; Test- und Änderungsliste vom 03.11.2026, Punkt 8 |
 | **Datum** | 17.12.2026 |
-| **Status** | mit Firma abzustimmen; noch nicht umgesetzt |
-| **Change** | `add-career-levels-and-commission-ledger` (4T.1), geplant |
+| **Status** | mit Firma abzustimmen; mit Annahmen umgesetzt (19.12.2026) |
+| **Change** | `add-career-levels-and-commission-ledger` (4T.1) |
 
 **Was im Pflichtenheft geklärt ist:** Anzahl, Name, Reihenfolge, QP-Grenzen und Provisionsregeln der Stufen sind
 einstellbar und zeitlich versionierbar. QP bestimmen die Stufe, PP die Provision. Der Satz hängt von der Stufe und dem
@@ -553,5 +558,7 @@ Bezahldatum und Abrechnungslauf lässt sich nicht automatisch feststellen, wann 
   gilt ab dem Speichern für neue Buchungen; ein Datum in der Zukunft lässt sich nicht vorab hinterlegen.
 - **Kein Abrechnungslauf (§10.6, BR-28):** Alle Werte bleiben „vorläufig“. Bezahldatum und Abrechnung folgen mit B-07.
 - **Keine Bewegungen aus Storno und Retoure:** Bis 5T.2 bucht die Firma solche Fälle als Korrektur mit Grund.
+- **Bestandsbestellungen:** Bestellungen vor der Umstellung behalten ihren gespeicherten Prozentwert und Betrag; sie
+  werden nicht in PP umgerechnet und zählen nicht zu den QP.
 
 **Rückfragen an die Firma:** [Fragen an die Firma, Abschnitt „Karrierestufen“](Fragen_an_die_Firma.md).
