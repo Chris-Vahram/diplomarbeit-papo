@@ -9,6 +9,7 @@ import at.papo.partnerportal.customer.DoiStatus;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.customer.KundeOrigin;
 import at.papo.partnerportal.customer.KundeService;
+import at.papo.partnerportal.customer.OwnCustomerService;
 import at.papo.partnerportal.doi.LegalVersions;
 import at.papo.partnerportal.enablement.EnablementService;
 import at.papo.partnerportal.legal.LegalTextArchive;
@@ -62,6 +63,12 @@ public class OrderService {
     @Inject
     LegalTextArchive legalTextArchive;
 
+    @Inject
+    OwnPurchaseService ownPurchaseService;
+
+    static final String OWN_ORDER_PARTNER_ONLY = "Eigenbestellungen kann nur der Partner selbst aufgeben.";
+    static final String OWN_DATA_INCOMPLETE = "Bitte zuerst Ihre Stammdaten ergänzen.";
+
     // Who confirms a portal order (order-confirmation-with-legal-consent D1): role and login.
     public record Actor(OrderConfirmation.ActorRole role, String loginSubject, String loginName) {
     }
@@ -94,6 +101,10 @@ public class OrderService {
                 .toList();
     }
 
+    public static List<OrderDto> filter(List<OrderDto> orders, OrderPurpose purpose) {
+        return purpose == null ? orders : orders.stream().filter(order -> order.purpose() == purpose).toList();
+    }
+
     public long countUnseen() {
         return Order.count("seenByCompany = false and partner.company = ?1", currentCompany.resolve());
     }
@@ -115,6 +126,18 @@ public class OrderService {
     @Transactional
     public OrderDto createForPartner(Partner partner, OrderRequest request, Actor actor) {
         Kunde kunde = resolveKunde(partner, request);
+        // Own order (partner-own-order D5): only the partner, complete own master data, no DOI and
+        // no confirmation on behalf of a third party.
+        if (kunde.origin == KundeOrigin.SELF) {
+            if (actor.role() != OrderConfirmation.ActorRole.PARTNER) {
+                throw new ApiException(400, OWN_ORDER_PARTNER_ONLY);
+            }
+            if (!OwnCustomerService.complete(kunde)) {
+                throw new ApiException(409, OWN_DATA_INCOMPLETE);
+            }
+            CreatedOrder created = createOrder(partner, kunde, request.items(), OrderOrigin.INTERNAL);
+            return OrderDto.from(created.order(), created.commission()).withNotice(created.customerEmailNotice());
+        }
         requireOrderable(kunde);
         requireConfirmation(partner, request.confirmation());
         CreatedOrder created = createOrder(partner, kunde, request.items(), OrderOrigin.INTERNAL);
@@ -133,10 +156,18 @@ public class OrderService {
     // both origins. Prices always come from the article, never from the caller.
     @Transactional
     public CreatedOrder createOrder(Partner partner, Kunde kunde, List<OrderItemRequest> items, OrderOrigin origin) {
+        boolean own = kunde.origin == KundeOrigin.SELF;
+        if (own && origin != OrderOrigin.INTERNAL) {
+            throw new ApiException(400, OWN_ORDER_PARTNER_ONLY);
+        }
         Order order = new Order();
         order.partner = partner;
         order.kunde = kunde;
         order.origin = origin;
+        // Derived on the server, never sent by the client (D3).
+        order.purpose = own ? OrderPurpose.OWN : OrderPurpose.CUSTOMER;
+        // Rates and threshold state at order time, once before the lines (D7).
+        OwnPurchaseService.Rates ownRates = own ? ownPurchaseService.ratesFor(partner) : null;
         order.snapshotCustomer(kunde);
         // Shop orders stay on zone AT (snapshot-order-addresses D3).
         order.priceZone = origin == OrderOrigin.SHOP ? PriceZone.AT : PriceZone.forPortal(kunde);
@@ -167,6 +198,9 @@ public class OrderService {
             item.product = product;
             item.quantity = itemRequest.quantity();
             item.snapshot(product, order.priceZone);
+            if (own) {
+                item.applyOwnDiscount(ownRates.rateFor(product.commissionModel));
+            }
             order.items.add(item);
         }
 

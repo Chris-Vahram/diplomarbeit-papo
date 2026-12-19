@@ -12,19 +12,21 @@
 
 ## 2. Rates, threshold and start value (backend)
 
-- [ ] 2.1 Rate matrix request/DTO with optional own-discount rate (0–100, null = follow); model request/DTO with threshold (≥ 0, null = none); tests for range, reset, follow behaviour.
-- [ ] 2.2 Company endpoint for the PP start value with mandatory reason and history; partner read endpoint with start value, cumulative PP and remaining PP per threshold model; tests for reason, history, tenant isolation, partner write denied.
-- [ ] 2.3 `OwnPurchaseService.cumulativePp` (D7) and rate resolution (D4); tests for fulfilled-only, customer orders ignored, threshold not reached, order reaching the threshold, article without model.
+- [x] 2.1 Rate matrix request/DTO with optional own-discount rate (0–100, null = follow); model request/DTO with threshold (≥ 0, null = none); tests for range, reset, follow behaviour.
+- [x] 2.2 Company endpoint for the PP start value with mandatory reason and history; partner read endpoint with start value, cumulative PP and remaining PP per threshold model; tests for reason, history, tenant isolation, partner write denied.
+- [x] 2.3 `OwnPurchaseService.cumulativePp` (D7) and rate resolution (D4); tests for fulfilled-only, customer orders ignored, threshold not reached, order reaching the threshold, article without model.
 
 ## 3. Order flow (backend)
 
-- [ ] 3.1 `createForPartner` for `SELF` (D5): master-data completeness check (409), skip DOI and legal confirmation, `purpose = OWN`; company manual order and shop reject `SELF` (400); tests.
-- [ ] 3.2 Line discount (D6): discounted net half up four decimals, gross derived, undiscounted net kept, rates frozen; tests incl. DE zone, later rate change, customer lines without discount.
-- [ ] 3.3 `CommissionService.bookOrder` rate 0 / amount 0 for `OWN` lines with PP/QP unchanged (D8); QP promote on fulfilment; tests.
-- [ ] 3.4 Mails (D10): only partner mail with badge and discount for order and shipping; tests for the outbox.
-- [ ] 3.5 Order DTOs with purpose and discount fields; purpose filter in partner and company order lists; tests.
-- [ ] 3.6 Partner dashboard: revenue/count/commission exclude `OWN`, separate „Eigenbestellungen“ figure, threshold progress; tests.
-- [ ] 3.7 CSV order export columns „Art“ and „Eigenrabatt“; customer export origin „Eigenbedarf“; company Kunde edit on `SELF` rejected (409); tests.
+- [x] 3.1 `createForPartner` for `SELF` (D5): master-data completeness check (409), skip DOI and legal confirmation, `purpose = OWN`; company manual order and shop reject `SELF` (400); tests.
+- [x] 3.2 Line discount (D6): discounted net half up four decimals, gross derived, undiscounted net kept, rates frozen; tests incl. DE zone, later rate change, customer lines without discount.
+- [x] 3.3 `CommissionService.bookOrder` rate 0 / amount 0 for `OWN` lines with PP/QP unchanged (D8); QP promote on fulfilment; tests.
+- [x] 3.4 Mails (D10): only partner mail with badge and discount for order and shipping; tests for the outbox.
+  - The company order notice stays (marked „Neue Eigenbestellung“): the company processes the order. Only the customer mails are dropped.
+- [x] 3.5 Order DTOs with purpose and discount fields; purpose filter in partner and company order lists; tests.
+- [x] 3.6 Partner dashboard: revenue/count/commission exclude `OWN`, separate „Eigenbestellungen“ figure, threshold progress; tests.
+- [x] 3.7 CSV order export columns „Art“ and „Eigenrabatt“; customer export origin „Eigenbedarf“; company Kunde edit on `SELF` rejected (409); tests.
+  - Customer workbook gains a last column „Herkunft“ (Portal/Eigenbedarf); own customers are selectable for export with an empty DOI status.
 - [ ] 3.8 Demo seeder: own-discount override in one cell, PHYSIOTRON-like threshold, one start value, one fulfilled own order (dev/demo only).
 
 ## 4. Frontend

@@ -94,6 +94,17 @@ public class OrderItem extends PanacheEntity {
         requiresInstructionSnapshot = product.requiresInstruction;
     }
 
+    // Own-order line (partner-own-order D6): keeps the undiscounted net, stores the discounted net
+    // (half up, four decimals) as the effective price and derives gross from it with the line's rate.
+    public void applyOwnDiscount(BigDecimal ratePercent) {
+        ownDiscountPercent = ratePercent;
+        undiscountedNetSnapshot = unitNetSnapshot;
+        BigDecimal factor = BigDecimal.valueOf(100).subtract(ratePercent);
+        unitNetSnapshot = unitNetSnapshot.multiply(factor)
+                .divide(BigDecimal.valueOf(100), ArticleTax.NET_SCALE, java.math.RoundingMode.HALF_UP);
+        unitPriceSnapshot = ArticleTax.grossFromNet(unitNetSnapshot, taxRatePercentSnapshot);
+    }
+
     public ArticleTax.Line taxLine() {
         return new ArticleTax.Line(unitPriceSnapshot, quantity, taxRatePercentSnapshot);
     }

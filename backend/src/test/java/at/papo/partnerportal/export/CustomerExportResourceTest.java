@@ -69,14 +69,14 @@ class CustomerExportResourceTest {
             var headers = List.of("Partnernummer", "Kundentyp", "Firmenname", "Anrede", "Vorname", "Nachname",
                     "E-Mail", "Telefon", "Rechnungsstraße und Hausnummer", "Rechnungs-PLZ", "Rechnungsort",
                     "Rechnungsland", "Lieferstraße und Hausnummer", "Liefer-PLZ", "Lieferort", "Lieferland",
-                    "Sprache", "Anlagedatum", "DOI-Status");
+                    "Sprache", "Anlagedatum", "DOI-Status", "Herkunft");
             assertEquals("Legacy", sheet.getRow(1).getCell(5).getStringCellValue());
             assertNull(sheet.getRow(1).getCell(7));
             assertNull(sheet.getRow(1).getCell(17));
             assertEquals(1, workbook.getNumberOfSheets());
             var expected = List.of("PARTNER-DEMO", "Firma", "@Firma", "Divers", "Jürgen", "=Formel",
                     "zero@example.at", "+43 123456", "Teststr. 1", "4020", "Linz", "AT",
-                    "-Straße 1", "01067", "Dresden", "DE", "EN", "02.01.2026", "Bestätigt");
+                    "-Straße 1", "01067", "Dresden", "DE", "EN", "02.01.2026", "Bestätigt", "Portal");
             assertEquals(expected.size(), sheet.getRow(0).getLastCellNum());
             assertEquals(expected.size(), sheet.getRow(2).getLastCellNum());
             for (int i = 0; i < expected.size(); i++) {

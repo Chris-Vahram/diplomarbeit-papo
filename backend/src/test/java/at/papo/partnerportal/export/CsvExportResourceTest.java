@@ -47,7 +47,7 @@ class CsvExportResourceTest {
 
         List<String> lines = decodeCsvLines(csv);
         assertEquals("\"Datum\";\"Partner\";\"Kunde\";\"Wert brutto\";\"Netto\";\"USt\";\"Provision %\";"
-                + "\"Provision\";\"Provisionsstatus\";\"Status\"", lines.get(0));
+                + "\"Provision\";\"Provisionsstatus\";\"Status\";\"Art\";\"Eigenrabatt\"", lines.get(0));
         // company-demo exports only company 1 orders (add-company-tenancy).
         assertEquals(Order.count("partner.company", TestCompanies.one()) + 1, lines.size());
 
@@ -55,7 +55,7 @@ class CsvExportResourceTest {
         String mullerLine = lines.stream().filter(line -> line.contains("Müller")).findFirst()
                 .orElseThrow(() -> new AssertionError("erwartete Umlaut-Zeile (Müller) nicht in Export gefunden"));
         // German-locale Excel: decimal comma, dd.MM.yyyy - not the raw dot-decimal/ISO form.
-        assertEquals("\"" + today + "\";\"Huemer GmbH\";\"Jürgen Müller\";\"89,90\";\"74,92\";\"14,98\";\"\";\"0,00\";\"vorläufig\";\"Eingereicht\"",
+        assertEquals("\"" + today + "\";\"Huemer GmbH\";\"Jürgen Müller\";\"89,90\";\"74,92\";\"14,98\";\"\";\"0,00\";\"vorläufig\";\"Eingereicht\";\"Kundenbestellung\";\"\"",
                 mullerLine);
     }
 
