@@ -50,7 +50,7 @@ public class CsvExportService {
         Map<Long, OrderCommission> commissionsByOrderId = commissionService.forOrders(orders);
 
         return writeCsv(new String[] { "Datum", "Partner", "Kunde", "Wert brutto", "Netto", "USt", "Provision %",
-                        "Provision", "Status" },
+                        "Provision", "Provisionsstatus", "Status" },
                 orders, order -> {
                     OrderCommission commission = commissionsByOrderId.get(order.id);
                     return new String[] {
@@ -64,6 +64,8 @@ public class CsvExportService {
                             commission != null && commission.percentUsed() != null
                                     ? formatMoney(commission.percentUsed()) : "",
                             commission != null ? formatMoney(commission.value()) : "",
+                            // Movement-based values stay provisional until settlement (commission-ledger spec).
+                            commission != null && commission.provisional() ? "vorläufig" : "",
                             STATUS_LABELS.get(order.status),
                     };
                 });
