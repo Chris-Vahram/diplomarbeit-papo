@@ -30,6 +30,9 @@ public class PartnerImportDefinition implements ImportDefinition {
     CurrentCompany currentCompany;
 
     @Inject
+    at.papo.partnerportal.security.CurrentActor currentActor;
+
+    @Inject
     BusinessTaxIdentifierValidator taxIdentifierValidator;
 
     private static final List<ImportField> FIELDS = List.of(
@@ -173,11 +176,11 @@ public class PartnerImportDefinition implements ImportDefinition {
                 mappedValues.get("taxIdentifierType"));
         partner.taxIdentifier = taxIdentifierValidator.normalize(new BusinessTaxIdentifierRequest(
                 mappedValues.get("taxCountry"), type, mappedValues.get("taxIdentifierValue")));
-        // Imported partners start at the lowest career level (data-import spec).
-        partner.careerLevel = CareerService.lowest(partner.company);
         Boolean active = parseBoolean(mappedValues.get("active"));
         partner.active = active == null || active;
         partner.persist();
+        // Imported partners start at the lowest career level, with history entry (data-import spec).
+        CareerService.assignStart(partner, currentActor.name());
     }
 
     private static void tooLong(Map<String, String> values, String key, String label, int max, List<String> errors) {

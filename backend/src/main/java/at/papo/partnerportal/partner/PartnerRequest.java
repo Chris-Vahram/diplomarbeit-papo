@@ -38,8 +38,6 @@ public class PartnerRequest {
     @Email(message = "E-Mail-Adresse ist ungültig.") @Size(max = 254, message = "E-Mail-Adresse ist zu lang.")
     private String email;
     private String phone;
-    // Only read on create (default: lowest level); later changes go through the level dialog with reason.
-    private Long careerLevelId;
     @Valid
     private BusinessTaxIdentifierRequest taxIdentifier;
     @Size(max = 4000, message = "Interne Notiz darf höchstens 4.000 Zeichen enthalten.")
@@ -88,10 +86,6 @@ public class PartnerRequest {
 
     public String phone() {
         return phone;
-    }
-
-    public Long careerLevelId() {
-        return careerLevelId;
     }
 
     public BusinessTaxIdentifierRequest taxIdentifier() {
@@ -148,10 +142,6 @@ public class PartnerRequest {
 
     public void setPhone(String phone) {
         this.phone = phone;
-    }
-
-    public void setCareerLevelId(Long careerLevelId) {
-        this.careerLevelId = careerLevelId;
     }
 
     public void setTaxIdentifier(BusinessTaxIdentifierRequest taxIdentifier) {

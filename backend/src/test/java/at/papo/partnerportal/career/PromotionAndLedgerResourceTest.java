@@ -156,6 +156,48 @@ class PromotionAndLedgerResourceTest {
         org.junit.jupiter.api.Assertions.assertEquals("Aufstieg 60", levelOf(partner));
     }
 
+    // Review fix: a manual demotion is not undone by the next booking; only a threshold above the
+    // QP at the manual change promotes again.
+    @Test
+    void manualDemotionHoldsUntilAHigherThresholdIsCrossed() {
+        String token = zwei();
+        level(60, "1000");
+        level(61, "5000");
+        int partner = partner();
+        correct(token, partner, "0", "1200", "0", "Übernahme aus Altsystem", null).statusCode(200);
+        org.junit.jupiter.api.Assertions.assertEquals("Aufstieg 60", levelOf(partner));
+        int lowest = given().auth().oauth2(token).when().get("/api/company/career-levels")
+                .then().extract().path("[0].id");
+        given().auth().oauth2(token).contentType("application/json")
+                .body("{\"levelId\":" + lowest + ",\"reason\":\"Verstoß gegen Vertriebsregeln\"}")
+                .when().put("/api/company/partners/" + partner + "/career-level").then().statusCode(200);
+
+        correct(token, partner, "0", "5", "0", "Nachbuchung", null).statusCode(200);
+        org.junit.jupiter.api.Assertions.assertEquals("Stufe 1", levelOf(partner));
+
+        correct(token, partner, "0", "4000", "0", "Nachbuchung groß", null).statusCode(200);
+        org.junit.jupiter.api.Assertions.assertEquals("Aufstieg 61", levelOf(partner));
+    }
+
+    // Review fix: the first level is part of the history and cannot be chosen on create.
+    @Test
+    void newPartnerStartsAtLowestLevelWithHistoryEntry() {
+        String token = zwei();
+        int higher = level(60, "1000");
+        int id = given().auth().oauth2(token).contentType("application/json")
+                .body("{\"partnerNumber\":\"PRM-" + System.nanoTime() + "\",\"firstName\":\"Start\",\"lastName\":\"Test\","
+                        + "\"address\":" + ADDRESS + ",\"taxIdentifier\":" + TAX + ",\"careerLevelId\":" + higher + "}")
+                .when().post("/api/company/partners").then().statusCode(200).extract().path("id");
+        partners.add(id);
+        org.junit.jupiter.api.Assertions.assertEquals("Stufe 1", levelOf(id));
+        given().auth().oauth2(token).when().get("/api/company/partners/" + id + "/career-level/history").then()
+                .statusCode(200)
+                .body("size()", is(1))
+                .body("[0].cause", is("START"))
+                .body("[0].toLevelName", is("Stufe 1"))
+                .body("[0].changedBy", is("company-zwei"));
+    }
+
     @Test
     void correctionCanSkipLevels() {
         level(60, "1000");

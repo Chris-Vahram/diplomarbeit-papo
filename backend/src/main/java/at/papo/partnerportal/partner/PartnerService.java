@@ -23,6 +23,9 @@ public class PartnerService {
     @Inject
     CurrentCompany currentCompany;
 
+    @Inject
+    at.papo.partnerportal.security.CurrentActor currentActor;
+
     public List<CompanyPartnerDto> list() {
         return list(currentCompany.resolve());
     }
@@ -54,10 +57,10 @@ public class PartnerService {
         partner.company = company;
         partner.partnerNumber = partnerNumber;
         applyCompanyFields(partner, request);
-        // New partners start at the lowest level unless the form chose another one (D11).
-        partner.careerLevel = request.careerLevelId() == null ? CareerService.lowest(company)
-                : CareerService.findOwn(company, request.careerLevelId());
         partner.persist();
+        // New partners start at the lowest level with a history entry; other levels only through the
+        // level dialog with reason (career-levels spec).
+        CareerService.assignStart(partner, currentActor.name());
         return CompanyPartnerDto.from(partner);
     }
 

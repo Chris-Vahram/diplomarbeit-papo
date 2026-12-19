@@ -11,7 +11,7 @@ import { renderShopStatus, shopActionButton } from "../lib/shop-status.js";
 import { formatInstantDate } from "../lib/doi.js";
 
 // Level change causes (career-levels spec), as shown in the history.
-const LEVEL_CAUSE_LABELS = { AUTO: "Automatisch", MANUAL: "Manuell", MIGRATION: "Umstellung" };
+const LEVEL_CAUSE_LABELS = { AUTO: "Automatisch", MANUAL: "Manuell", MIGRATION: "Umstellung", START: "Anlage" };
 
 // Derived training state per Fachbereich (add-partner-training-model D3); "Krönchen" = AKTUELL.
 const TRAINING_STATE_LABELS = {
@@ -77,7 +77,7 @@ class CompanyPartnerListPage extends HTMLElement {
             <form-field label="Karrierestufe" name="careerLevelId">
               <select name="careerLevelId"></select>
             </form-field>
-            <p class="form-hint" id="career-level-hint" hidden>Die Stufe ändern Sie in der Partnerliste über „Stufe“, mit Grund.</p>
+            <p class="form-hint" id="career-level-hint"></p>
             <form-field class="form-field--wide" label="Interne Notiz" name="internalNote">
               <textarea name="internalNote" maxlength="4000" rows="3" placeholder="Nur für das Unternehmen sichtbar"></textarea>
             </form-field>`)}
@@ -948,10 +948,11 @@ class CompanyPartnerListPage extends HTMLElement {
     this.form.reset();
     fillTaxIdentifier(this.form, null);
     this.form.elements.id.value = "";
-    // New partners start at the lowest level unless another one is chosen (career-levels spec).
+    // New partners always start at the lowest level (career-levels spec).
     this.renderLevelOptions(this.form.elements.careerLevelId, this.levels?.[0]?.id);
-    this.form.elements.careerLevelId.disabled = false;
-    this.querySelector("#career-level-hint").hidden = true;
+    this.form.elements.careerLevelId.disabled = true;
+    this.querySelector("#career-level-hint").textContent =
+      "Neue Partner starten auf der niedrigsten Stufe. Danach ändern Sie die Stufe über „Stufe“, mit Grund.";
     this.partnerNumberHint.hidden = true;
     this.formSteps.start(0);
     this.modal.setAttribute("title", "Neuer Partner");
@@ -980,7 +981,7 @@ class CompanyPartnerListPage extends HTMLElement {
 
     this.renderLevelOptions(this.form.elements.careerLevelId, partner.careerLevelId);
     this.form.elements.careerLevelId.disabled = true;
-    this.querySelector("#career-level-hint").hidden = false;
+    this.querySelector("#career-level-hint").textContent = "Die Stufe ändern Sie in der Partnerliste über „Stufe“, mit Grund.";
     this.formSteps.start(-1);
 
     this.modal.setAttribute("title", "Partner bearbeiten");
@@ -1107,8 +1108,6 @@ class CompanyPartnerListPage extends HTMLElement {
       internalNote: data.get("internalNote"),
       active: this.form.elements.active.checked,
     };
-    // Only read on create; later changes go through the level dialog.
-    if (!id && data.get("careerLevelId")) payload.careerLevelId = Number(data.get("careerLevelId"));
 
     try {
       if (id) {

@@ -22,7 +22,8 @@ import java.time.Instant;
         columnList = "partner_id, changed_at"))
 public class PartnerLevelChange extends PanacheEntity {
 
-    public enum Cause { AUTO, MANUAL, MIGRATION }
+    // START = first level of a newly created or imported partner.
+    public enum Cause { AUTO, MANUAL, MIGRATION, START }
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "company_id", nullable = false, updatable = false)
@@ -50,6 +51,11 @@ public class PartnerLevelChange extends PanacheEntity {
 
     @Column(length = 500, updatable = false)
     public String reason;
+
+    // Qualifying QP at the time of the change. After a manual change, automatic promotion only
+    // counts thresholds above this value, so a manual demotion is not undone by the next booking.
+    @Column(name = "qualifying_qp", precision = 12, scale = 2, updatable = false)
+    public java.math.BigDecimal qualifyingQp;
 
     @Column(name = "changed_at", nullable = false, updatable = false)
     public Instant changedAt = Instant.now();

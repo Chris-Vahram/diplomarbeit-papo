@@ -159,15 +159,22 @@ public class CareerService {
 
     // Automatic promotion (career-levels spec, design D7; assumptions A-14 K1-K3): QP of the
     // partner's movements of fulfilled orders plus those without order (corrections), summed over
-    // all time. Moves up to the highest reached level, never down. Locks the partner row.
+    // all time. Moves up to the highest reached level, never down. After a manual change only
+    // thresholds above the QP of that change count, so a manual demotion holds until the partner
+    // earns past the next threshold again. Locks the partner row.
     @Transactional
     public void evaluatePromotion(Partner partner) {
         Partner locked = lockPartner(partner.company, partner.id);
         BigDecimal qp = qualifyingQp(locked);
         int currentRank = locked.careerLevel == null ? 0 : locked.careerLevel.rank;
+        PartnerLevelChange lastManual = PartnerLevelChange.<PartnerLevelChange>find(
+                "partner = ?1 and cause = ?2 order by changedAt desc, id desc", locked,
+                PartnerLevelChange.Cause.MANUAL).firstResult();
+        BigDecimal floor = lastManual == null ? null : lastManual.qualifyingQp;
         CareerLevel target = null;
         for (CareerLevel level : levels(locked.company)) {
-            if (level.rank > currentRank && level.qpThreshold.compareTo(qp) <= 0) {
+            if (level.rank > currentRank && level.qpThreshold.compareTo(qp) <= 0
+                    && (floor == null || level.qpThreshold.compareTo(floor) > 0)) {
                 target = level;
             }
         }
@@ -198,7 +205,7 @@ public class CareerService {
     }
 
     // Sets the level and stores the history entry; the caller holds the partner row lock.
-    static PartnerLevelChange record(Partner partner, CareerLevel target, PartnerLevelChange.Cause cause,
+    public static PartnerLevelChange record(Partner partner, CareerLevel target, PartnerLevelChange.Cause cause,
             String reason, String actor) {
         PartnerLevelChange change = new PartnerLevelChange();
         change.company = partner.company;
@@ -212,6 +219,7 @@ public class CareerService {
         change.cause = cause;
         change.reason = reason;
         change.changedBy = actor;
+        change.qualifyingQp = partner.id == null ? BigDecimal.ZERO.setScale(2) : qualifyingQp(partner);
         change.persist();
         partner.careerLevel = target;
         return change;
@@ -248,13 +256,35 @@ public class CareerService {
         return CareerLevel.<CareerLevel>find("company = ?1 order by rank", company).list();
     }
 
-    // Level of new and imported partners (career-levels spec): the company's lowest rank.
+    // Level of new and imported partners (career-levels spec): the company's lowest rank. A company
+    // provisioned while the application runs has no level yet; it gets "Stufe 1" at 0 QP here,
+    // under the company row lock, like the startup migration would create it.
     public static CareerLevel lowest(CompanyProfile company) {
         CareerLevel level = CareerLevel.find("company = ?1 order by rank", company).firstResult();
+        if (level != null) {
+            return level;
+        }
+        var entityManager = CareerLevel.getEntityManager();
+        entityManager.lock(entityManager.contains(company) ? company
+                : entityManager.find(CompanyProfile.class, company.id), jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        level = CareerLevel.find("company = ?1 order by rank", company).firstResult();
         if (level == null) {
-            throw new IllegalStateException("Firma ohne Karrierestufe.");
+            level = new CareerLevel();
+            level.company = company;
+            level.rank = 1;
+            level.name = "Stufe 1";
+            level.normalizedName = "stufe 1";
+            level.qpThreshold = BigDecimal.ZERO.setScale(2);
+            level.updatedBy = "system";
+            level.persist();
         }
         return level;
+    }
+
+    // First level of a new or imported partner, with history entry (cause START). The partner
+    // must be persisted, since the history references it.
+    public static void assignStart(Partner partner, String actor) {
+        record(partner, lowest(partner.company), PartnerLevelChange.Cause.START, null, actor);
     }
 
     public static CareerLevel findOwn(CompanyProfile company, Long id) {

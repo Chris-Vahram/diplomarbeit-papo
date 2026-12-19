@@ -115,6 +115,9 @@ public class DemoDataSeeder {
     LegalTextArchive legalTextArchive;
 
     @Inject
+    at.papo.partnerportal.training.InstructionStatusMigrationService instructionStatusMigrationService;
+
+    @Inject
     at.papo.partnerportal.career.CareerLevelMigrationService careerLevelMigrationService;
 
     @Inject
@@ -173,6 +176,7 @@ public class DemoDataSeeder {
         orderCustomerSnapshotMigrationService.migrate();
         customerDoiMigrationService.migrate();
         legalTextArchive.migrate();
+        instructionStatusMigrationService.migrate();
         careerLevelMigrationService.migrate();
     }
 
@@ -453,7 +457,8 @@ public class DemoDataSeeder {
                 default -> accessories;
             };
         }
-        Partner.<Partner>list("company", company).forEach(partner -> partner.careerLevel = first);
+        Partner.<Partner>list("company", company).forEach(partner -> at.papo.partnerportal.career.CareerService.record(
+                partner, first, at.papo.partnerportal.career.PartnerLevelChange.Cause.START, null, "system"));
     }
 
     private CareerLevel level(int rank, String name, String threshold) {
