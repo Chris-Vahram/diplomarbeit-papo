@@ -503,7 +503,8 @@ nicht.
 
 - Ist niemand für einen Bonus qualifiziert, wird der Geldbetrag dem Pool gutgeschrieben.
 - Der Pool ist die letzte Station: Ist der Verkäufer nicht berechtigt, bleibt der Bonus offen, bis eine andere
-  berechtigte Person zugeteilt ist oder die Firma feststellt, dass es keine gibt (T-06).
+  berechtigte Person zugeteilt ist oder die Firma den Einschulungsvorgang mit Grund auf „Keine berechtigte Person“
+  setzt (T-06). Erst dieser Abschluss führt den Bonus dem Pool zu.
 - Der Pool ist ein Konto im Profil der Firma, eines je Firma. Jede Zuführung, Verwendung und Korrektur ist eine eigene
   Buchung mit Zeitpunkt, Betrag und Grund. Buchungen werden nicht überschrieben.
 - Stand und Verlauf sieht nur die Firma (§14). Partner haben keine Einsicht.
@@ -517,17 +518,7 @@ nicht.
 Einschulungsvorgang (4C.2). Bis dahin kann der Pool als Konto bestehen, aber keine automatischen Zuführungen aus dem
 Einschulungsbonus erhalten.
 
-**Rückfragen an die Firma**
-
-| Nr. | Offene Frage |
-|---|---|
-| P1 | Was ist mit „Partnerqualifikation“ in §10.5 gemeint: Einschulungsberechtigung, Karrierestufe oder etwas anderes? |
-| P2 | Welche Boni können in den Pool fließen: nur der Einschulungsbonus oder weitere? |
-| P3 | Wer stellt fest, dass es keine berechtigte Person gibt, und gibt es dafür eine Frist? |
-| P4 | Welcher Zeitpunkt zählt für die Berechtigung: Bestellung, Zuteilung, Durchführung oder Bezahlung? |
-| P5 | Kann ein Betrag aus dem Pool zurückgebucht werden, wenn später doch eine berechtigte Person die Einschulung durchführt? |
-| P6 | Fließt bei einem Eigeneinkauf mit Eigenrabatt (§10.2) nichts in den Pool, weil der Bonus dort gar nicht entsteht? |
-| P7 | Wer verwendet Geld aus dem Pool, wofür, und darf der Stand durch Stornos negativ werden? |
+**Rückfragen an die Firma:** [Fragen an die Firma, Abschnitt „Bonuspool“](Fragen_an_die_Firma.md).
 
 ---
 
@@ -563,14 +554,4 @@ Bezahldatum und Abrechnungslauf lässt sich nicht automatisch feststellen, wann 
 - **Kein Abrechnungslauf (§10.6, BR-28):** Alle Werte bleiben „vorläufig“. Bezahldatum und Abrechnung folgen mit B-07.
 - **Keine Bewegungen aus Storno und Retoure:** Bis 5T.2 bucht die Firma solche Fälle als Korrektur mit Grund.
 
-**Rückfragen an die Firma**
-
-| Nr. | Offene Frage |
-|---|---|
-| K1 | Über welchen Zeitraum werden QP für die Stufe gezählt: seit Beginn, je Monat oder Jahr, oder rollierend? |
-| K2 | Kann ein Partner wieder absteigen? Wenn ja, automatisch oder nur durch die Firma? |
-| K3 | Zählen vorläufige QP schon für den Aufstieg oder erst bezahlte oder abgerechnete? |
-| K4 | Ab wann gilt der Satz einer neuen Stufe: sofort, für neue Bestellungen oder ab dem nächsten Abrechnungszeitraum? |
-| K5 | Mit welcher Stufe und welchen QP starten bestehende Partner? |
-| K6 | Welcher Satz gilt für Artikel ohne Provisionsmodell („KEINES“), die trotzdem PP haben? |
-| K7 | Wer erfasst das Bezahldatum, solange es keine Anbindung an die Buchhaltung gibt? |
+**Rückfragen an die Firma:** [Fragen an die Firma, Abschnitt „Karrierestufen“](Fragen_an_die_Firma.md).

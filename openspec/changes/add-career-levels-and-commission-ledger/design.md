@@ -64,4 +64,4 @@ Startup migration (idempotent, like `CompanyTenancyMigrationService`): per compa
 
 ## Open Questions
 
-Company answers may change D7, D8 and D3 before or after implementation (A-13 P1–P7, A-14 K1–K7). Most relevant: K1–K3 (QP period, demotion, provisional QP), K4 (when a new rate applies), P7 (negative pool balance).
+Company answers may change D7, D8 and D3 before or after implementation (A-13 BP1–BP7, A-14 K1–K7, in `Documentation/Fragen_an_die_Firma.md`). Most relevant: K1–K3 (QP period, demotion, provisional QP), K4 (when a new rate applies), BP7 (negative pool balance).
