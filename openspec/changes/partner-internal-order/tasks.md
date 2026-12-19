@@ -41,5 +41,5 @@
 ## 5. Documentation and verification
 
 - [x] 5.1 Deviation A-15 in `Documentation/Abweichungen_Pflichtenheft.md` (fulfilled instead of paid, no reduction by withdrawals, rounding, QP of own orders, no commission on undiscounted own orders); questions in `Documentation/Fragen_an_die_Firma.md`; update 4T.2 status in `Specification/AUFGABENPLAN_2026-12.md`.
-- [ ] 5.2 Full backend test suite (`-Dquarkus.http.test-port=8091`), JavaScript syntax check, `git diff --check`, `openspec validate partner-internal-order --strict`.
+- [x] 5.2 Full backend test suite (`-Dquarkus.http.test-port=8091`), JavaScript syntax check, `git diff --check`, `openspec validate partner-internal-order --strict`.
 - [ ] 5.3 Manual check in the browser: own order with discount, below threshold, missing master data, company views and export.
