@@ -35,6 +35,9 @@ public class PartnerImportDefinition implements ImportDefinition {
     @Inject
     BusinessTaxIdentifierValidator taxIdentifierValidator;
 
+    @Inject
+    at.papo.partnerportal.customer.OwnCustomerService ownCustomerService;
+
     private static final List<ImportField> FIELDS = List.of(
             new ImportField("partnerNumber", "Partnernummer", true,
                     List.of("partner nr", "partnernr", "nummer", "partner number", "kundennummer"),
@@ -181,6 +184,7 @@ public class PartnerImportDefinition implements ImportDefinition {
         partner.persist();
         // Imported partners start at the lowest career level, with history entry (data-import spec).
         CareerService.assignStart(partner, currentActor.name());
+        ownCustomerService.sync(partner);
     }
 
     private static void tooLong(Map<String, String> values, String key, String label, int max, List<String> errors) {

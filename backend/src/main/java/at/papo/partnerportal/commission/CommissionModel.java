@@ -29,4 +29,8 @@ public class CommissionModel extends PanacheEntity {
 
     @Column(nullable = false)
     public boolean active = true;
+
+    // "Eigenrabatt ab kumulierten PP" (partner-own-order D4); null = discount applies immediately.
+    @Column(name = "own_discount_threshold_pp", precision = 12, scale = 2)
+    public java.math.BigDecimal ownDiscountThresholdPp;
 }

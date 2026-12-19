@@ -562,3 +562,38 @@ Bezahldatum und Abrechnungslauf lässt sich nicht automatisch feststellen, wann 
   werden nicht in PP umgerechnet und zählen nicht zu den QP.
 
 **Rückfragen an die Firma:** [Fragen an die Firma, Abschnitt „Karrierestufen“](Fragen_an_die_Firma.md).
+
+## A-15 — Eigenbestellung: abgeschlossen statt bezahlt und weitere Annahmen
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §10.2; BR-25 bis BR-27; T-17 bis T-20; Test- und Änderungsliste vom 03.11.2026, Punkt 1; Besprechung vom 16.11.2026 |
+| **Datum** | 19.12.2026 |
+| **Status** | mit Firma abzustimmen; mit Annahmen umgesetzt |
+| **Change** | `partner-internal-order` (4T.2) |
+
+**Was im Pflichtenheft geklärt ist:** Bei einer Bestellung für den eigenen Bedarf erhält der Partner statt einer
+Provision einen Eigenrabatt in Höhe des Satzes seiner Stufe für das Provisionsmodell des Artikels. Für Geräte gilt der
+Rabatt erst ab 15.000 kumulierten PP aus bezahlten Eigenbestellungen, einschließlich eines erfassten Startwerts.
+
+**Geplante Umsetzung (Annahmen bis zur Antwort der Firma):**
+
+- Jeder Partner hat einen eigenen Endkunden „Eigenbedarf“, der aus seinen Stammdaten übernommen wird.
+- Der Eigenrabatt folgt dem Verkaufsanteil der Stufe; die Firma kann je Stufe und Modell einen eigenen Satz eintragen.
+- Die Schwelle ist je Provisionsmodell einstellbar und nicht fest an ein Modell gebunden.
+- Der Rabatt wird vom Nettopreis abgezogen, kaufmännisch auf vier Nachkommastellen gerundet; der Bruttopreis wird daraus
+  berechnet.
+- Eigenbestellungen bringen keine Provision, auch wenn unter der Schwelle kein Rabatt gewährt wird.
+- Die Firma kann eine Eigenbestellung im Namen des Partners erfassen (z. B. nach einem Anruf); gespeichert wird, wer
+  sie erfasst hat. Über den Webshop sind Eigenbestellungen nicht möglich.
+- PP und QP von Eigenbestellungen werden gebucht; die QP zählen für die Karrierestufe.
+
+**Was abweicht:**
+
+- **Abgeschlossen statt bezahlt:** Es gibt noch kein Bezahldatum (B-07). Für die kumulierten PP zählen daher
+  abgeschlossene Eigenbestellungen.
+- **Keine Minderung durch Widerruf oder Retoure:** Die kumulierten PP sinken erst mit 5T.2.
+- **Erreichen der Schwelle:** Die Bestellung, mit der die Schwelle erreicht wird, bleibt ohne Rabatt; erst Bestellungen
+  nach ihrem Abschluss werden rabattiert.
+
+**Rückfragen an die Firma:** [Fragen an die Firma, Abschnitt „Eigenbestellung“](Fragen_an_die_Firma.md).

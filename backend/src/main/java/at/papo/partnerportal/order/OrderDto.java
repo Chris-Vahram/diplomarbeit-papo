@@ -29,6 +29,15 @@ public record OrderDto(
         boolean commissionProvisional,
         boolean seenByCompany,
         OrderOrigin origin,
+        // CUSTOMER or OWN ("Eigenbestellung", partner-own-order); ownDiscountValue = undiscounted minus
+        // discounted net total of an own order, null for customer orders.
+        OrderPurpose purpose,
+        BigDecimal ownDiscountValue,
+        // Who entered an own order (partner-own-order D11); null for customer orders. The login is
+        // set only in company responses.
+        at.papo.partnerportal.legal.OrderConfirmation.ActorRole enteredByRole,
+        java.time.Instant enteredAt,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String enteredByLogin,
         // Only on create/status responses: what happened to the customer mail of this event
         // (order-emails spec); absent in lists.
         @JsonInclude(JsonInclude.Include.NON_NULL) String customerEmailNotice,
@@ -43,16 +52,45 @@ public record OrderDto(
                 commission != null ? commission.percentUsed() : null,
                 commission != null ? commission.value() : null,
                 commission != null && commission.provisional(),
-                order.seenByCompany, order.origin, null, null);
+                order.seenByCompany, order.origin, purpose(order), ownDiscountValue(order),
+                order.enteredByRole, order.enteredAt, null, null, null);
     }
 
     public OrderDto withNotice(String notice) {
         return new OrderDto(id, orderDate, partnerId, partnerName, kunde, customer, priceZone, status, orderValue, netValue, taxValue, items,
-                commissionPercentUsed, commissionValue, commissionProvisional, seenByCompany, origin, notice, confirmation);
+                commissionPercentUsed, commissionValue, commissionProvisional, seenByCompany, origin, purpose, ownDiscountValue,
+                enteredByRole, enteredAt, enteredByLogin, notice, confirmation);
     }
 
     public OrderDto withConfirmation(OrderConfirmationDto value) {
         return new OrderDto(id, orderDate, partnerId, partnerName, kunde, customer, priceZone, status, orderValue, netValue, taxValue, items,
-                commissionPercentUsed, commissionValue, commissionProvisional, seenByCompany, origin, customerEmailNotice, value);
+                commissionPercentUsed, commissionValue, commissionProvisional, seenByCompany, origin, purpose, ownDiscountValue,
+                enteredByRole, enteredAt, enteredByLogin, customerEmailNotice, value);
+    }
+
+    // Company responses only: the login that entered an own order.
+    public OrderDto withEnteredByLogin(String login) {
+        return new OrderDto(id, orderDate, partnerId, partnerName, kunde, customer, priceZone, status, orderValue, netValue, taxValue, items,
+                commissionPercentUsed, commissionValue, commissionProvisional, seenByCompany, origin, purpose, ownDiscountValue,
+                enteredByRole, enteredAt, login, customerEmailNotice, confirmation);
+    }
+
+    static OrderPurpose purpose(Order order) {
+        return order.purpose == null ? OrderPurpose.CUSTOMER : order.purpose;
+    }
+
+    // Sum over lines of (undiscounted - discounted net) x quantity, half up to cents.
+    public static BigDecimal ownDiscountValue(Order order) {
+        if (order.purpose != OrderPurpose.OWN) {
+            return null;
+        }
+        BigDecimal sum = BigDecimal.ZERO;
+        for (OrderItem item : order.items) {
+            if (item.undiscountedNetSnapshot != null && item.unitNetSnapshot != null) {
+                sum = sum.add(item.undiscountedNetSnapshot.subtract(item.unitNetSnapshot)
+                        .multiply(BigDecimal.valueOf(item.quantity)));
+            }
+        }
+        return sum.setScale(2, java.math.RoundingMode.HALF_UP);
     }
 }

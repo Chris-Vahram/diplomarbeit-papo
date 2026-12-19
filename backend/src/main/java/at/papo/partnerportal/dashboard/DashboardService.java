@@ -5,6 +5,8 @@ import at.papo.partnerportal.commission.CommissionService;
 import at.papo.partnerportal.enablement.EnablementService;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.order.OrderDto;
+import at.papo.partnerportal.order.OrderPurpose;
+import at.papo.partnerportal.order.OwnPurchaseService;
 import at.papo.partnerportal.order.OrderStatus;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.product.Product;
@@ -34,8 +36,16 @@ public class DashboardService {
     @Inject
     EnablementService enablementService;
 
+    @Inject
+    OwnPurchaseService ownPurchaseService;
+
     public PartnerDashboardDto buildForPartner(Partner partner) {
-        List<Order> fulfilledOrders = Order.list("partner = ?1 and status = ?2", partner, OrderStatus.FULFILLED);
+        List<Order> allFulfilled = Order.list("partner = ?1 and status = ?2", partner, OrderStatus.FULFILLED);
+        // Own orders are no sales revenue (partner-own-order); shown as their own figure.
+        List<Order> fulfilledOrders = allFulfilled.stream().filter(order -> order.purpose != OrderPurpose.OWN).toList();
+        List<Order> ownOrders = allFulfilled.stream().filter(order -> order.purpose == OrderPurpose.OWN).toList();
+        BigDecimal ownOrderValue = ownOrders.stream().map(order -> order.orderValue)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalRevenue = fulfilledOrders.stream()
                 .map(order -> order.orderValue)
@@ -60,7 +70,8 @@ public class DashboardService {
                 .toList();
 
         return new PartnerDashboardDto(totalCommission, totalRevenue, fulfilledOrders.size(),
-                enablementService.countEnabledForPartner(partner), Product.count("company", partner.company), latestOrders);
+                enablementService.countEnabledForPartner(partner), Product.count("company", partner.company), latestOrders,
+                ownOrders.size(), ownOrderValue, ownPurchaseService.progress(partner));
     }
 
     // Two list queries + a batch commission lookup (same pattern as OrderService.listAll)

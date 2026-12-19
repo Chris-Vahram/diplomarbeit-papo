@@ -5,6 +5,8 @@ import at.papo.partnerportal.commission.CommissionRecord;
 import at.papo.partnerportal.commission.CommissionService;
 import at.papo.partnerportal.commission.OrderCommission;
 import at.papo.partnerportal.order.Order;
+import at.papo.partnerportal.order.OrderDto;
+import at.papo.partnerportal.order.OrderPurpose;
 import at.papo.partnerportal.order.OrderStatus;
 import at.papo.partnerportal.security.CurrentCompany;
 import com.opencsv.CSVWriter;
@@ -50,7 +52,7 @@ public class CsvExportService {
         Map<Long, OrderCommission> commissionsByOrderId = commissionService.forOrders(orders);
 
         return writeCsv(new String[] { "Datum", "Partner", "Kunde", "Wert brutto", "Netto", "USt", "Provision %",
-                        "Provision", "Provisionsstatus", "Status" },
+                        "Provision", "Provisionsstatus", "Status", "Art", "Eigenrabatt" },
                 orders, order -> {
                     OrderCommission commission = commissionsByOrderId.get(order.id);
                     return new String[] {
@@ -67,6 +69,9 @@ public class CsvExportService {
                             // Movement-based values stay provisional until settlement (commission-ledger spec).
                             commission != null && commission.provisional() ? "vorläufig" : "",
                             STATUS_LABELS.get(order.status),
+                            // partner-own-order: purpose and discount amount of own orders.
+                            order.purpose == OrderPurpose.OWN ? "Eigenbestellung" : "Kundenbestellung",
+                            order.purpose == OrderPurpose.OWN ? formatMoney(OrderDto.ownDiscountValue(order)) : "",
                     };
                 });
     }

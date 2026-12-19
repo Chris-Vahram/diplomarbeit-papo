@@ -6,6 +6,7 @@ import at.papo.partnerportal.commission.CommissionMovement.Account;
 import at.papo.partnerportal.commission.CommissionMovement.Kind;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.order.OrderItem;
+import at.papo.partnerportal.order.OrderPurpose;
 import at.papo.partnerportal.partner.Partner;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -37,7 +38,9 @@ public class CommissionService {
         BigDecimal total = BigDecimal.ZERO.setScale(2);
         for (OrderItem item : order.items) {
             CommissionModel model = item.product.commissionModel;
-            BigDecimal rate = model == null ? BigDecimal.ZERO.setScale(2)
+            // Own orders: the own discount replaces the commission (partner-own-order D8); PP and QP
+            // stay booked so they count for promotion.
+            BigDecimal rate = model == null || order.purpose == OrderPurpose.OWN ? BigDecimal.ZERO.setScale(2)
                     : rates.getOrDefault(model.id, BigDecimal.ZERO.setScale(2));
             CommissionMovement movement = new CommissionMovement();
             movement.company = partner.company;

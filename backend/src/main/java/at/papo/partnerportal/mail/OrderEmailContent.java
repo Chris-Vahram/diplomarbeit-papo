@@ -9,6 +9,7 @@ import at.papo.partnerportal.doi.LegalVersions;
 import at.papo.partnerportal.legal.OrderConfirmation;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.order.OrderOrigin;
+import at.papo.partnerportal.order.OrderPurpose;
 import io.quarkus.mailer.Mail;
 
 import java.math.BigDecimal;
@@ -41,6 +42,7 @@ final class OrderEmailContent {
             mail.banner("Testumleitung – ursprünglich an: " + roleLabel(email.recipientRole));
         }
         String number = "Bestellung Nr. " + order.id + " vom " + order.orderDate.format(DATE);
+        boolean own = order.purpose == OrderPurpose.OWN;
         switch (email.type) {
             case ORDER_CONFIRMATION -> {
                 subject = "Ihre Bestellung Nr. " + order.id + " ist eingegangen";
@@ -61,16 +63,30 @@ final class OrderEmailContent {
                 appendContact(mail, order);
             }
             case SHIPPING_CONFIRMATION -> {
-                subject = "Ihre Bestellung Nr. " + order.id + " wurde abgeschlossen";
-                mail.title("Ihre Bestellung ist abgeschlossen", number)
+                subject = (own ? "Ihre Eigenbestellung Nr. " : "Ihre Bestellung Nr. ") + order.id + " wurde abgeschlossen";
+                mail.title(own ? "Ihre Eigenbestellung ist abgeschlossen" : "Ihre Bestellung ist abgeschlossen", number)
                         .paragraph("Guten Tag " + order.customerPersonName() + ",")
-                        .paragraph("Ihre Bestellung bei " + sender + " wurde abgeschlossen. Sie umfasst diese Artikel:")
+                        .paragraph("Ihre " + (own ? "Eigenbestellung" : "Bestellung") + " bei " + sender
+                                + " wurde abgeschlossen. Sie umfasst diese Artikel:")
                         .section("Bestellte Artikel")
-                        .items(items(order, false));
+                        .items(items(order, own));
                 appendDelivery(mail, order);
                 appendContact(mail, order);
             }
             case ORDER_NOTICE_PARTNER -> {
+                if (own) {
+                    subject = "Ihre Eigenbestellung Nr. " + order.id + " ist eingegangen";
+                    mail.title("Eigenbestellung eingegangen", number)
+                            .paragraph("Guten Tag,")
+                            .paragraph("Ihre Eigenbestellung bei " + sender + " ist eingegangen. "
+                                    + "Der Eigenrabatt ist in den Preisen bereits abgezogen.");
+                    if (order.enteredByRole == at.papo.partnerportal.legal.OrderConfirmation.ActorRole.COMPANY) {
+                        mail.paragraph("Die Firma hat diese Eigenbestellung in Ihrem Namen erfasst.");
+                    }
+                    appendBusiness(mail, order, false);
+                    appendDelivery(mail, order);
+                    break;
+                }
                 subject = "Neue Bestellung Nr. " + order.id + " für " + order.customerDisplayName();
                 mail.title("Neue Bestellung für " + order.customerDisplayName(), number)
                         .paragraph("Guten Tag,")
@@ -80,8 +96,9 @@ final class OrderEmailContent {
                 appendBusiness(mail, order, false);
             }
             case ORDER_NOTICE_COMPANY -> {
-                subject = "Neue Bestellung Nr. " + order.id + " von " + order.partner.displayName();
-                mail.title("Neue Bestellung von " + order.partner.displayName(), number)
+                String label = own ? "Neue Eigenbestellung" : "Neue Bestellung";
+                subject = label + " Nr. " + order.id + " von " + order.partner.displayName();
+                mail.title(label + " von " + order.partner.displayName(), number)
                         .paragraph("Guten Tag,")
                         .paragraph("im Partnerportal ist eine neue Bestellung eingegangen.");
                 appendBusiness(mail, order, true);
@@ -97,7 +114,8 @@ final class OrderEmailContent {
         if (withPartner) {
             mail.section("Übersicht").facts(List.of(
                     new String[] {"Partner", order.partner.displayName() + " (" + order.partner.partnerNumber + ")"},
-                    new String[] {"Endkunde", order.customerDisplayName()}));
+                    order.purpose == OrderPurpose.OWN ? new String[] {"Art", "Eigenbestellung"}
+                            : new String[] {"Endkunde", order.customerDisplayName()}));
         }
         mail.section("Artikel").items(items(order, true));
         List<String[]> totals = new ArrayList<>();
@@ -120,9 +138,19 @@ final class OrderEmailContent {
     private static List<MailLayout.Item> items(Order order, boolean withPrices) {
         NumberFormat eur = NumberFormat.getCurrencyInstance(DE_AT);
         return order.items.stream().map(item -> withPrices
-                ? new MailLayout.Item(item.quantity, item.product.name, eur.format(item.unitPriceSnapshot),
+                ? new MailLayout.Item(item.quantity, item.product.name + discountLabel(item), eur.format(item.unitPriceSnapshot),
                         eur.format(item.unitPriceSnapshot.multiply(BigDecimal.valueOf(item.quantity))))
                 : new MailLayout.Item(item.quantity, item.product.name, null, null)).toList();
+    }
+
+    // Own-order line with applied discount (partner-own-order D10); empty otherwise.
+    private static String discountLabel(at.papo.partnerportal.order.OrderItem item) {
+        if (item.ownDiscountPercent == null || item.ownDiscountPercent.signum() == 0) {
+            return "";
+        }
+        NumberFormat percent = NumberFormat.getNumberInstance(DE_AT);
+        percent.setMaximumFractionDigits(2);
+        return " (" + percent.format(item.ownDiscountPercent) + " % Eigenrabatt)";
     }
 
     // Delivery address stored with the order at submission (snapshot-order-addresses D2).

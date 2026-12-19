@@ -11,7 +11,7 @@ The system SHALL store commission values as movements with account, partner, opt
 - **THEN** the request is rejected and the movement stays unchanged
 
 ### Requirement: Order books one sales movement per line
-On every order creation path (partner, company manual order, shop) the system SHALL book in the same transaction one `SALE` movement per order line with PP = PP snapshot × quantity, QP = QP snapshot × quantity, rate = sales rate of the partner's current level for the article's model, and amount = PP × rate / 100 rounded half-up to cents. The order's commission SHALL be the sum of its partner movements.
+On every order creation path (partner, company manual order, shop) the system SHALL book in the same transaction one `SALE` movement per order line with PP = PP snapshot × quantity, QP = QP snapshot × quantity, rate = sales rate of the partner's current level for the article's model, and amount = PP × rate / 100 rounded half-up to cents. For lines of own orders (purpose `OWN`) the rate and amount SHALL be 0 because the own discount replaces the commission; PP and QP SHALL be booked unchanged. The order's commission SHALL be the sum of its partner movements.
 
 #### Scenario: Commission on PP
 - **WHEN** a partner whose level has sales rate 20.00 for VITALSTOFF orders 2 pieces of a VITALSTOFF article with PP 12.50
@@ -26,8 +26,12 @@ On every order creation path (partner, company manual order, shop) the system SH
 - **THEN** their movements have the same amount
 
 #### Scenario: Rejected order books nothing
-- **WHEN** an order is rejected (inactive partner, unconfirmed customer, missing confirmation, duplicate submit)
+- **WHEN** an order is rejected (inactive partner, unconfirmed customer, missing confirmation, missing own master data, duplicate submit)
 - **THEN** no movement is booked
+
+#### Scenario: Own order books no commission
+- **WHEN** a partner orders 2 pieces of a VITALSTOFF article with PP 12.50 and QP 5 for themselves
+- **THEN** one movement with PP 25.00, QP 10.00, rate 0 and amount 0.00 is booked and its QP count for promotion once the order is fulfilled
 
 ### Requirement: Values are provisional
 Every movement SHALL carry the status `VORLAEUFIG` until a later settlement sets `ABGERECHNET`. Every view that shows PP, QP or commission from movements SHALL label them as provisional.

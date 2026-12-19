@@ -35,6 +35,8 @@ import { stateHtml } from "../lib/states.js";
 // ascending -> descending -> original order (phones: a "Sortierung" select in the toolbar).
 // Numbers compare numerically, everything else German-collated; empty values always go last.
 // "Filter zurücksetzen" also clears the sort.
+// Optional row field `_pinned: true`: the row always comes first, unsorted, and ignores the search
+// and every filter whose definition has `keepPinned: true` (e.g. the own customer "Eigenbedarf").
 const collator = new Intl.Collator("de", { numeric: true, sensitivity: "base" });
 
 class DataTable extends HTMLElement {
@@ -247,6 +249,7 @@ class DataTable extends HTMLElement {
 
   _matchesFilters(row) {
     return this._filterDefs.every((def) => {
+      if (row._pinned && def.keepPinned) return true;
       const value = this._filterValues[def.key];
       if (def.type === "daterange") {
         const rowValue = row[def.key] ?? "";
@@ -265,12 +268,15 @@ class DataTable extends HTMLElement {
 
   get filteredRows() {
     const query = this._searchQuery.trim().toLowerCase();
-    const rows = this._rows
-      .filter((row) => !query || !this._searchKeys || this._searchKeys.some((key) => String(row[key] ?? "").toLowerCase().includes(query)))
+    const matching = this._rows
+      .filter((row) => row._pinned || !query || !this._searchKeys
+        || this._searchKeys.some((key) => String(row[key] ?? "").toLowerCase().includes(query)))
       .filter((row) => this._matchesFilters(row));
-    if (!this._sort) return rows;
+    const pinned = matching.filter((row) => row._pinned);
+    const rows = matching.filter((row) => !row._pinned);
+    if (!this._sort) return [...pinned, ...rows];
     const { key, dir } = this._sort;
-    return rows.sort((a, b) => {
+    return [...pinned, ...rows.sort((a, b) => {
       const x = a[key];
       const y = b[key];
       const xEmpty = x == null || x === "";
@@ -278,7 +284,7 @@ class DataTable extends HTMLElement {
       if (xEmpty || yEmpty) return xEmpty === yEmpty ? 0 : xEmpty ? 1 : -1;
       const order = typeof x === "number" && typeof y === "number" ? x - y : collator.compare(String(x), String(y));
       return order * dir;
-    });
+    })];
   }
 
   _renderSortSelect() {

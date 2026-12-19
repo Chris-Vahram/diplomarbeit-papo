@@ -4532,6 +4532,14 @@ partner-order-new-page > .back-link { align-self: flex-start; }
   font-weight: var(--font-weight-semibold);
 }
 
+/* Own order (partner-own-order): discount rate or missing threshold PP under the article name. */
+.cart-line__own-discount {
+  display: block;
+  color: var(--color-secondary-700);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
 /* Price zone of the order (snapshot-order-addresses D4): note above the cart in zone DE and
    lines without a DE price, which block "Weiter" until removed. */
 .cart-zone-note {

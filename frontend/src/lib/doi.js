@@ -16,6 +16,8 @@ export function formatInstantDate(iso) {
 }
 
 export function isOrderable(kunde) {
+  // Own customer "Eigenbedarf": no DOI, only complete own master data (partner-own-order).
+  if (kunde.origin === "SELF") return !kunde.missingFields?.length;
   if (kunde.dataIncomplete || !hasValidCountry(kunde)) return false;
   return kunde.origin === "SHOP" || kunde.doiStatus === "BESTAETIGT";
 }
@@ -23,6 +25,7 @@ export function isOrderable(kunde) {
 // Why a customer cannot be chosen for an order, "" when it can.
 export function notOrderableReason(kunde) {
   if (isOrderable(kunde)) return "";
+  if (kunde.origin === "SELF") return "Stammdaten ergänzen";
   if (kunde.dataIncomplete) return "Daten unvollständig";
   if (kunde.origin !== "SHOP" && kunde.doiStatus !== "BESTAETIGT") return doiStatusLabel(kunde);
   return "Land fehlt";

@@ -1,6 +1,6 @@
 import { apiFetch, apiDownload, apiFetchForm } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
-import { formatDate } from "../lib/format.js";
+import { formatDate, formatNumber } from "../lib/format.js";
 import { priceStackHtml } from "../lib/price.js";
 import { escapeHtml } from "../lib/html.js";
 import { addressFieldsHtml, readAddress, fillAddress } from "../lib/address-fields.js";
@@ -105,6 +105,16 @@ class CompanyPartnerListPage extends HTMLElement {
         </form>
         <h3>Verlauf</h3>
         <data-table id="level-history"></data-table>
+        <h3>Eigenrabatt: PP-Startwert</h3>
+        <p class="form-hint" id="own-start-current"></p>
+        <form id="own-start-form" class="entity-form">
+          <form-field label="PP-Startwert aus früheren Eigenkäufen" name="startPp" type="number" min="0" step="0.01" required></form-field>
+          <form-field class="form-field--wide" label="Grund" name="reason" required>
+            <textarea name="reason" minlength="3" maxlength="500" rows="2"></textarea>
+          </form-field>
+          <div class="entity-form__actions"><button type="submit">Startwert speichern</button></div>
+        </form>
+        <data-table id="own-start-history"></data-table>
       </modal-dialog>
       <modal-dialog id="logins-modal" title="Logins">
         <p>Verknüpft einen Keycloak-Benutzer mit diesem Partner. Die Keycloak-Benutzer-ID steht in der Keycloak-Administration beim Benutzer unter „ID“.</p>
@@ -292,6 +302,16 @@ class CompanyPartnerListPage extends HTMLElement {
     ];
     this.levelHistory.emptyMessage = "Noch keine Änderung.";
     this.levelForm.addEventListener("submit", (event) => this.changeLevel(event));
+    this.ownStartForm = this.querySelector("#own-start-form");
+    this.ownStartHistory = this.querySelector("#own-start-history");
+    this.ownStartHistory.columns = [
+      { key: "date", label: "Datum", mobile: "meta" },
+      { key: "change", label: "Änderung", mobile: "title" },
+      { key: "reason", label: "Grund" },
+      { key: "user", label: "Benutzer" },
+    ];
+    this.ownStartHistory.emptyMessage = "Noch kein Startwert erfasst.";
+    this.ownStartForm.addEventListener("submit", (event) => this.saveOwnStart(event));
 
     this.enablementModal = this.querySelector("#enablement-modal");
     this.enablementTable = this.querySelector("#enablement-table");
@@ -419,8 +439,59 @@ class CompanyPartnerListPage extends HTMLElement {
     this.querySelector("#level-current").textContent = `Aktuelle Stufe: ${partner.careerLevelName ?? "–"}`;
     this.renderLevelOptions(this.levelForm.elements.levelId, partner.careerLevelId);
     this.levelHistory.rows = [];
+    this.ownStartForm.reset();
+    this.ownStartHistory.rows = [];
+    this.querySelector("#own-start-current").textContent = "";
     this.levelModal.open();
-    await this.loadLevelHistory();
+    await Promise.all([this.loadLevelHistory(), this.loadOwnStart()]);
+  }
+
+  // Own-purchase PP start value with history (partner-own-order, BR-27).
+  renderOwnStart(view) {
+    const { progress, history } = view;
+    const thresholds = progress.thresholds.map((t) => (t.reached
+      ? `${t.name}: Eigenrabatt aktiv`
+      : `${t.name}: noch ${formatNumber(t.remainingPp)} PP`)).join(" · ");
+    this.querySelector("#own-start-current").textContent =
+      `Startwert ${formatNumber(progress.startPp)} PP, kumuliert ${formatNumber(progress.cumulativePp)} PP`
+      + (thresholds ? ` · ${thresholds}` : "");
+    this.ownStartForm.elements.startPp.value = progress.startPp;
+    this.ownStartHistory.rows = history.map((entry) => ({
+      date: formatInstantDate(entry.changedAt),
+      change: `${formatNumber(entry.previousPp)} → ${formatNumber(entry.newPp)} PP`,
+      reason: entry.reason,
+      user: entry.changedBy,
+    }));
+  }
+
+  async loadOwnStart() {
+    try {
+      this.renderOwnStart(await apiFetch(`/company/partners/${this.levelPartnerId}/own-purchase`));
+    } catch (error) {
+      this.ownStartHistory.error = error.message;
+    }
+  }
+
+  async saveOwnStart(event) {
+    event.preventDefault();
+    const button = this.ownStartForm.querySelector("button[type='submit']");
+    button.disabled = true;
+    try {
+      const view = await apiFetch(`/company/partners/${this.levelPartnerId}/own-purchase/start`, {
+        method: "PUT",
+        body: JSON.stringify({
+          startPp: Number(this.ownStartForm.elements.startPp.value),
+          reason: this.ownStartForm.elements.reason.value,
+        }),
+      });
+      showToast("Startwert gespeichert.", "success");
+      this.ownStartForm.elements.reason.value = "";
+      this.renderOwnStart(view);
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async loadLevelHistory() {
@@ -492,7 +563,7 @@ class CompanyPartnerListPage extends HTMLElement {
           <button type="button" class="row-actions__secondary" data-training-id="${p.id}">Schulungen</button>
           <button type="button" class="row-actions__secondary" data-manage-id="${p.id}">Artikel</button>
           <button type="button" class="row-actions__secondary" data-logins-id="${p.id}">Logins</button>
-          <button type="button" class="row-actions__secondary" data-level-id="${p.id}">Stufe</button>
+          <button type="button" class="row-actions__secondary" data-level-id="${p.id}">Stufe &amp; Eigenrabatt</button>
           ${shopActionButton(p.id, shopStatusOf(p.id))}
         </div>`,
       }));
@@ -952,7 +1023,7 @@ class CompanyPartnerListPage extends HTMLElement {
     this.renderLevelOptions(this.form.elements.careerLevelId, this.levels?.[0]?.id);
     this.form.elements.careerLevelId.disabled = true;
     this.querySelector("#career-level-hint").textContent =
-      "Neue Partner starten auf der niedrigsten Stufe. Danach ändern Sie die Stufe über „Stufe“, mit Grund.";
+      "Neue Partner starten auf der niedrigsten Stufe. Danach ändern Sie die Stufe über „Stufe & Eigenrabatt“, mit Grund.";
     this.partnerNumberHint.hidden = true;
     this.formSteps.start(0);
     this.modal.setAttribute("title", "Neuer Partner");
@@ -981,7 +1052,7 @@ class CompanyPartnerListPage extends HTMLElement {
 
     this.renderLevelOptions(this.form.elements.careerLevelId, partner.careerLevelId);
     this.form.elements.careerLevelId.disabled = true;
-    this.querySelector("#career-level-hint").textContent = "Die Stufe ändern Sie in der Partnerliste über „Stufe“, mit Grund.";
+    this.querySelector("#career-level-hint").textContent = "Die Stufe ändern Sie in der Partnerliste über „Stufe & Eigenrabatt“, mit Grund.";
     this.formSteps.start(-1);
 
     this.modal.setAttribute("title", "Partner bearbeiten");

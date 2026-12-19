@@ -42,6 +42,7 @@ class CompanyCareerPage extends HTMLElement {
           <input type="hidden" name="id" />
           <form-field label="Kürzel (z. B. VITALSTOFF)" name="code" required></form-field>
           <form-field label="Name" name="name" required></form-field>
+          <form-field label="Eigenrabatt ab kumulierten PP (leer = sofort)" name="ownDiscountThresholdPp" type="number" min="0" step="0.01"></form-field>
           <label class="checkbox-field"><input type="checkbox" name="active" checked /> Aktiv</label>
           <div class="entity-form__actions"><button type="submit">Speichern</button></div>
         </form>
@@ -59,7 +60,12 @@ class CompanyCareerPage extends HTMLElement {
           <p class="form-hint" id="rate-context"></p>
           <form-field label="Verkaufsanteil in %" name="salesPercent" type="number" min="0" max="100" step="0.01" required></form-field>
           <form-field label="Einschulungsbonus in % (nur gespeichert)" name="trainingBonusPercent" type="number" min="0" max="100" step="0.01" required></form-field>
-          <div class="entity-form__actions"><button type="submit">Speichern</button></div>
+          <form-field label="Eigenrabatt in % (leer = wie Verkauf)" name="ownDiscountPercent" type="number" min="0" max="100" step="0.01"></form-field>
+          <p class="form-hint">Rabatt des Partners auf eigene Bestellungen. Ohne Eintrag folgt er dem Verkaufsanteil.</p>
+          <div class="entity-form__actions">
+            <button type="button" class="button-secondary" id="rate-own-reset">Eigenrabatt zurücksetzen</button>
+            <button type="submit">Speichern</button>
+          </div>
         </form>
       </modal-dialog>
     `;
@@ -105,6 +111,7 @@ class CompanyCareerPage extends HTMLElement {
     this.modelTable.columns = [
       { key: "code", label: "Kürzel", mobile: "meta" },
       { key: "name", label: "Name", mobile: "title" },
+      { key: "threshold", label: "Eigenrabatt ab" },
       { key: "activeLabel", label: "Status", mobile: "status" },
       { key: "actions", label: "", html: true },
     ];
@@ -127,6 +134,7 @@ class CompanyCareerPage extends HTMLElement {
       el.id.value = model.id;
       el.code.value = model.code;
       el.name.value = model.name;
+      el.ownDiscountThresholdPp.value = model.ownDiscountThresholdPp ?? "";
       el.active.checked = model.active;
       this.modelModal.setAttribute("title", "Provisionsmodell bearbeiten");
       this.modelModal.open();
@@ -149,8 +157,18 @@ class CompanyCareerPage extends HTMLElement {
       el.modelId.value = modelId;
       el.salesPercent.value = rate ? rate.salesPercent : 0;
       el.trainingBonusPercent.value = rate ? rate.trainingBonusPercent : 0;
+      el.ownDiscountPercent.value = rate?.ownDiscountPercent ?? "";
+      el.ownDiscountPercent.placeholder = `wie Verkauf (${formatNumber(rate ? rate.salesPercent : 0)} %)`;
       this.querySelector("#rate-context").textContent = `${level.name} · ${model.name}`;
       this.rateModal.open();
+    });
+    // Placeholder follows the sales rate while typing; reset clears the override (follows again).
+    this.rateForm.elements.salesPercent.addEventListener("input", (event) => {
+      this.rateForm.elements.ownDiscountPercent.placeholder =
+        `wie Verkauf (${formatNumber(Number(event.target.value) || 0)} %)`;
+    });
+    this.querySelector("#rate-own-reset").addEventListener("click", () => {
+      this.rateForm.elements.ownDiscountPercent.value = "";
     });
     this.rateForm.addEventListener("submit", (event) => this.saveRate(event));
   }
@@ -185,6 +203,7 @@ class CompanyCareerPage extends HTMLElement {
     this.modelTable.rows = this.models.map((model) => ({
       code: model.code,
       name: model.name,
+      threshold: model.ownDiscountThresholdPp == null ? "sofort" : `${formatNumber(model.ownDiscountThresholdPp)} PP`,
       activeLabel: model.active ? "Aktiv" : "Deaktiviert",
       actions: `<button type="button" class="row-actions__secondary" data-edit-model="${model.id}">Bearbeiten</button>`,
     }));
@@ -210,7 +229,8 @@ class CompanyCareerPage extends HTMLElement {
       && !this.rates.some((rate) => rate.commissionModelId === model.id));
     hint.textContent = missing.length > 0
       ? `Provisionssätze fehlen für: ${missing.map((model) => model.name).join(", ")}. Ohne Satz wird 0 % gebucht.`
-      : "Verkaufsanteil in Prozent der PP je Stufe und Modell. Ohne Eintrag gilt 0 %.";
+      : "Verkaufsanteil in Prozent der PP je Stufe und Modell. Ohne Eintrag gilt 0 %. "
+        + "Der Eigenrabatt gilt für Bestellungen des Partners für sich selbst.";
     hint.classList.toggle("page-hint--warning", missing.length > 0);
     matrix.columns = [
       { key: "level", label: "Stufe", mobile: "title" },
@@ -225,7 +245,9 @@ class CompanyCareerPage extends HTMLElement {
       for (const model of this.models) {
         const rate = this.rateFor(level.id, model.id);
         const label = rate
-          ? `${formatNumber(rate.salesPercent)} % · Bonus ${formatNumber(rate.trainingBonusPercent)} %`
+          ? `${formatNumber(rate.salesPercent)} % · Bonus ${formatNumber(rate.trainingBonusPercent)} % · Eigenrabatt `
+            + (rate.ownDiscountPercent == null ? `wie Verkauf (${formatNumber(rate.salesPercent)} %)`
+              : `${formatNumber(rate.ownDiscountPercent)} %`)
           : "kein Satz";
         row[`model${model.id}`] = `<button type="button" class="button-link" data-rate="${level.id}:${model.id}"
           aria-label="Sätze für ${escapeHtml(level.name)} und ${escapeHtml(model.name)} bearbeiten">${label}</button>`;
@@ -289,7 +311,10 @@ class CompanyCareerPage extends HTMLElement {
     const id = el.id.value;
     return this.submit(this.modelForm, () => apiFetch(id ? `/company/commission-models/${id}` : "/company/commission-models", {
       method: id ? "PUT" : "POST",
-      body: JSON.stringify({ code: el.code.value, name: el.name.value, active: el.active.checked }),
+      body: JSON.stringify({
+        code: el.code.value, name: el.name.value, active: el.active.checked,
+        ownDiscountThresholdPp: el.ownDiscountThresholdPp.value === "" ? null : Number(el.ownDiscountThresholdPp.value),
+      }),
     }), id ? "Provisionsmodell aktualisiert." : "Provisionsmodell angelegt.", this.modelModal);
   }
 
@@ -301,6 +326,7 @@ class CompanyCareerPage extends HTMLElement {
       body: JSON.stringify({
         salesPercent: Number(el.salesPercent.value),
         trainingBonusPercent: Number(el.trainingBonusPercent.value),
+        ownDiscountPercent: el.ownDiscountPercent.value === "" ? null : Number(el.ownDiscountPercent.value),
       }),
     }), "Sätze gespeichert.", this.rateModal);
   }

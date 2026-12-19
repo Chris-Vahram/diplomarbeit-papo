@@ -32,7 +32,7 @@ Erledigt: DOI mit Ermächtigung (Punkt 3), durchsichtiger Dialog (Punkt 2), 0C.1
 | 4C | Datenmodell Schulung und Warenbesitz (Fachbereiche, Einschulungsberechtigung), nur Modell + Firmenpflege | §11, Modul B | L | Chris | 1C | `add-partner-training-model` Teil A (Schulungen) gemergt (PR #97). Doku-Aufgabe 3.2 erledigt (#102, A-12). B1 gemergt (#104). B2 gemergt (#106), CI grün (Pilot). Firmenfreigabe für Q1–Q3, Q5, Q7 und Q10 offen. |
 | 4C.2 | Einschulungsvorgang (Zuteilung, Status, Nachweis, Kundenmail) | §11.4–11.6 | M–L | Chris | 4C, **4T.1**; *Firmenregeln* | lokaler Pilot für interne Zuteilung und synthetische Bestätigung; echte Auftragsanbindung offen (aus 4C herausgelöst) |
 | 4T.1 | Provision neu (PP-Basis, Karrierestufen, Bewegungen, „Vorläufige Werte“) | Punkt 8; §6, §10 | XL | Tobias | 1C; *Firmenregeln* | umgesetzt und archiviert (19.12.2026, PR #110), Annahmen K1–K6 bis zur Firmenantwort |
-| 4T.2 | Eigenbestellung des Partners | Punkt 1; §10.2 | M | Tobias | 4T.1 | offen |
+| 4T.2 | Eigenbestellung des Partners | Punkt 1; §10.2 | M | Tobias | 4T.1 | erledigt, abgenommen und archiviert 19.12.2026 (`partner-internal-order`) |
 | 4T.3 | Partnerwebsite vereinfachen (Bild, Kontakt, Begrüßung; Freigabe durch Firma) | Punkt 14, 15 | L | Tobias | 3T | offen |
 | 5T.1 | Fachbereich-Icons auf der Partnerseite | §11.2, §14 | S | Tobias | 4T.3, 4C | offen |
 | 5T.2 | Bestellstatus erweitern, Storno → negative Provisionsbewegungen | §7.3 | M | Tobias | 4T.1 | offen |

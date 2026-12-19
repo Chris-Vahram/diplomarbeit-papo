@@ -9,6 +9,7 @@ import at.papo.partnerportal.customer.DoiStatus;
 import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.customer.KundeOrigin;
 import at.papo.partnerportal.customer.KundeService;
+import at.papo.partnerportal.customer.OwnCustomerService;
 import at.papo.partnerportal.doi.LegalVersions;
 import at.papo.partnerportal.enablement.EnablementService;
 import at.papo.partnerportal.legal.LegalTextArchive;
@@ -62,6 +63,13 @@ public class OrderService {
     @Inject
     LegalTextArchive legalTextArchive;
 
+    @Inject
+    OwnPurchaseService ownPurchaseService;
+
+    static final String OWN_ORDER_NOT_IN_SHOP = "Eigenbestellungen sind im Webshop nicht möglich.";
+    static final String OWN_DATA_INCOMPLETE = "Bitte zuerst Ihre Stammdaten ergänzen.";
+    static final String OWN_DATA_INCOMPLETE_COMPANY = "Bitte zuerst die Stammdaten des Partners ergänzen.";
+
     // Who confirms a portal order (order-confirmation-with-legal-consent D1): role and login.
     public record Actor(OrderConfirmation.ActorRole role, String loginSubject, String loginName) {
     }
@@ -90,8 +98,13 @@ public class OrderService {
                         .stream().collect(Collectors.toMap(c -> c.orderId, c -> c));
         return orders.stream()
                 .map(order -> OrderDto.from(order, commissionsByOrderId.get(order.id))
-                        .withConfirmation(OrderConfirmationDto.from(confirmations.get(order.id))))
+                        .withConfirmation(OrderConfirmationDto.from(confirmations.get(order.id)))
+                        .withEnteredByLogin(order.enteredByLogin))
                 .toList();
+    }
+
+    public static List<OrderDto> filter(List<OrderDto> orders, OrderPurpose purpose) {
+        return purpose == null ? orders : orders.stream().filter(order -> order.purpose() == purpose).toList();
     }
 
     public long countUnseen() {
@@ -115,9 +128,22 @@ public class OrderService {
     @Transactional
     public OrderDto createForPartner(Partner partner, OrderRequest request, Actor actor) {
         Kunde kunde = resolveKunde(partner, request);
+        // Own order (partner-own-order D5/D11): entered by the partner or by the company on the
+        // partner's behalf; complete own master data, no DOI, no confirmation on behalf of a third
+        // party. Who entered it is stored on the order.
+        if (kunde.origin == KundeOrigin.SELF) {
+            boolean company = actor.role() == OrderConfirmation.ActorRole.COMPANY;
+            if (!OwnCustomerService.complete(kunde)) {
+                throw new ApiException(409, company ? OWN_DATA_INCOMPLETE_COMPANY : OWN_DATA_INCOMPLETE);
+            }
+            CreatedOrder created = createOrder(partner, kunde, request.items(), OrderOrigin.INTERNAL, actor);
+            OrderDto dto = OrderDto.from(created.order(), created.commission());
+            return (company ? dto.withEnteredByLogin(created.order().enteredByLogin) : dto)
+                    .withNotice(created.customerEmailNotice());
+        }
         requireOrderable(kunde);
         requireConfirmation(partner, request.confirmation());
-        CreatedOrder created = createOrder(partner, kunde, request.items(), OrderOrigin.INTERNAL);
+        CreatedOrder created = createOrder(partner, kunde, request.items(), OrderOrigin.INTERNAL, actor);
         OrderConfirmation record = recordConfirmation(created.order(), actor);
         return OrderDto.from(created.order(), created.commission())
                 .withConfirmation(actor.role() == OrderConfirmation.ActorRole.COMPANY ? OrderConfirmationDto.from(record) : null)
@@ -133,10 +159,30 @@ public class OrderService {
     // both origins. Prices always come from the article, never from the caller.
     @Transactional
     public CreatedOrder createOrder(Partner partner, Kunde kunde, List<OrderItemRequest> items, OrderOrigin origin) {
+        return createOrder(partner, kunde, items, origin, null);
+    }
+
+    // actor: who enters an own order (D11); null for shop orders.
+    @Transactional
+    public CreatedOrder createOrder(Partner partner, Kunde kunde, List<OrderItemRequest> items, OrderOrigin origin,
+            Actor actor) {
+        boolean own = kunde.origin == KundeOrigin.SELF;
+        if (own && (origin != OrderOrigin.INTERNAL || actor == null)) {
+            throw new ApiException(400, OWN_ORDER_NOT_IN_SHOP);
+        }
         Order order = new Order();
         order.partner = partner;
         order.kunde = kunde;
         order.origin = origin;
+        // Derived on the server, never sent by the client (D3).
+        order.purpose = own ? OrderPurpose.OWN : OrderPurpose.CUSTOMER;
+        if (own) {
+            order.enteredByRole = actor.role();
+            order.enteredByLogin = actor.loginName() != null ? actor.loginName() : actor.loginSubject();
+            order.enteredAt = Instant.now();
+        }
+        // Rates and threshold state at order time, once before the lines (D7).
+        OwnPurchaseService.Rates ownRates = own ? ownPurchaseService.ratesFor(partner) : null;
         order.snapshotCustomer(kunde);
         // Shop orders stay on zone AT (snapshot-order-addresses D3).
         order.priceZone = origin == OrderOrigin.SHOP ? PriceZone.AT : PriceZone.forPortal(kunde);
@@ -167,6 +213,9 @@ public class OrderService {
             item.product = product;
             item.quantity = itemRequest.quantity();
             item.snapshot(product, order.priceZone);
+            if (own) {
+                item.applyOwnDiscount(ownRates.rateFor(product.commissionModel));
+            }
             order.items.add(item);
         }
 
@@ -217,7 +266,8 @@ public class OrderService {
     // Single-order company response, with the confirmation record if there is one.
     private OrderDto companyDto(Order order) {
         return OrderDto.from(order, commissionService.forOrder(order).orElse(null))
-                .withConfirmation(OrderConfirmationDto.from(OrderConfirmation.find("orderId", order.id).firstResult()));
+                .withConfirmation(OrderConfirmationDto.from(OrderConfirmation.find("orderId", order.id).firstResult()))
+                .withEnteredByLogin(order.enteredByLogin);
     }
 
     // Company-side lookup: an order of another company is indistinguishable from a missing one.

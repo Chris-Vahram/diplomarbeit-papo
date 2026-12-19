@@ -34,7 +34,7 @@ public class CustomerExportResource {
     private static final String XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     private static final String[] HEADERS = {"Partnernummer", "Kundentyp", "Firmenname", "Anrede", "Vorname", "Nachname",
             "E-Mail", "Telefon", "Rechnungsstraße und Hausnummer", "Rechnungs-PLZ", "Rechnungsort", "Rechnungsland",
-            "Lieferstraße und Hausnummer", "Liefer-PLZ", "Lieferort", "Lieferland", "Sprache", "Anlagedatum", "DOI-Status"};
+            "Lieferstraße und Hausnummer", "Liefer-PLZ", "Lieferort", "Lieferland", "Sprache", "Anlagedatum", "DOI-Status", "Herkunft"};
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy").withZone(ZoneId.of("Europe/Vienna"));
 
     @Inject CurrentCompany currentCompany;
@@ -44,9 +44,11 @@ public class CustomerExportResource {
     public Response export(@NotNull @Valid CustomerExportRequest request) {
         var company = currentCompany.resolve();
         List<Kunde> customers = request.customerIds().isEmpty() ? List.of()
-                : Kunde.<Kunde>find("select k from Kunde k join fetch k.ownerPartner p where p.company = ?1 and k.origin = ?2 "
-                        + "and k.doiStatus = ?3 and k.id in ?4 order by p.partnerNumber, k.id", company, KundeOrigin.PORTAL, DoiStatus.BESTAETIGT,
-                        request.customerIds().stream().distinct().toList()).list();
+                // Confirmed portal customers and the own customers "Eigenbedarf" (partner-own-order, no DOI).
+                : Kunde.<Kunde>find("select k from Kunde k join fetch k.ownerPartner p where p.company = ?1 "
+                        + "and ((k.origin = ?2 and k.doiStatus = ?3) or k.origin = ?5) and k.id in ?4 "
+                        + "order by p.partnerNumber, k.id", company, KundeOrigin.PORTAL, DoiStatus.BESTAETIGT,
+                        request.customerIds().stream().distinct().toList(), KundeOrigin.SELF).list();
         return Response.ok(workbook(customers)).type(XLSX)
                 .header("Content-Disposition", "attachment; filename=\"PAPO-Endkunden.xlsx\"")
                 .header("Cache-Control", "no-store").build();
@@ -72,7 +74,9 @@ public class CustomerExportResource {
                         k.salutation == null ? null : k.salutation.label, k.firstName,
                         k.lastName, k.email, k.phone, billing.street, billing.postalCode, billing.city, billing.country,
                         delivery.street, delivery.postalCode, delivery.city, delivery.country, k.language == null ? null : k.language.name(),
-                        k.createdAt == null ? null : DATE.format(k.createdAt), "Bestätigt"};
+                        k.createdAt == null ? null : DATE.format(k.createdAt),
+                        k.origin == KundeOrigin.SELF ? null : "Bestätigt",
+                        k.origin == KundeOrigin.SELF ? "Eigenbedarf" : "Portal"};
                 Row row = sheet.createRow(r + 1);
                 for (int c = 0; c < values.length; c++) {
                     if (values[c] == null || values[c].isEmpty()) continue;

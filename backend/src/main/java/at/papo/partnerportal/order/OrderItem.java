@@ -65,6 +65,15 @@ public class OrderItem extends PanacheEntity {
     @Column(name = "requires_instruction_snapshot")
     public Boolean requiresInstructionSnapshot;
 
+    // Own orders only (partner-own-order D6): applied own-discount rate and the net unit price
+    // before the discount; unitNetSnapshot/unitPriceSnapshot then hold the discounted price. Null on
+    // customer-order lines. A value > 0 marks the line for the instruction process (D9).
+    @Column(name = "own_discount_percent", precision = 5, scale = 2)
+    public BigDecimal ownDiscountPercent;
+
+    @Column(name = "undiscounted_net_snapshot", precision = 12, scale = 4)
+    public BigDecimal undiscountedNetSnapshot;
+
     // Copies the article's current values of the order's price zone (snapshot-order-addresses D3);
     // the DE gross is derived from the DE net like the AT one. The caller checks that zone DE exists.
     public void snapshot(Product product, PriceZone zone) {
@@ -83,6 +92,17 @@ public class OrderItem extends PanacheEntity {
         commissionModelCode = product.commissionModel == null ? null : product.commissionModel.code;
         specialistArea = product.specialistArea;
         requiresInstructionSnapshot = product.requiresInstruction;
+    }
+
+    // Own-order line (partner-own-order D6): keeps the undiscounted net, stores the discounted net
+    // (half up, four decimals) as the effective price and derives gross from it with the line's rate.
+    public void applyOwnDiscount(BigDecimal ratePercent) {
+        ownDiscountPercent = ratePercent;
+        undiscountedNetSnapshot = unitNetSnapshot;
+        BigDecimal factor = BigDecimal.valueOf(100).subtract(ratePercent);
+        unitNetSnapshot = unitNetSnapshot.multiply(factor)
+                .divide(BigDecimal.valueOf(100), ArticleTax.NET_SCALE, java.math.RoundingMode.HALF_UP);
+        unitPriceSnapshot = ArticleTax.grossFromNet(unitNetSnapshot, taxRatePercentSnapshot);
     }
 
     public ArticleTax.Line taxLine() {

@@ -107,5 +107,20 @@ public class CommissionModelService {
         }
         model.code = code;
         model.name = name;
+        model.ownDiscountThresholdPp = threshold(request.ownDiscountThresholdPp());
+    }
+
+    // "Eigenrabatt ab kumulierten PP": empty or >= 0 with at most two decimals.
+    private static java.math.BigDecimal threshold(java.math.BigDecimal value) {
+        if (value == null) {
+            return null;
+        }
+        if (value.signum() < 0) {
+            throw new ApiException(400, "Die Schwelle darf nicht negativ sein.");
+        }
+        if (value.stripTrailingZeros().scale() > 2 || value.compareTo(new java.math.BigDecimal("9999999999.99")) > 0) {
+            throw new ApiException(400, "Bitte eine Schwelle mit höchstens zwei Nachkommastellen angeben.");
+        }
+        return value.setScale(2, java.math.RoundingMode.UNNECESSARY);
     }
 }

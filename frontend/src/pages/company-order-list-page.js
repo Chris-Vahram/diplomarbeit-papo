@@ -5,7 +5,8 @@ import { escapeHtml } from "../lib/html.js";
 import { formatNumber, formatDate, customerName } from "../lib/format.js";
 import { customerZone, zoneProduct } from "../lib/price-zone.js";
 import { renderOrderDetailsHtml } from "../lib/order-details.js";
-import { nameWithOriginHtml, originFilter } from "../lib/origin.js";
+import { nameWithOriginHtml, originFilter, PURPOSE_FILTER } from "../lib/origin.js";
+import { ownOrderBadgeHtml, isOwnCustomer, ownProduct, OWN_DISCOUNT_NOTICE } from "../lib/own-order.js";
 import { refreshOrdersBadge } from "../lib/router.js";
 import {
   kundePickerHtml,
@@ -22,6 +23,7 @@ import {
   loadConfirmationTexts,
   confirmationBlockHtml,
   wireConfirmation,
+  allConfirmed,
   confirmationPayload,
   isLegalTextsChanged,
 } from "../lib/order-confirmation.js";
@@ -120,6 +122,7 @@ class CompanyOrderListPage extends HTMLElement {
         { key: "orderDateIso", type: "daterange", label: "Datum" },
         { key: "status", type: "select", label: "Status", options: STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] })) },
         originFilter("INTERNAL"),
+      PURPOSE_FILTER,
       ];
       this.renderRows();
     } catch (error) {
@@ -151,7 +154,8 @@ class CompanyOrderListPage extends HTMLElement {
       partnerId: o.partnerId,
       partnerName: o.partnerName,
       kundeName: customerName(o.customer),
-      kundeCell: nameWithOriginHtml(customerName(o.customer), o.origin),
+      kundeCell: nameWithOriginHtml(customerName(o.customer), o.origin) + ownOrderBadgeHtml(o),
+      purpose: o.purpose,
       origin: o.origin,
       orderValueLabel: formatNumber(o.orderValue),
       commissionLabel: commissionCell(o),
@@ -266,6 +270,7 @@ class CompanyOrderListPage extends HTMLElement {
           id: p.productId, name: p.name, price: p.price, taxRatePercent: p.taxRatePercent, netPrice: p.netPrice,
           category: p.category, available: p.available,
           grossPriceDe: p.grossPriceDe, netPriceDe: p.netPriceDe, taxRateDe: p.taxRateDe,
+          ownDiscountPercent: p.ownDiscountPercent, ownDiscountMissingPp: p.ownDiscountMissingPp,
         }));
       // Priced in the selected customer's zone; replaced in place when the customer changes.
       const products = [...baseProducts];
@@ -288,7 +293,7 @@ class CompanyOrderListPage extends HTMLElement {
       // Address and cart directly above the three confirmations (order-legal-confirmation spec).
       container.innerHTML = `
         <form id="manual-order-form" class="entity-form">
-          ${kundePickerHtml(customers)}
+          ${kundePickerHtml([...customers].sort((a, b) => Number(isOwnCustomer(b)) - Number(isOwnCustomer(a))))}
           ${articleLinesHtml()}
           <div class="form-field--wide" id="manual-order-address"></div>
           <div class="form-field--wide" id="manual-order-summary"></div>
@@ -310,9 +315,21 @@ class CompanyOrderListPage extends HTMLElement {
       let lines;
       const renderAddress = () => {
         const kunde = selectedKunde();
-        addressEl.innerHTML = kunde ? kundeDetailsHtml(kunde) : "";
+        // Own order on the partner's behalf (partner-own-order D11): discounted prices, no
+        // confirmation on behalf of a third party.
+        const own = isOwnCustomer(kunde);
+        addressEl.innerHTML = (own ? `<p class="cart-zone-note" role="status">${OWN_DISCOUNT_NOTICE}</p>` : "")
+          + (kunde ? kundeDetailsHtml(kunde, own ? { heading: "Eigenbedarf des Partners" } : undefined) : "");
         const zone = customerZone(kunde);
-        baseProducts.forEach((product, i) => { products[i] = zoneProduct(product, zone); });
+        baseProducts.forEach((product, i) => {
+          const priced = zoneProduct(product, zone);
+          products[i] = own ? ownProduct(priced) : priced;
+        });
+        const confirmationEl = form.querySelector("#manual-order-confirmation");
+        confirmationEl.hidden = own;
+        const submit = form.querySelector('button[type="submit"]');
+        if (own) submit.disabled = false;
+        else submit.disabled = !allConfirmed(form);
         lines?.refresh();
       };
       form.elements.kundeId.addEventListener("change", renderAddress);
@@ -332,7 +349,8 @@ class CompanyOrderListPage extends HTMLElement {
       partnerId: Number(partnerId),
       ...readKundePayload(form),
       items: readItemsPayload(form),
-      confirmation: confirmationPayload(form, this.confirmationTexts),
+      confirmation: form.querySelector("#manual-order-confirmation").hidden
+        ? null : confirmationPayload(form, this.confirmationTexts),
     };
 
     // Guard against a double-click firing two requests while the first is in flight.
@@ -370,7 +388,8 @@ class CompanyOrderListPage extends HTMLElement {
         }
         form.querySelector("#manual-order-confirmation").innerHTML = confirmationBlockHtml(this.confirmationTexts, { foreignAddress });
       }
-      wireConfirmation(form, submitButton);
+      if (form.querySelector("#manual-order-confirmation").hidden) submitButton.disabled = false;
+      else wireConfirmation(form, submitButton);
     }
   }
 

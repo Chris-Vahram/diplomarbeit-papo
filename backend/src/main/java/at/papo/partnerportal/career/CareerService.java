@@ -116,6 +116,7 @@ public class CareerService {
         CommissionModel model = commissionModelService.findOwn(company, modelId);
         BigDecimal sales = percent(request.salesPercent());
         BigDecimal bonus = percent(request.trainingBonusPercent());
+        BigDecimal ownDiscount = request.ownDiscountPercent() == null ? null : percent(request.ownDiscountPercent());
         CareerLevelRate rate = CareerLevelRate.find("level = ?1 and commissionModel = ?2", level, model).firstResult();
         if (rate == null) {
             rate = new CareerLevelRate();
@@ -124,6 +125,7 @@ public class CareerService {
         }
         rate.salesPercent = sales;
         rate.trainingBonusPercent = bonus;
+        rate.ownDiscountPercent = ownDiscount;
         rate.updatedAt = Instant.now();
         rate.updatedBy = currentActor.name();
         rate.persist();
@@ -241,6 +243,23 @@ public class CareerService {
         }
         CareerLevelRate rate = CareerLevelRate.find("level = ?1 and commissionModel = ?2", level, model).firstResult();
         return rate == null ? BigDecimal.ZERO.setScale(2) : rate.salesPercent;
+    }
+
+    // Own-discount rate of a cell (partner-own-order D4): the override, else the sales rate.
+    public static BigDecimal ownDiscountPercent(CareerLevelRate rate) {
+        if (rate == null) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+        return rate.ownDiscountPercent != null ? rate.ownDiscountPercent : rate.salesPercent;
+    }
+
+    // Own-discount rates of one level by model id; a model without row is absent (= 0).
+    public Map<Long, BigDecimal> ownDiscountPercentByModel(CareerLevel level) {
+        if (level == null) {
+            return Map.of();
+        }
+        return CareerLevelRate.<CareerLevelRate>find("level", level).list().stream()
+                .collect(Collectors.toMap(rate -> rate.commissionModel.id, CareerService::ownDiscountPercent));
     }
 
     // Sales rates of one level by model id, for list views without one query per article.

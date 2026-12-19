@@ -4,6 +4,7 @@ import { formatAddress, formatDate, customerName } from "../lib/format.js";
 import { nameWithOriginHtml, originFilter } from "../lib/origin.js";
 import { doiBadgeHtml, DOI_SORT_RANK } from "../lib/doi.js";
 import { escapeHtml } from "../lib/html.js";
+import { isOwnCustomer, ownDataMissingHtml } from "../lib/own-order.js";
 
 // Decided (Chris, 2026-07-13): 60 days for now, revisit with the client at the
 // next Termin (design.md, decision 5).
@@ -28,6 +29,10 @@ function isDormant(lastOrderDate) {
 // only without orders (the server checks it again). An empty <span> keeps the first action slot,
 // so "Löschen" stays in its column (fixed action grid in base.css).
 function actionsHtml(kunde) {
+  // Own customer "Eigenbedarf": mirrored from the partner data, never edited or deleted here.
+  if (isOwnCustomer(kunde)) {
+    return `<div class="row-actions"><a class="button-primary" href="#/partner/orders/new?kunde=${kunde.id}">Für mich bestellen</a></div>`;
+  }
   const main = kunde.doiStatus === "ABGELAUFEN"
     ? kunde.reminderPossibleUntil ? `<button type="button" data-reminder-id="${kunde.id}">Reminder senden</button>` : "<span></span>"
     : `<button type="button" data-edit-id="${kunde.id}">Bearbeiten</button>`;
@@ -79,12 +84,13 @@ class PartnerCustomerListPage extends HTMLElement {
         key: "aktivitaet",
         type: "select",
         label: "Aktivität",
+        keepPinned: true,
         options: [
           { value: "inaktiv", label: "Länger keine Bestellung" },
           { value: "aktiv", label: "Kürzlich bestellt" },
         ],
       },
-      originFilter("PORTAL"),
+      originFilter("PORTAL", { withOwn: true }),
       {
         key: "doiStatus",
         type: "select",
@@ -228,7 +234,9 @@ class PartnerCustomerListPage extends HTMLElement {
       this.kunden = kunden;
       const rows = kunden
         .map((k) => {
-          const dormant = isDormant(k.lastOrderDate);
+          const own = isOwnCustomer(k);
+          // The dormancy marker does not apply to the own customer (customer-management).
+          const dormant = !own && isDormant(k.lastOrderDate);
           const dateText = k.lastOrderDate ? formatDate(k.lastOrderDate) : "Noch keine Bestellung";
           // Without any order "Noch keine Bestellung" says enough; the filter still counts it.
           const badge = dormant && k.lastOrderDate ? ` <span class="dormant-badge">Inaktiv</span>` : "";
@@ -240,7 +248,8 @@ class PartnerCustomerListPage extends HTMLElement {
               + (k.customerType === "FIRMA" ? ` <span class="origin-badge" title="Firmenkunde">Firma</span>` : ""),
               customerName(k)),
             origin: k.origin,
-            doiCell: doiBadgeHtml(k),
+            _pinned: own,
+            doiCell: own ? ownDataMissingHtml(k) : doiBadgeHtml(k),
             doiStatus: k.doiStatus ?? "",
             doiRank: DOI_SORT_RANK[k.doiStatus] ?? null,
             addressLabel: k.address ? formatAddress(k.address) : "–",
@@ -255,6 +264,7 @@ class PartnerCustomerListPage extends HTMLElement {
         // Oldest-first default: never-ordered (null) Endkunden first, then oldest
         // to newest last order (design.md, decision 6).
         .sort((a, b) => {
+          if (a._pinned !== b._pinned) return a._pinned ? -1 : 1;
           if (createdCustomerId && a.id === createdCustomerId) return -1;
           if (createdCustomerId && b.id === createdCustomerId) return 1;
           if (!a.lastOrderDate) return b.lastOrderDate ? -1 : 0;

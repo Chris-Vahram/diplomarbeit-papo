@@ -80,6 +80,7 @@ public class KundeService {
     @Transactional
     public KundeDto update(Partner partner, Long id, KundeRequest request, String loginSubject) {
         Kunde kunde = findOwnedOrThrow(partner, id);
+        rejectOwnCustomer(kunde, OwnCustomerService.PARTNER_EDIT_REJECTED);
         applyUpdate(kunde, request, OrderConfirmation.ActorRole.PARTNER, loginSubject);
         return KundeDto.from(kunde, lastOrderDate(kunde));
     }
@@ -90,6 +91,7 @@ public class KundeService {
     public CompanyKundeDetailDto updateForCompany(CompanyProfile company, Long id, KundeRequest request,
                                                   String loginSubject) {
         Kunde kunde = findForCompanyOrThrow(company, id);
+        rejectOwnCustomer(kunde, OwnCustomerService.COMPANY_EDIT_REJECTED);
         if (kunde.origin == KundeOrigin.SHOP) {
             throw new ApiException(409, "Shop-Endkunden pflegen ihre Daten selbst.");
         }
@@ -170,6 +172,7 @@ public class KundeService {
     @Transactional
     public KundeDto sendReminder(Partner partner, Long id) {
         Kunde kunde = findOwnedOrThrow(partner, id);
+        rejectOwnCustomer(kunde, OwnCustomerService.PARTNER_EDIT_REJECTED);
         doiService.sendReminder(kunde);
         return KundeDto.from(kunde);
     }
@@ -178,10 +181,18 @@ public class KundeService {
     @Transactional
     public void delete(Partner partner, Long id) {
         Kunde kunde = findOwnedOrThrow(partner, id);
+        rejectOwnCustomer(kunde, OwnCustomerService.PARTNER_EDIT_REJECTED);
         if (Order.count("kunde", kunde) > 0) {
             throw new ApiException(409, "Endkunden mit Bestellungen können nicht gelöscht werden.");
         }
         doiService.deleteManually(kunde);
+    }
+
+    // The own customer "Eigenbedarf" is mirrored from the partner data (partner-own-order D2).
+    private static void rejectOwnCustomer(Kunde kunde, String message) {
+        if (kunde.origin == KundeOrigin.SELF) {
+            throw new ApiException(409, message);
+        }
     }
 
     // Fields of add-customer-master-data; a private customer keeps no company name (design D3).

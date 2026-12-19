@@ -35,8 +35,8 @@ public class CompanyOrderResource {
     JsonWebToken jwt;
 
     @GET
-    public List<OrderDto> list() {
-        return orderService.listAll();
+    public List<OrderDto> list(@jakarta.ws.rs.QueryParam("purpose") OrderPurpose purpose) {
+        return OrderService.filter(orderService.listAll(), purpose);
     }
 
     // Lets the sidebar unseen-order badge (order-notifications spec) refresh on every

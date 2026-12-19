@@ -46,7 +46,9 @@ export function allConfirmed(root) {
 // Keeps the submit button disabled until all three are ticked.
 export function wireConfirmation(root, submitButton) {
   const update = () => {
-    submitButton.disabled = !allConfirmed(root);
+    // A hidden block (own order, partner-own-order) needs no ticks.
+    const block = root.querySelector("[data-order-confirmation]");
+    submitButton.disabled = !block?.closest("[hidden]") && !allConfirmed(root);
   };
   root.querySelector("[data-order-confirmation]")?.addEventListener("change", update);
   update();

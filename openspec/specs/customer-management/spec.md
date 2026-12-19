@@ -236,7 +236,7 @@ A partner SHALL be able to edit all master data of an end customer they own (cus
 - **THEN** only one update request is sent
 
 ### Requirement: Customer origin
-Every Kunde SHALL have an origin `PORTAL` or `SHOP`. Existing records SHALL be migrated to `PORTAL`. A shop order SHALL always create a new Kunde owned by the shop's partner with origin `SHOP`, including the e-mail address; it SHALL NOT match or modify existing Kunde records. The partner customer list SHALL show the origin.
+Every Kunde SHALL have an origin `PORTAL`, `SHOP` or `SELF`. Existing records SHALL be migrated to `PORTAL`. A shop order SHALL always create a new Kunde owned by the shop's partner with origin `SHOP`, including the e-mail address; it SHALL NOT match or modify existing Kunde records. Origin `SELF` SHALL be used only for the partner's own customer „Eigenbedarf“ (`partner-own-order`). The partner customer list SHALL show the origin.
 
 #### Scenario: Repeat shop customer
 - **WHEN** the same person orders twice in a shop
@@ -245,6 +245,10 @@ Every Kunde SHALL have an origin `PORTAL` or `SHOP`. Existing records SHALL be m
 #### Scenario: Shop customer stays partner-scoped
 - **WHEN** a shop order creates a Kunde
 - **THEN** only the shop's partner (and the company via the order) can see it
+
+#### Scenario: Own customer origin
+- **WHEN** a partner views „Meine Endkunden“
+- **THEN** their own customer is shown with the origin label „Eigenbedarf“
 
 ### Requirement: Partner can delete an end customer without orders
 The page "Meine Endkunden" SHALL offer a delete action for each own end customer that has no orders. Deleting SHALL require a confirmation naming the customer. The system SHALL delete the customer together with its confirmation links and queued customer mails, SHALL keep the authorization record and SHALL write a deletion log entry with step `MANUAL` containing only ids, the previous DOI status and the time. End customers with orders SHALL NOT be deletable, because orders and commission records keep their customer.
@@ -383,3 +387,13 @@ Every successful edit of an end customer by the company or by the owning partner
 - **WHEN** a customer confirms its DOI link
 - **THEN** the last-change values stay unchanged
 
+### Requirement: Own customer pinned and protected
+In „Meine Endkunden“ the own customer SHALL always be listed first, independent of sorting, filters for dormancy and search, labelled „Eigenbedarf“ and offering „Für mich bestellen“. Partners SHALL NOT edit or delete it; edit and delete actions SHALL be hidden and the server SHALL reject them with 409 „Eigenbedarf wird aus Ihren Stammdaten übernommen.“ The dormancy marker SHALL NOT apply to it. Missing master data SHALL show „Stammdaten ergänzen“ with a link to the partner's own data.
+
+#### Scenario: Pinned on top
+- **WHEN** the partner sorts „Meine Endkunden“ by name descending
+- **THEN** „Eigenbedarf“ remains the first row
+
+#### Scenario: Edit rejected
+- **WHEN** a partner sends an update or delete for their own customer
+- **THEN** the request is rejected with 409 and the record is unchanged

@@ -121,6 +121,12 @@ public class DemoDataSeeder {
     at.papo.partnerportal.career.CareerLevelMigrationService careerLevelMigrationService;
 
     @Inject
+    at.papo.partnerportal.customer.OwnCustomerMigrationService ownCustomerMigrationService;
+
+    @Inject
+    at.papo.partnerportal.customer.OwnCustomerService ownCustomerService;
+
+    @Inject
     ShopPageService shopPageService;
 
     // Company 1 of the current seed run (set by seedCompanyProfile).
@@ -178,6 +184,7 @@ public class DemoDataSeeder {
         legalTextArchive.migrate();
         instructionStatusMigrationService.migrate();
         careerLevelMigrationService.migrate();
+        ownCustomerMigrationService.migrate();
     }
 
     static boolean shouldSeed(LaunchMode launchMode, long partnerCount) {
@@ -444,8 +451,10 @@ public class DemoDataSeeder {
         CareerLevel second = level(2, "Stufe 2", "500");
         CommissionModel tools = model("WERKZEUG", "Werkzeug");
         CommissionModel accessories = model("ZUBEHOER", "Zubehör");
+        // Device-like own-discount threshold (partner-own-order demo, invented value like PHYSIOTRON).
+        tools.ownDiscountThresholdPp = new BigDecimal("15000.00");
         rate(first, tools, "10", "5");
-        rate(first, accessories, "5", "3");
+        rate(first, accessories, "5", "3").ownDiscountPercent = new BigDecimal("8.00");
         rate(second, tools, "12", "6");
         rate(second, accessories, "7", "4");
         for (Product product : Product.<Product>list("company", company)) {
@@ -482,7 +491,7 @@ public class DemoDataSeeder {
         return model;
     }
 
-    private static void rate(CareerLevel level, CommissionModel model, String sales, String bonus) {
+    private static CareerLevelRate rate(CareerLevel level, CommissionModel model, String sales, String bonus) {
         CareerLevelRate rate = new CareerLevelRate();
         rate.level = level;
         rate.commissionModel = model;
@@ -490,6 +499,7 @@ public class DemoDataSeeder {
         rate.trainingBonusPercent = new BigDecimal(bonus).setScale(2);
         rate.updatedBy = "demo-seed";
         rate.persist();
+        return rate;
     }
 
     private void seedOrders() {
@@ -554,6 +564,7 @@ public class DemoDataSeeder {
         order(p1, hofer, 16, OrderStatus.REVIEWED, line(kabel, 2));
         order(p1, mueller, 9, OrderStatus.REVIEWED, line(handschuh, 4));
         order(p1, berger, 4, OrderStatus.SUBMITTED, line(bohr, 1));
+        seedOwnPurchase(p1, handschuh);
         order(p1, fischer, 1, OrderStatus.SUBMITTED, line(akku, 1));
 
         // P-1002: fewer, for company-side variety.
@@ -658,6 +669,22 @@ public class DemoDataSeeder {
         training.persist();
     }
 
+    // Own purchase of PARTNER-DEMO (partner-own-order): start value with history and one fulfilled
+    // own order with the accessories override of 8 %. Dev/demo only, invented values.
+    private void seedOwnPurchase(Partner partner, Product article) {
+        at.papo.partnerportal.partner.PartnerOwnPurchaseStartChange change =
+                new at.papo.partnerportal.partner.PartnerOwnPurchaseStartChange();
+        change.company = partner.company;
+        change.partner = partner;
+        change.previousPp = BigDecimal.ZERO.setScale(2);
+        change.newPp = new BigDecimal("12000.00");
+        change.reason = "Eigenkäufe vor dem Portal (Demo)";
+        change.changedBy = "demo-seed";
+        change.persist();
+        partner.ownPurchaseStartPp = change.newPp;
+        order(partner, ownCustomerService.sync(partner), 30, OrderStatus.FULFILLED, line(article, 2));
+    }
+
     private Product product(String name) {
         return Product.find("name", name).firstResult();
     }
@@ -675,6 +702,8 @@ public class DemoDataSeeder {
         order.orderDate = LocalDate.now().minusDays(daysAgo);
         order.status = status;
         order.snapshotCustomer(kunde);
+        boolean own = kunde.origin == at.papo.partnerportal.customer.KundeOrigin.SELF;
+        order.purpose = own ? at.papo.partnerportal.order.OrderPurpose.OWN : at.papo.partnerportal.order.OrderPurpose.CUSTOMER;
         // Seed history stays in zone AT like orders from before the zone rule; not every seed
         // article has a DE price (Müller delivers to Passau).
         order.priceZone = PriceZone.AT;
@@ -685,6 +714,14 @@ public class DemoDataSeeder {
             item.product = l.product();
             item.quantity = l.quantity();
             item.snapshot(l.product(), order.priceZone);
+            if (own) {
+                // Seeded own order: the rate the real flow would resolve (no threshold on accessories).
+                item.applyOwnDiscount(l.product().commissionModel == null ? BigDecimal.ZERO.setScale(2)
+                        : CareerLevelRate.<CareerLevelRate>find("level = ?1 and commissionModel = ?2",
+                                partner.careerLevel, l.product().commissionModel).firstResultOptional()
+                                .map(at.papo.partnerportal.career.CareerService::ownDiscountPercent)
+                                .orElse(BigDecimal.ZERO.setScale(2)));
+            }
             order.items.add(item);
         }
         order.applyTotalsFromItems();
