@@ -34,9 +34,12 @@
 - [x] 3.3 Company action „Ohne berechtigte Person abschließen“ with reason, once 4C.2 has a company view (otherwise backend only).
   - 19.12.2026: no company view of instruction cases exists yet; backend only (`CustomerInstructionService.closeWithoutEligiblePerson`).
 - [x] 3.4 Company page „Provision“: movements with filters and sums, correction dialog, tab „Bonuspool“ with balance and history.
-- [ ] 3.5 Partner catalogue and cart with PP, QP and provisional commission preview (integer cents, half-up per line).
-- [ ] 3.6 Partner dashboard card „Punkte und Provision“ with notice; „Meine Provision“ movement list; order views label „vorläufig“.
-- [ ] 3.7 Browser check 1280 px and 390 px with `company-demo` and `partner-demo`.
+- [x] 3.5 Partner catalogue and cart with PP, QP and provisional commission preview (integer cents, half-up per line).
+- [x] 3.6 Partner dashboard card „Punkte und Provision“ with notice; „Meine Provision“ movement list; order views label „vorläufig“.
+- [x] 3.7 Browser check 1280 px and 390 px with `company-demo` and `partner-demo`.
+  - 19.12.2026: headless Chromium (Playwright) on the local dev stack, all new and changed views at
+    1280/390 px without script errors; cart preview 18,24 PP → 1,83 € matches the line rounding.
+    The manual company order no longer shows a percent preview (rate depends on level and model).
 
 ## 4. Docs and release
 

@@ -1,12 +1,14 @@
 import { apiFetch } from "../lib/api.js";
 import { priceStackHtml } from "../lib/price.js";
 import { resolveImageUrls } from "../lib/product-images.js";
+import { formatNumber } from "../lib/format.js";
 
 class PartnerProductListPage extends HTMLElement {
   connectedCallback() {
     this.classList.add("area--partner");
     this.innerHTML = `
       <h1>Artikel</h1>
+      <p class="page-hint">PP, QP und Satz gelten für Ihre aktuelle Karrierestufe und sind vorläufig.</p>
       <data-table id="product-table"></data-table>
     `;
 
@@ -17,6 +19,9 @@ class PartnerProductListPage extends HTMLElement {
       { key: "name", label: "Name", mobile: "title" },
       { key: "priceLabel", label: "Preis inkl. USt", mobile: "amount", html: true },
       { key: "category", label: "Artikelkategorie", mobile: "meta" },
+      { key: "pp", label: "PP" },
+      { key: "qp", label: "QP" },
+      { key: "rate", label: "Ihr Satz" },
     ];
     this.table.emptyMessage = "Noch keine Artikel für Sie freigeschaltet.";
     this.table.emptyHint = "Die Firma schaltet Artikel für Sie frei.";
@@ -40,6 +45,10 @@ class PartnerProductListPage extends HTMLElement {
         name: p.name,
         priceLabel: priceStackHtml(p.price, p.netPrice),
         category: p.category ?? "–",
+        pp: formatNumber(p.pp ?? 0),
+        qp: formatNumber(p.qp ?? 0),
+        // Expected rate of the current level and the article's model; booked values may differ.
+        rate: `${formatNumber(p.expectedRatePercent ?? 0)} %`,
       }));
       this.table.rows = await resolveImageUrls(rows);
     } catch (error) {

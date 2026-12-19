@@ -3,7 +3,7 @@ import { showToast } from "../components/toast-notice.js";
 import { addressFieldsHtml, readAddress, fillAddress } from "../lib/address-fields.js";
 import { tradeRegisterIdentifierFieldsHtml, readTradeRegisterIdentifier, fillTradeRegisterIdentifier } from "../lib/trade-register-fields.js";
 
-// FR-08: partner edits contact data only. partnerNumber/commissionPercent/active are
+// FR-08: partner edits contact data only. partnerNumber/career level/active are
 // shown read-only for context but never sent in the update payload.
 class PartnerProfilePage extends HTMLElement {
   connectedCallback() {
@@ -13,7 +13,7 @@ class PartnerProfilePage extends HTMLElement {
       <dl class="profile-readonly">
         <dt>Name</dt><dd id="profile-name">–</dd>
         <dt>Benutzername</dt><dd id="profile-number">–</dd>
-        <dt>Provision</dt><dd id="profile-commission">–</dd>
+        <dt>Karrierestufe</dt><dd id="profile-level">–</dd>
         <dt>Status</dt><dd id="profile-status">–</dd>
       </dl>
       <form id="profile-form" class="entity-form entity-form--grid">
@@ -60,7 +60,9 @@ class PartnerProfilePage extends HTMLElement {
     try {
       const partner = await apiFetch("/partner/profile");
       this.querySelector("#profile-number").textContent = partner.partnerNumber;
-      this.querySelector("#profile-commission").textContent = `${partner.commissionPercent}%`;
+      apiFetch("/partner/career")
+        .then((career) => { this.querySelector("#profile-level").textContent = career.levelName ?? "–"; })
+        .catch(() => {});
       this.querySelector("#profile-status").textContent = partner.active ? "Aktiv" : "Inaktiv";
       // Name is company master data (extend-partner-master-data); shown, not editable here.
       this.querySelector("#profile-name").textContent = partner.name;
