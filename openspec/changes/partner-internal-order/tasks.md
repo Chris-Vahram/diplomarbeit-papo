@@ -27,7 +27,7 @@
 - [x] 3.6 Partner dashboard: revenue/count/commission exclude `OWN`, separate „Eigenbestellungen“ figure, threshold progress; tests.
 - [x] 3.7 CSV order export columns „Art“ and „Eigenrabatt“; customer export origin „Eigenbedarf“; company Kunde edit on `SELF` rejected (409); tests.
   - Customer workbook gains a last column „Herkunft“ (Portal/Eigenbedarf); own customers are selectable for export with an empty DOI status.
-- [ ] 3.8 Demo seeder: own-discount override in one cell, PHYSIOTRON-like threshold, one start value, one fulfilled own order (dev/demo only).
+- [x] 3.8 Demo seeder: own-discount override in one cell, PHYSIOTRON-like threshold, one start value, one fulfilled own order (dev/demo only).
 
 ## 4. Frontend
 
