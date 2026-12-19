@@ -199,6 +199,68 @@ class CustomerInstructionServiceTest {
         }
     }
 
+    // customer-instruction "Close a case without eligible person" (D13).
+    @Test
+    void openCaseClosesWithoutEligiblePersonOnceAndStaysClosed() {
+        var open = service.startPilot(company, order()).orElseThrow();
+        assertEquals(Status.ZUTEILUNG_ERFORDERLICH, open.status());
+        String reason = "Kein berechtigter Partner im Fachbereich";
+        status(400, () -> service.closeWithoutEligiblePerson(company, open.caseId(), open.revision(), " ", "company-demo"));
+        status(404, () -> service.closeWithoutEligiblePerson(foreignCompany, open.caseId(), open.revision(), reason,
+                "company-demo"));
+        status(409, () -> service.closeWithoutEligiblePerson(company, open.caseId(), open.revision() + 1, reason,
+                "company-demo"));
+
+        var handoff = service.closeWithoutEligiblePerson(company, open.caseId(), open.revision(), reason, "company-demo");
+        assertNull(handoff.performingPartnerId());
+        assertEquals(CustomerInstructionService.Outcome.KEINE_BERECHTIGTE_PERSON, handoff.outcome());
+        assertEquals(reason, handoff.reason());
+        assertEquals(Status.KEINE_BERECHTIGTE_PERSON, handoff.proofStatus());
+        assertTrue(handoff.completedAt() != null);
+        // The same request again yields the same single handoff.
+        assertEquals(handoff, service.closeWithoutEligiblePerson(company, open.caseId(), open.revision(), reason,
+                "company-demo"));
+        long revision = QuarkusTransaction.requiringNew().call(() -> {
+            CustomerInstruction stored = CustomerInstruction.findById(open.caseId());
+            assertEquals("company-demo", stored.closedBy);
+            assertEquals(reason, stored.closeReason);
+            return stored.revision;
+        });
+        status(409, () -> service.closeWithoutEligiblePerson(company, open.caseId(), revision, "Anderer Grund",
+                "company-demo"));
+        status(409, () -> service.replace(company, open.caseId(), revision, other, "company-demo"));
+    }
+
+    @Test
+    void closedAssignedCaseRejectsConfirmationAndConfirmedCaseCannotClose() {
+        QuarkusTransaction.requiringNew().run(() -> qualify(Partner.findById(seller),
+                SpecialistArea.findById(area), Product.findById(product)));
+        var assigned = service.startPilot(company, order()).orElseThrow();
+        assertEquals(Status.ZUGETEILT, assigned.status());
+        service.closeWithoutEligiblePerson(company, assigned.caseId(), assigned.revision(), "Partner nicht erreichbar",
+                "company-demo");
+        long revision = QuarkusTransaction.requiringNew().call(() ->
+                CustomerInstruction.<CustomerInstruction>findById(assigned.caseId()).revision);
+        status(409, () -> service.confirmPilot(company, assigned.caseId(), revision, seller, "Testperson", "Testbeleg"));
+        QuarkusTransaction.requiringNew().run(() -> assertNull(
+                CustomerInstruction.<CustomerInstruction>findById(assigned.caseId()).confirmedAt));
+    }
+
+    @Test
+    void confirmedCaseCannotBeClosed() {
+        QuarkusTransaction.requiringNew().run(() -> qualify(Partner.findById(seller),
+                SpecialistArea.findById(area), Product.findById(product)));
+        var assigned = service.startPilot(company, order()).orElseThrow();
+        var done = service.confirmPilot(company, assigned.caseId(), assigned.revision(), seller, "Testperson", "Testbeleg");
+        assertEquals(CustomerInstructionService.Outcome.DURCHGEFUEHRT, done.outcome());
+        long revision = QuarkusTransaction.requiringNew().call(() ->
+                CustomerInstruction.<CustomerInstruction>findById(assigned.caseId()).revision);
+        status(409, () -> service.closeWithoutEligiblePerson(company, assigned.caseId(), revision, "Zu spät",
+                "company-demo"));
+        QuarkusTransaction.requiringNew().run(() -> assertEquals(Status.NACHWEIS_VORHANDEN,
+                CustomerInstruction.<CustomerInstruction>findById(assigned.caseId()).status));
+    }
+
     @Test
     void unknownAndUnsupportedSnapshotsNeverCreateCases() {
         assertTrue(service.startPilot(company, snapshot(1, false, false, false)).isEmpty());
