@@ -1,7 +1,9 @@
 ## 0. Before implementation
 
-- [ ] 0.1 Tobias reviews proposal, design and specs; Chris confirms the split with 4C/4C.2 (Chris: article flags „Besitz qualifiziert“ and „Einschulung erforderlich“, merged before 2.1; 4C.2 delivers training assignment for later bonus bookings). Record decisions here.
-- [ ] 0.2 Pull `main` after Chris' article-flag change; resolve `Product`/article form overlap.
+- [x] 0.1 Tobias reviews proposal, design and specs; Chris confirms the split with 4C/4C.2 (Chris: article flags „Besitz qualifiziert“ and „Einschulung erforderlich“, merged before 2.1; 4C.2 delivers training assignment for later bonus bookings). Record decisions here.
+  - 19.12.2026: Tobias approved proposal, design and specs; Chris' confirmation of the split with 4C/4C.2 and of D13 (status `KEINE_BERECHTIGTE_PERSON` in the `training` package) reported by Tobias as given.
+- [x] 0.2 Pull `main` after Chris' article-flag change; resolve `Product`/article form overlap.
+  - Chris' flags (PR #106, #107) were already merged into this branch (`e70649f`); `Product.qualifiesOwnership`/`requiresInstruction` exist, no conflict.
 
 ## 1. Catalogs and levels (backend)
 
