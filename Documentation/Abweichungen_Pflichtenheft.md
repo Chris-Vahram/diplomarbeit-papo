@@ -584,6 +584,8 @@ Rabatt erst ab 15.000 kumulierten PP aus bezahlten Eigenbestellungen, einschlie�
 - Der Rabatt wird vom Nettopreis abgezogen, kaufmännisch auf vier Nachkommastellen gerundet; der Bruttopreis wird daraus
   berechnet.
 - Eigenbestellungen bringen keine Provision, auch wenn unter der Schwelle kein Rabatt gewährt wird.
+- Die Firma kann eine Eigenbestellung im Namen des Partners erfassen (z. B. nach einem Anruf); gespeichert wird, wer
+  sie erfasst hat. Über den Webshop sind Eigenbestellungen nicht möglich.
 - PP und QP von Eigenbestellungen werden gebucht; die QP zählen für die Karrierestufe.
 
 **Was abweicht:**

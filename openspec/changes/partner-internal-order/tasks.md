@@ -47,6 +47,6 @@
 ## 6. Scope extension: own order by the company (19.12.2026, Tobias)
 
 - [x] 6.1 Update proposal, design (D5, D11) and specs: the company may enter own orders on the partner's behalf; shop stays excluded.
-- [ ] 6.2 Backend: drop the partner-only check, actor-dependent master-data message, `Order.enteredByRole/enteredByLogin/enteredAt` for own orders, DTO (login only for the company), partner mail hint, own-discount preview in the company article list; tests.
-- [ ] 6.3 Frontend: company manual order offers „Eigenbedarf“, hides the confirmation block and shows the discount per line for it; details show „Erfasst von“.
-- [ ] 6.4 Full test suite, JavaScript syntax check, `git diff --check`, `openspec validate partner-internal-order --strict`.
+- [x] 6.2 Backend: drop the partner-only check, actor-dependent master-data message, `Order.enteredByRole/enteredByLogin/enteredAt` for own orders, DTO (login only for the company), partner mail hint, own-discount preview in the company article list; tests.
+- [x] 6.3 Frontend: company manual order offers „Eigenbedarf“, hides the confirmation block and shows the discount per line for it; details show „Erfasst von“.
+- [x] 6.4 Full test suite, JavaScript syntax check, `git diff --check`, `openspec validate partner-internal-order --strict`.

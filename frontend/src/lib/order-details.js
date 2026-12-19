@@ -55,6 +55,7 @@ export function renderOrderDetailsHtml(order, { showPartner = false, showConfirm
           ${orderCustomerDlHtml(order.customer)}
           <dt>Herkunft</dt><dd>${ORIGIN_LABELS[order.origin] ?? "Portal"}${order.origin === "SHOP" ? " (Bestellung im Webshop)" : ""}</dd>
           <dt>Art</dt><dd>${isOwnOrder(order) ? `Eigenbestellung · Eigenrabatt ${escapeHtml(String(order.ownDiscountValue ?? "0"))} € netto` : "Kundenbestellung"}</dd>
+          ${isOwnOrder(order) && order.enteredByRole ? `<dt>Erfasst von</dt><dd>${ACTOR_LABELS[order.enteredByRole] ?? escapeHtml(order.enteredByRole)}${order.enteredByLogin ? ` (${escapeHtml(order.enteredByLogin)})` : ""}</dd>` : ""}
           <dt>Status</dt><dd><status-badge status="${order.status.toLowerCase()}"></status-badge></dd>
           ${showConfirmation ? confirmationHtml(order) : ""}
           ${order.commissionValue != null ? `<dt>Provision</dt><dd>${commissionText(order)}</dd>` : ""}

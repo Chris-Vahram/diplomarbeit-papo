@@ -42,7 +42,8 @@ function customerOptionsHtml(customers) {
       const orderable = isOrderable(c);
       const status = orderable ? "" : ` (${notOrderableReason(c)})`;
       const address = c.address ? ` – ${formatAddress(c.address)}` : "";
-      return `<option value="${c.id}" ${orderable ? "" : "disabled"}>${escapeHtml(customerName(c))}${escapeHtml(address)}${escapeHtml(status)}</option>`;
+      const label = c.origin === "SELF" ? `Eigenbedarf des Partners – ${customerName(c)}` : customerName(c);
+      return `<option value="${c.id}" ${orderable ? "" : "disabled"}>${escapeHtml(label)}${escapeHtml(address)}${escapeHtml(status)}</option>`;
     })
     .join("");
 }
@@ -402,7 +403,7 @@ export function renderOrderSummaryHtml({ items: allItems, zone = "AT" }) {
   const rows = items.map((i) => {
     const line = cartTotals([i]);
     return {
-      name: i.product.name,
+      name: i.product.ownDiscountNote ? `${i.product.name} (${i.product.ownDiscountNote})` : i.product.name,
       quantity: i.quantity,
       unitPrice: i.product.price,
       unitNet: cartTotals([{ product: i.product, quantity: 1 }]).net,
