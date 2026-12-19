@@ -43,3 +43,10 @@
 - [x] 5.1 Deviation A-15 in `Documentation/Abweichungen_Pflichtenheft.md` (fulfilled instead of paid, no reduction by withdrawals, rounding, QP of own orders, no commission on undiscounted own orders); questions in `Documentation/Fragen_an_die_Firma.md`; update 4T.2 status in `Specification/AUFGABENPLAN_2026-12.md`.
 - [x] 5.2 Full backend test suite (`-Dquarkus.http.test-port=8091`), JavaScript syntax check, `git diff --check`, `openspec validate partner-internal-order --strict`.
 - [ ] 5.3 Manual check in the browser: own order with discount, below threshold, missing master data, company views and export.
+
+## 6. Scope extension: own order by the company (19.12.2026, Tobias)
+
+- [x] 6.1 Update proposal, design (D5, D11) and specs: the company may enter own orders on the partner's behalf; shop stays excluded.
+- [ ] 6.2 Backend: drop the partner-only check, actor-dependent master-data message, `Order.enteredByRole/enteredByLogin/enteredAt` for own orders, DTO (login only for the company), partner mail hint, own-discount preview in the company article list; tests.
+- [ ] 6.3 Frontend: company manual order offers „Eigenbedarf“, hides the confirmation block and shows the discount per line for it; details show „Erfasst von“.
+- [ ] 6.4 Full test suite, JavaScript syntax check, `git diff --check`, `openspec validate partner-internal-order --strict`.

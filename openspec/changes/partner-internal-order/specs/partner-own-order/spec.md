@@ -22,12 +22,20 @@ An order for the own customer SHALL be rejected with status 409 and „Bitte zue
 - **WHEN** a partner without phone number submits an own order
 - **THEN** the request is rejected with 409 and the German message and no order or movement exists
 
-### Requirement: Own order only by the partner
-Only the partner themselves SHALL place orders for their own customer. A company manual order and a shop order for an own customer SHALL be rejected with 400 „Eigenbestellungen kann nur der Partner selbst aufgeben.“ An order for the own customer SHALL get purpose `OWN`.
+### Requirement: Own order by the partner or the company
+The partner SHALL place own orders in the portal, and the company SHALL place them on the partner's behalf as a manual order, for example after a phone call. Both paths SHALL follow the same rules for discount, threshold, commission and master data; neither SHALL require the legal confirmation on behalf of a third party. The order SHALL store who entered it (role partner or company, login and time) and order details SHALL show it; partners SHALL see only the role. The mail to the partner SHALL say when the company entered the order on their behalf. A shop order for an own customer SHALL be rejected with 400 „Eigenbestellungen sind im Webshop nicht möglich.“ An order for the own customer SHALL get purpose `OWN`. When the company orders for a partner with incomplete master data, the request SHALL be rejected with 409 „Bitte zuerst die Stammdaten des Partners ergänzen.“
 
-#### Scenario: Company tries own order
-- **WHEN** the company submits a manual order for the own customer of a partner
-- **THEN** the request is rejected with 400 and nothing is persisted
+#### Scenario: Company enters own order
+- **WHEN** the company submits a manual order for the own customer of a partner with complete master data and no confirmation
+- **THEN** the order is created with purpose `OWN`, the line discount of the partner's level, commission 0, entered by role company with the company login, and the partner mail says „in Ihrem Namen erfasst“
+
+#### Scenario: Company and incomplete partner data
+- **WHEN** the company submits a manual order for the own customer of a partner without phone number
+- **THEN** the request is rejected with 409 „Bitte zuerst die Stammdaten des Partners ergänzen.“ and nothing is persisted
+
+#### Scenario: Partner sees who entered it
+- **WHEN** the partner opens an own order the company entered
+- **THEN** the details show „Erfasst von: Firma“ without the company login
 
 ### Requirement: Own-discount rate resolution
 For each line of an own order the system SHALL determine the discount rate from the partner's current level and the article's commission model at order time: the own-discount rate of that cell if set, otherwise its sales rate, otherwise 0. An article without commission model SHALL get rate 0. If the model has an own-discount threshold and the partner's cumulative own-purchase PP before this order are below it, the rate SHALL be 0.
@@ -93,7 +101,7 @@ A line with an applied discount rate greater than 0 SHALL be recognizable from t
 - **THEN** the line's applied discount is 15.00 and readable without the current article or rate matrix
 
 ### Requirement: Discount shown before submitting
-In the order wizard, cart and review step the partner SHALL see for an own order per line the discount rate and the discounted price, and the notice „Eigenbestellung – Eigenrabatt wird abgezogen.“ Lines below a threshold SHALL show „Kein Eigenrabatt: noch <n> PP bis zur Schwelle.“ The values shown SHALL be recalculated by the server on submit.
+In the company manual order form an own order SHALL show the same discount rate, discounted price and threshold notice per line, and no confirmation block. In the order wizard, cart and review step the partner SHALL see for an own order per line the discount rate and the discounted price, and the notice „Eigenbestellung – Eigenrabatt wird abgezogen.“ Lines below a threshold SHALL show „Kein Eigenrabatt: noch <n> PP bis zur Schwelle.“ The values shown SHALL be recalculated by the server on submit.
 
 #### Scenario: Wizard shows discount
 - **WHEN** a partner selects „Eigenbedarf“ and adds a VITALSTOFF article with discount 20.00

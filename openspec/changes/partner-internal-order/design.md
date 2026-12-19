@@ -15,7 +15,7 @@ The company specification (§10.2, BR-25–27, T-17–T-20) wants an own-purchas
 **Non-Goals:**
 - Payment date, reduction by withdrawals/returns (5T.2), settlement (B-07).
 - Promotions, vouchers (BR-23/24).
-- Own orders via shop or company manual order.
+- Own orders via shop.
 - Implementing the instruction-process exclusion itself (4C.2).
 
 ## Decisions
@@ -35,7 +35,10 @@ A Kunde row with `origin = SELF`, `doiStatus = null`, owned by the partner. Alte
 - `Partner.ownPurchaseStartPp` (not null, default 0) plus append-only `PartnerOwnPurchaseStartChange` (partner, old, new, reason, actor, time), following the `PartnerLevelChange` pattern.
 
 ### D5 Order flow for own orders
-In `createForPartner`: if `kunde.origin == SELF` → check master data completeness (e-mail, phone, street, postal code, city, country AT/DE) → skip DOI and legal confirmation → `purpose = OWN`. `createForPartnerId` (company) and shop checkout reject `SELF` with 400. Price zone follows the mirrored country as for other portal orders.
+In `createForPartner`: if `kunde.origin == SELF` → check master data completeness (e-mail, phone, street, postal code, city, country AT/DE; 409 with a message depending on the actor) → skip DOI and legal confirmation → `purpose = OWN`. The same path serves the partner and the company manual order (`createForPartnerId`, inactive partners still rejected); only the shop rejects `SELF` with 400. Price zone follows the mirrored country as for other portal orders. Extended on 19.12.2026 by Tobias: the company may enter own orders on the partner's behalf (D11).
+
+### D11 Who entered an own order
+Own orders store no `OrderConfirmation`, so the order itself keeps `enteredByRole` (`PARTNER`/`COMPANY`), `enteredByLogin` and `enteredAt`, set only for own orders. Company responses show role and login, partner responses only the role (the company login is not sent to partners, like the confirmation record). The partner notice mail adds „Die Firma hat diese Eigenbestellung in Ihrem Namen erfasst.“ when the role is `COMPANY`. The company manual form reuses the partner preview: its article list gains the own-discount preview fields and the form hides the confirmation block for `SELF`. Alternative: an `OrderConfirmation` row without ticks. Rejected: that record certifies three confirmations that were never given.
 
 ### D6 Discount on the line
 After `item.snapshot(product, zone)`: compute the rate (D4, threshold D7), store `ownDiscountPercent` and `undiscountedNetSnapshot`, then set `unitNetSnapshot` to the discounted net (half up, four decimals) and recompute `unitPriceSnapshot` via `ArticleTax.grossFromNet`. Alternative: keep `unitNetSnapshot` undiscounted and add a discounted column. Rejected: totals, print, mails and CSV all compute from `unitNetSnapshot`/`unitPriceSnapshot`, so storing the effective price there keeps them correct without changes; only the discount display reads the two new columns. Customer-order lines leave both columns null.

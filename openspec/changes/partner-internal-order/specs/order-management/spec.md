@@ -12,7 +12,7 @@ Every order SHALL have an origin `INTERNAL` (entered in the portal) or `SHOP` (p
 - **THEN** only own orders are listed, each with the badge „Eigenbestellung“
 
 ### Requirement: Portal orders require legal confirmation
-Every portal order creation path (partner order and company manual order) SHALL require a complete confirmation according to `order-legal-confirmation` before an order is stored, except own orders (purpose `OWN`), for which no confirmation on behalf of a third party is required and no confirmation record is stored. The check SHALL run after the DOI check and SHALL be shared by both paths.
+Every portal order creation path (partner order and company manual order) SHALL require a complete confirmation according to `order-legal-confirmation` before an order is stored, except own orders (purpose `OWN`, on both paths), for which no confirmation on behalf of a third party is required and no confirmation record is stored; who entered an own order is stored on the order instead (`partner-own-order`). The check SHALL run after the DOI check and SHALL be shared by both paths.
 
 #### Scenario: Company manual order without confirmation
 - **WHEN** the company submits a manual order without all three confirmations
