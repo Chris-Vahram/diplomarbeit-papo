@@ -626,8 +626,8 @@ public class DemoDataSeeder {
         order.applyTotalsFromItems();
         order.persist();
 
-        // Commission is snapshotted at order creation in the real flow — mirror that
-        // so settlement/commission views have data for the fulfilled orders.
-        commissionService.createForOrder(order, partner);
+        // Movements are booked at order creation in the real flow — mirror that so settlement
+        // and commission views have data for the seeded orders.
+        commissionService.bookOrder(order, partner);
     }
 }

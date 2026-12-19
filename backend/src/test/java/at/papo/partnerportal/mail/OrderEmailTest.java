@@ -81,7 +81,7 @@ class OrderEmailTest {
         assertTrue(customer.getHtml() != null && customer.getHtml().contains("Akkuschrauber 18V Set"),
                 "order mails are sent as HTML with a text alternative");
         assertFalse(customer.getHtml().contains("€"), "customer HTML must not show prices");
-        assertTrue(mailbox.getMailsSentTo("partner-demo@example.at").get(0).getText().contains("Provision:"));
+        assertTrue(mailbox.getMailsSentTo("partner-demo@example.at").get(0).getText().contains("Provision (vorläufig):"));
         assertTrue(mailbox.getMailsSentTo("firma@example.test").get(0).getText().contains("Bestellwert inkl. USt:"));
         List<OrderEmail> sent = rows(id);
         assertTrue(sent.stream().allMatch(r -> r.status == Status.SENT && r.sentAt != null));

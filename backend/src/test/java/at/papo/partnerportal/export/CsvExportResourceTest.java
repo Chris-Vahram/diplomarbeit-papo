@@ -1,5 +1,6 @@
 package at.papo.partnerportal.export;
 
+import at.papo.partnerportal.commission.CommissionMovement;
 import at.papo.partnerportal.commission.CommissionRecord;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.product.Product;
@@ -54,17 +55,13 @@ class CsvExportResourceTest {
         String mullerLine = lines.stream().filter(line -> line.contains("Müller")).findFirst()
                 .orElseThrow(() -> new AssertionError("erwartete Umlaut-Zeile (Müller) nicht in Export gefunden"));
         // German-locale Excel: decimal comma, dd.MM.yyyy - not the raw dot-decimal/ISO form.
-        assertEquals("\"" + today + "\";\"Huemer GmbH\";\"Jürgen Müller\";\"89,90\";\"74,92\";\"14,98\";\"10,00\";\"7,49\";\"Eingereicht\"",
+        assertEquals("\"" + today + "\";\"Huemer GmbH\";\"Jürgen Müller\";\"89,90\";\"74,92\";\"14,98\";\"\";\"0,00\";\"Eingereicht\"",
                 mullerLine);
     }
 
-    // The order-creation path always attaches a CommissionRecord (OrderService.createForPartner
-    // - Partner.commissionPercent is non-nullable end to end), so a commission-less order is
-    // structurally unreachable via the API. The export sources rows from CommissionRecord
-    // itself (not Order minus a null-check), so this asserts the exclusion holds by construction:
-    // row count always tracks CommissionRecord.count(), never Order.count().
+    // data-export spec: rows come from movements and legacy records, not from orders.
     @Test
-    void commissionsExportHasOneRowPerCommissionRecordOnly() {
+    void commissionsExportHasOneRowPerMovementAndLegacyRecord() {
         String companyToken = tokens.tokenFor("company-demo", "company-demo");
 
         byte[] csv = given().auth().oauth2(companyToken)
@@ -74,9 +71,12 @@ class CsvExportResourceTest {
                 .extract().asByteArray();
 
         List<String> lines = decodeCsvLines(csv);
-        assertEquals("\"Partner\";\"Bestell-Nr\";\"Wert brutto\";\"Netto\";\"USt\";\"Basiswert\";"
-                + "\"Provision %\";\"Provision\"", lines.get(0));
-        assertEquals(CommissionRecord.count("partner.company", TestCompanies.one()) + 1, lines.size());
+        assertEquals("\"Datum\";\"Partner\";\"Bestell-Nr\";\"Art\";\"PP\";\"QP\";\"Satz %\";\"Basiswert\";"
+                + "\"Provision\";\"Status\";\"Grund\"", lines.get(0));
+        // One row per legacy record and per partner movement; pool bookings stay out.
+        assertEquals(CommissionRecord.count("partner.company", TestCompanies.one())
+                + CommissionMovement.count("company = ?1 and account = ?2", TestCompanies.one(),
+                        CommissionMovement.Account.PARTNER) + 1, lines.size());
     }
 
     @Test

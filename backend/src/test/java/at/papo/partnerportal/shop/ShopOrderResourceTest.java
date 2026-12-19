@@ -154,8 +154,13 @@ class ShopOrderResourceTest {
             assertEquals("AT", order.kunde.address.country);
             assertEquals(null, order.kunde.salutation);
             assertEquals(order.partner.id, order.kunde.ownerPartner.id);
-            CommissionRecord commission = CommissionRecord.find("order", order).firstResult();
-            assertEquals(0, order.partner.commissionPercent.compareTo(commission.commissionPercentUsed));
+            // Order-time facts are snapshotted on the shop path too (D12).
+            assertEquals(order.items.get(0).product.requiresInstruction, order.items.get(0).requiresInstructionSnapshot);
+            assertEquals(order.items.get(0).product.specialistArea, order.items.get(0).specialistArea);
+            // Shop orders book one provisional SALE movement per line like portal orders.
+            assertEquals(0, CommissionRecord.count("order", order));
+            assertEquals(order.items.size(), at.papo.partnerportal.commission.CommissionMovement
+                    .count("order = ?1 and kind = ?2", order, at.papo.partnerportal.commission.CommissionMovement.Kind.SALE));
             // Shop orders carry the current legal text versions but no portal confirmation record.
             assertEquals(at.papo.partnerportal.doi.LegalVersions.of(order.partner.company.legalAgb), order.termsVersion);
             assertEquals(at.papo.partnerportal.doi.LegalVersions.of(order.partner.company.legalWiderruf), order.withdrawalVersion);
@@ -226,6 +231,9 @@ class ShopOrderResourceTest {
                 .then().statusCode(201).extract().path("orderNumber");
         assertEquals(first, second);
         assertEquals(1, ordersOf(lastName));
+        // The duplicate books no second set of movements.
+        assertEquals(1, QuarkusTransaction.requiringNew().call(() ->
+                at.papo.partnerportal.commission.CommissionMovement.count("order.id", (long) first)));
     }
 
     @Test

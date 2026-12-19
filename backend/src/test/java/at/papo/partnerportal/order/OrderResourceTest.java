@@ -4,6 +4,7 @@ import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.product.Product;
 import at.papo.partnerportal.support.KeycloakTestTokens;
 import at.papo.partnerportal.support.OrderConfirmations;
+import at.papo.partnerportal.support.TestCommission;
 import at.papo.partnerportal.support.TestCustomers;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
@@ -57,18 +58,23 @@ class OrderResourceTest {
                 .body("netValue", is(215.0f))
                 .body("taxValue", is(43.0f))
                 .body("items[0].taxRatePercentSnapshot", is(20.0f))
-                .body("commissionPercentUsed", is(10.0f))
-                .body("commissionValue", is(21.5f))
+                // Seeded article without commission model: no commission, still provisional.
+                .body("commissionPercentUsed", org.hamcrest.Matchers.nullValue())
+                .body("commissionValue", is(0.0f))
+                .body("commissionProvisional", is(true))
                 .body("kunde.lastName", is("Mustermann"))
                 .body("items.size()", is(1));
     }
 
-    // Creates an article with the given net price/rate and enables it for partner-demo.
-    private int enabledArticle(String name, String price, int taxRate) {
+    // Creates an article with the given net price/rate, PP 50 and a commission model at
+    // salesPercent, and enables it for partner-demo.
+    private int enabledArticle(String name, String price, int taxRate, String salesPercent) {
         String companyToken = tokens.tokenFor("company-demo", "company-demo");
+        String code = "ORD-" + name.replaceAll("[^A-Za-z0-9]", "-");
+        int model = TestCommission.model(companyToken, code, salesPercent);
         int id = given().auth().oauth2(companyToken).contentType("application/json")
-                .body("{\"name\":\"" + name + "\",\"articleNumber\":\"ORD-" + name.replaceAll("[^A-Za-z0-9]", "-") + "\",\"productGroup\":\"A\",\"netPrice\":" + price + ",\"available\":true,\"taxRatePercent\":"
-                        + taxRate + "}")
+                .body("{\"name\":\"" + name + "\",\"articleNumber\":\"" + code + "\",\"productGroup\":\"A\",\"netPrice\":" + price + ",\"available\":true,\"taxRatePercent\":"
+                        + taxRate + ",\"pp\":50,\"commissionModelId\":" + model + "}")
                 .when().post("/api/company/products")
                 .then().statusCode(200).extract().path("id");
         given().auth().oauth2(companyToken)
@@ -85,9 +91,10 @@ class OrderResourceTest {
                 .then().statusCode(200).extract().path("id");
     }
 
+    // commission spec: PP 50 at 10 % gives 5.00, regardless of net price and USt.
     @Test
-    void commissionIsCalculatedOnTheNetOrderValue() {
-        int productId = enabledArticle("Provisionstest 120", "100.00", 20);
+    void commissionIsCalculatedOnPpNotOnTheOrderValue() {
+        int productId = enabledArticle("Provisionstest 120", "100.00", 20, "10");
         int orderId = orderOne(productId);
 
         given().auth().oauth2(tokens.tokenFor("partner-demo", "partner-demo"))
@@ -96,13 +103,18 @@ class OrderResourceTest {
                 .body("find { it.id == " + orderId + " }.orderValue", is(120.0f))
                 .body("find { it.id == " + orderId + " }.netValue", is(100.0f))
                 .body("find { it.id == " + orderId + " }.taxValue", is(20.0f))
-                .body("find { it.id == " + orderId + " }.commissionValue", is(10.0f));
+                .body("find { it.id == " + orderId + " }.commissionValue", is(5.0f))
+                .body("find { it.id == " + orderId + " }.commissionPercentUsed", org.hamcrest.Matchers.nullValue());
     }
 
     @Test
     void laterPriceAndRateChangesLeaveOrderAndCommissionUnchanged() {
-        int productId = enabledArticle("Snapshottest 113", "100.00", 13);
+        int productId = enabledArticle("Snapshottest 113", "100.00", 13, "10");
         int orderId = orderOne(productId);
+        String companyToken = tokens.tokenFor("company-demo", "company-demo");
+        int model = given().auth().oauth2(companyToken).when().get("/api/company/products/" + productId)
+                .then().extract().path("commissionModelId");
+        TestCommission.rate(companyToken, model, "30");
 
         given().auth().oauth2(tokens.tokenFor("company-demo", "company-demo")).contentType("application/json")
                 .body("{\"name\":\"Snapshottest 113\",\"articleNumber\":\"ORD-Snapshottest-113\",\"productGroup\":\"A\",\"netPrice\":200.00,\"available\":true,\"taxRatePercent\":0}")
@@ -117,14 +129,16 @@ class OrderResourceTest {
                 .body("find { it.id == " + orderId + " }.taxValue", is(13.0f))
                 .body("find { it.id == " + orderId + " }.items[0].unitPriceSnapshot", is(113.0f))
                 .body("find { it.id == " + orderId + " }.items[0].taxRatePercentSnapshot", is(13.0f))
-                .body("find { it.id == " + orderId + " }.commissionValue", is(10.0f));
+                .body("find { it.id == " + orderId + " }.commissionValue", is(5.0f));
     }
 
     @Test
     void multiQuantityOrderUsesNetSnapshotAndZoneAt() {
         String companyToken = tokens.tokenFor("company-demo", "company-demo");
+        // PP 4.50 x 3 = 13.50 at 24.05 % = 3.24675, rounded half-up per line to 3.25.
+        int model = TestCommission.model(companyToken, "ORD-NETTO", "24.05");
         int id = given().auth().oauth2(companyToken).contentType("application/json")
-                .body("{\"name\":\"Nettotest 10825\",\"articleNumber\":\"ORD-Nettotest-10825\",\"productGroup\":\"B\","
+                .body("{\"commissionModelId\":" + model + ",\"name\":\"Nettotest 10825\",\"articleNumber\":\"ORD-Nettotest-10825\",\"productGroup\":\"B\","
                         + "\"netPrice\":10.825,\"taxRatePercent\":20,\"netPriceDe\":9.50,\"taxRateDe\":19,"
                         + "\"pp\":4.5,\"qp\":3,\"available\":true}")
                 .when().post("/api/company/products")
@@ -156,6 +170,19 @@ class OrderResourceTest {
             assertEquals(0, new java.math.BigDecimal("4.50").compareTo(item.ppSnapshot));
             assertEquals(0, new java.math.BigDecimal("3.00").compareTo(item.qpSnapshot));
             assertEquals(at.papo.partnerportal.product.ProductGroup.B, item.productGroupSnapshot);
+            // Order-time facts (D12): model code, no Fachbereich, instruction still open.
+            assertEquals("ORD-NETTO", item.commissionModelCode);
+            assertEquals(null, item.specialistArea);
+            assertEquals(null, item.requiresInstructionSnapshot);
+            at.papo.partnerportal.commission.CommissionMovement movement = at.papo.partnerportal.commission
+                    .CommissionMovement.find("orderItem", item).firstResult();
+            assertEquals(0, new java.math.BigDecimal("13.50").compareTo(movement.pp));
+            assertEquals(0, new java.math.BigDecimal("9.00").compareTo(movement.qp));
+            assertEquals(0, new java.math.BigDecimal("24.05").compareTo(movement.ratePercent));
+            assertEquals(0, new java.math.BigDecimal("3.25").compareTo(movement.amount));
+            assertEquals("Stufe 1", movement.levelName);
+            assertEquals("ORD-NETTO", movement.modelCode);
+            assertEquals(at.papo.partnerportal.commission.CommissionMovement.Status.VORLAEUFIG, movement.status);
         });
     }
 
@@ -472,7 +499,6 @@ class OrderResourceTest {
         updateBody.put("address", current.getMap("address"));
         updateBody.put("email", current.getString("email"));
         updateBody.put("phone", current.getString("phone"));
-        updateBody.put("commissionPercent", current.getDouble("commissionPercent"));
         updateBody.put("taxIdentifier", current.getMap("taxIdentifier"));
 
         updateBody.put("active", false);
