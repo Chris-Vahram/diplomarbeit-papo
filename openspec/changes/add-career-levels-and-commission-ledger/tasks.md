@@ -44,5 +44,12 @@
 ## 4. Docs and release
 
 - [x] 4.1 Update `CLAUDE.md` locked decision, `phase2_backlog.md` (B-03 superseded, decisions log), FSD commission section, deviations A-13/A-14, task plan 4T.1.
-- [ ] 4.2 Rehearsal main JAR ↔ new JAR on local PostgreSQL (migration, rollback start); record result here.
+- [x] 4.2 Rehearsal main JAR ↔ new JAR on local PostgreSQL (migration, rollback start); record result here.
+  Ergebnis 19.12.2026 (Prod-Profil `update`, eigene DB, `main` = `87d0bf3` mit Demo-Seed, eine Firma): Vorher
+  3 Partner (5/10/15 %), 21 Bestellungen Σ 3931,20, 21 Provisionsdatensätze Σ 317,98. Nach Start der neuen Version:
+  Tabellen und Spalten angelegt, je Firma „Stufe 1“ (0 QP), alle 3 Partner zugeordnet mit 3 Verlaufseinträgen
+  `MIGRATION`, keine Bewegungen, keine Modelle und Sätze; Bestellsumme und Provisionsdatensätze unverändert. Zweiter
+  Start: Prüfsumme des Verlaufs identisch, weiter eine Stufe. Rollback: alte Version startet ohne Fehler auf dem
+  migrierten Schema, Summen unverändert. Partner ohne Stufe (wie von der alten Version angelegt) erhält beim nächsten
+  Start der neuen Version „Stufe 1“ mit eigenem Verlaufseintrag.
 - [ ] 4.3 `./mvnw package -Dquarkus.http.test-port=8091`, `node --check` on changed JS, `git diff --check`, `openspec validate add-career-levels-and-commission-ledger --strict`; partnerportal-quality review.
