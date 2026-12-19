@@ -80,6 +80,9 @@ final class OrderEmailContent {
                             .paragraph("Guten Tag,")
                             .paragraph("Ihre Eigenbestellung bei " + sender + " ist eingegangen. "
                                     + "Der Eigenrabatt ist in den Preisen bereits abgezogen.");
+                    if (order.enteredByRole == at.papo.partnerportal.legal.OrderConfirmation.ActorRole.COMPANY) {
+                        mail.paragraph("Die Firma hat diese Eigenbestellung in Ihrem Namen erfasst.");
+                    }
                     appendBusiness(mail, order, false);
                     appendDelivery(mail, order);
                     break;

@@ -33,6 +33,11 @@ public record OrderDto(
         // discounted net total of an own order, null for customer orders.
         OrderPurpose purpose,
         BigDecimal ownDiscountValue,
+        // Who entered an own order (partner-own-order D11); null for customer orders. The login is
+        // set only in company responses.
+        at.papo.partnerportal.legal.OrderConfirmation.ActorRole enteredByRole,
+        java.time.Instant enteredAt,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String enteredByLogin,
         // Only on create/status responses: what happened to the customer mail of this event
         // (order-emails spec); absent in lists.
         @JsonInclude(JsonInclude.Include.NON_NULL) String customerEmailNotice,
@@ -47,19 +52,27 @@ public record OrderDto(
                 commission != null ? commission.percentUsed() : null,
                 commission != null ? commission.value() : null,
                 commission != null && commission.provisional(),
-                order.seenByCompany, order.origin, purpose(order), ownDiscountValue(order), null, null);
+                order.seenByCompany, order.origin, purpose(order), ownDiscountValue(order),
+                order.enteredByRole, order.enteredAt, null, null, null);
     }
 
     public OrderDto withNotice(String notice) {
         return new OrderDto(id, orderDate, partnerId, partnerName, kunde, customer, priceZone, status, orderValue, netValue, taxValue, items,
                 commissionPercentUsed, commissionValue, commissionProvisional, seenByCompany, origin, purpose, ownDiscountValue,
-                notice, confirmation);
+                enteredByRole, enteredAt, enteredByLogin, notice, confirmation);
     }
 
     public OrderDto withConfirmation(OrderConfirmationDto value) {
         return new OrderDto(id, orderDate, partnerId, partnerName, kunde, customer, priceZone, status, orderValue, netValue, taxValue, items,
                 commissionPercentUsed, commissionValue, commissionProvisional, seenByCompany, origin, purpose, ownDiscountValue,
-                customerEmailNotice, value);
+                enteredByRole, enteredAt, enteredByLogin, customerEmailNotice, value);
+    }
+
+    // Company responses only: the login that entered an own order.
+    public OrderDto withEnteredByLogin(String login) {
+        return new OrderDto(id, orderDate, partnerId, partnerName, kunde, customer, priceZone, status, orderValue, netValue, taxValue, items,
+                commissionPercentUsed, commissionValue, commissionProvisional, seenByCompany, origin, purpose, ownDiscountValue,
+                enteredByRole, enteredAt, login, customerEmailNotice, confirmation);
     }
 
     static OrderPurpose purpose(Order order) {

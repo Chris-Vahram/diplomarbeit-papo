@@ -313,11 +313,10 @@ class OwnOrderTest {
     }
 
     @Test
-    void missingMasterDataBlocksAndCompanyCannotOrderForOwnCustomer() {
+    void missingMasterDataBlocksOnBothPaths() {
         long partnerId = freshPartner(null, "Österreich");
         int productId = article(partnerId, "10", "1", "1", null, null);
         long kunde = ownCustomer(partnerId);
-        long ordersBefore = QuarkusTransaction.requiringNew().call(() -> Order.count("partner.id", partnerId));
         try {
             orderAs(partnerId, productId, 1);
             throw new AssertionError("expected 409");
@@ -325,15 +324,65 @@ class OwnOrderTest {
             assertEquals(409, e.getStatus());
             assertEquals("Bitte zuerst Ihre Stammdaten ergänzen.", e.getMessage());
         }
-        String token = company();
-        given().auth().oauth2(token).contentType(ContentType.JSON)
-                .body(OrderConfirmations.confirm(token, Map.of("partnerId", partnerId, "kundeId", kunde,
-                        "items", List.of(Map.of("productId", productId, "quantity", 1)))))
-                .when().post("/api/company/orders").then().statusCode(400)
-                .body("message", is("Eigenbestellungen kann nur der Partner selbst aufgeben."));
-        assertEquals(ordersBefore, QuarkusTransaction.requiringNew().call(() -> Order.count("partner.id", partnerId)));
+        given().auth().oauth2(company()).contentType(ContentType.JSON)
+                .body(Map.of("partnerId", partnerId, "kundeId", kunde,
+                        "items", List.of(Map.of("productId", productId, "quantity", 1))))
+                .when().post("/api/company/orders").then().statusCode(409)
+                .body("message", is("Bitte zuerst die Stammdaten des Partners ergänzen."));
+        assertEquals(0L, (long) QuarkusTransaction.requiringNew().call(() -> Order.count("partner.id", partnerId)));
         assertEquals(0L, (long) QuarkusTransaction.requiringNew().call(() ->
                 CommissionMovement.count("partner.id", partnerId)));
+    }
+
+    // Scope extension 19.12.2026 (D11): the company enters an own order on the partner's behalf.
+    @Test
+    void companyEntersOwnOrderWithoutConfirmation() {
+        long partnerId = demoId();
+        int model = model("OWN-CO", "20", null);
+        int productId = article(partnerId, "50", "10", "4", model, null);
+        given().auth().oauth2(company()).when().get("/api/company/partners/" + partnerId + "/products")
+                .then().statusCode(200)
+                .body("find { it.productId == " + productId + " }.ownDiscountPercent", is(20.0f));
+        Map<String, Object> order = given().auth().oauth2(company()).contentType(ContentType.JSON)
+                .body(Map.of("partnerId", partnerId, "kundeId", ownCustomer(partnerId),
+                        "items", List.of(Map.of("productId", productId, "quantity", 1))))
+                .when().post("/api/company/orders").then().statusCode(200)
+                .body("purpose", is("OWN")).body("enteredByRole", is("COMPANY"))
+                .body("enteredByLogin", is("company-demo")).body("ownDiscountValue", is(10.0f))
+                .extract().jsonPath().getMap("");
+        long orderId = ((Number) order.get("id")).longValue();
+        assertEquals(0, new BigDecimal("40.0000").compareTo(line(orderId).unitNetSnapshot));
+        QuarkusTransaction.requiringNew().run(() -> {
+            assertEquals(0, OrderConfirmation.count("orderId", orderId));
+            assertEquals(0, ((CommissionMovement) CommissionMovement.find("order.id", orderId).firstResult()).amount.signum());
+            assertEquals(0, OrderEmail.count("order.id = ?1 and recipientRole = ?2", orderId,
+                    OrderEmail.RecipientRole.CUSTOMER));
+            OrderEmail notice = OrderEmail.find("order.id = ?1 and recipientRole = ?2", orderId,
+                    OrderEmail.RecipientRole.PARTNER).firstResult();
+            String html = at.papo.partnerportal.mail.OrderEmailTestSupport.render(notice);
+            assertTrue(html.contains("in Ihrem Namen erfasst"), html);
+        });
+        // Partners see the role, never the company login.
+        given().auth().oauth2(partner()).when().get("/api/partner/orders").then().statusCode(200)
+                .body("find { it.id == " + orderId + " }.enteredByRole", is("COMPANY"))
+                .body("find { it.id == " + orderId + " }.enteredByLogin", nullValue());
+        given().auth().oauth2(company()).when().get("/api/company/orders?purpose=OWN").then().statusCode(200)
+                .body("find { it.id == " + orderId + " }.enteredByLogin", is("company-demo"));
+    }
+
+    @Test
+    void shopCannotPlaceOwnOrder() {
+        long partnerId = demoId();
+        int productId = article(partnerId, "10", "1", "1", null, null);
+        long kunde = ownCustomer(partnerId);
+        try {
+            QuarkusTransaction.requiringNew().call(() -> orderService.createOrder(Partner.findById(partnerId),
+                    Kunde.findById(kunde), List.of(new OrderItemRequest((long) productId, 1)), OrderOrigin.SHOP));
+            throw new AssertionError("expected 400");
+        } catch (at.papo.partnerportal.common.ApiException e) {
+            assertEquals(400, e.getStatus());
+            assertEquals("Eigenbestellungen sind im Webshop nicht möglich.", e.getMessage());
+        }
     }
 
     @Test

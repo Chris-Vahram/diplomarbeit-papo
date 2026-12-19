@@ -27,12 +27,17 @@ public class EnablementService {
 
     public List<EnablementDto> listForPartner(Long partnerId) {
         Partner partner = findPartnerOrThrow(partnerId);
+        at.papo.partnerportal.order.OwnPurchaseService.Rates own = ownPurchaseService.ratesFor(partner);
         Set<Long> enabledProductIds = ProductEnablement.<ProductEnablement>list("partner", partner).stream()
                 .map(e -> e.product.id)
                 .collect(java.util.stream.Collectors.toSet());
-        return Product.<Product>find("select p from Product p left join fetch p.articleCategory"
+        return Product.<Product>find("select p from Product p left join fetch p.articleCategory left join fetch p.commissionModel"
                         + " where p.company = ?1 order by p.id", partner.company).list().stream()
-                .map(product -> EnablementDto.from(product, enabledProductIds.contains(product.id)))
+                .map(product -> {
+                    var model = product.commissionModel;
+                    return EnablementDto.from(product, enabledProductIds.contains(product.id), own.rateFor(model),
+                            own.belowThreshold(model) ? model.ownDiscountThresholdPp.subtract(own.cumulativePp()) : null);
+                })
                 .toList();
     }
 

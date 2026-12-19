@@ -79,6 +79,18 @@ public class Order extends PanacheEntity {
     @Column(length = 16)
     public OrderPurpose purpose = OrderPurpose.CUSTOMER;
 
+    // Who entered an own order (partner-own-order D11): own orders have no OrderConfirmation, so
+    // role, login and time live here. Null for customer orders.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "entered_by_role", length = 10)
+    public at.papo.partnerportal.legal.OrderConfirmation.ActorRole enteredByRole;
+
+    @Column(name = "entered_by_login", length = 255)
+    public String enteredByLogin;
+
+    @Column(name = "entered_at")
+    public java.time.Instant enteredAt;
+
     // AGB and Widerrufsbelehrung versions valid for this order (order-confirmation-with-legal-consent
     // D4): the confirmed ones for portal orders, the current ones for shop orders. The customer
     // confirmation links these versions. null for orders from before the change.

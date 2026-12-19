@@ -10,7 +10,7 @@ import java.util.List;
 
 import static io.restassured.RestAssured.given;
 
-final class OrderEmailTestSupport {
+public final class OrderEmailTestSupport {
 
     static final String ADDRESS = "{\"street\":\"Hauptstraße\",\"postalCode\":\"4020\",\"city\":\"Linz\",\"country\":\"Österreich\"}";
 
@@ -45,5 +45,10 @@ final class OrderEmailTestSupport {
                 .body("{\"status\":\"" + status + "\"}")
                 .when().put("/api/company/orders/" + orderId + "/status")
                 .then().statusCode(expected);
+    }
+
+    // Plain text of a queued order mail, for content checks outside this package.
+    public static String render(OrderEmail email) {
+        return OrderEmailContent.build(email, "test@example.at", false, "http://localhost").getText();
     }
 }
