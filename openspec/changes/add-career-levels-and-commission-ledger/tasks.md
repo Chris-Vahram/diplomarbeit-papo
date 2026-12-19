@@ -29,11 +29,11 @@
 
 ## 3. Frontend
 
-- [ ] 3.1 Company page „Karrierestufen“: levels list/form and rate matrix level × model; commission model catalog.
-- [ ] 3.2 Article form „Provisionsmodell“; partner form/list with career level and level change dialog with history.
+- [x] 3.1 Company page „Karrierestufen“: levels list/form and rate matrix level × model; commission model catalog.
+- [x] 3.2 Article form „Provisionsmodell“; partner form/list with career level and level change dialog with history.
 - [x] 3.3 Company action „Ohne berechtigte Person abschließen“ with reason, once 4C.2 has a company view (otherwise backend only).
   - 19.12.2026: no company view of instruction cases exists yet; backend only (`CustomerInstructionService.closeWithoutEligiblePerson`).
-- [ ] 3.4 Company page „Provision“: movements with filters and sums, correction dialog, tab „Bonuspool“ with balance and history.
+- [x] 3.4 Company page „Provision“: movements with filters and sums, correction dialog, tab „Bonuspool“ with balance and history.
 - [ ] 3.5 Partner catalogue and cart with PP, QP and provisional commission preview (integer cents, half-up per line).
 - [ ] 3.6 Partner dashboard card „Punkte und Provision“ with notice; „Meine Provision“ movement list; order views label „vorläufig“.
 - [ ] 3.7 Browser check 1280 px and 390 px with `company-demo` and `partner-demo`.

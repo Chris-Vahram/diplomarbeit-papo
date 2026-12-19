@@ -10,8 +10,8 @@ import { tradeRegisterIdentifierFieldsHtml, readTradeRegisterIdentifier, fillTra
 import { renderShopStatus, shopActionButton } from "../lib/shop-status.js";
 import { formatInstantDate } from "../lib/doi.js";
 
-// Commission dropdown presets per FSD FR-19/partner-management spec: 5/10/15 or a custom value.
-const COMMISSION_PRESETS = ["5", "10", "15"];
+// Level change causes (career-levels spec), as shown in the history.
+const LEVEL_CAUSE_LABELS = { AUTO: "Automatisch", MANUAL: "Manuell", MIGRATION: "Umstellung" };
 
 // Derived training state per Fachbereich (add-partner-training-model D3); "Krönchen" = AKTUELL.
 const TRAINING_STATE_LABELS = {
@@ -73,16 +73,11 @@ class CompanyPartnerListPage extends HTMLElement {
             </label>`)}
           ${formStep("address", "Anschrift", addressFieldsHtml("address"))}
           ${formStep("tax", "Steuer", taxIdentifierFieldsHtml())}
-          ${formStep("commission", "Provision & Notiz", `
-            <form-field label="Satz" name="commissionPercentPreset">
-              <select name="commissionPercentPreset">
-                <option value="5">5%</option>
-                <option value="10">10%</option>
-                <option value="15">15%</option>
-                <option value="custom">Individuell</option>
-              </select>
+          ${formStep("commission", "Karrierestufe & Notiz", `
+            <form-field label="Karrierestufe" name="careerLevelId">
+              <select name="careerLevelId"></select>
             </form-field>
-            <form-field label="Individueller Wert (%)" name="commissionPercentCustom" type="number" step="0.01" min="0" max="100"></form-field>
+            <p class="form-hint" id="career-level-hint" hidden>Die Stufe ändern Sie in der Partnerliste über „Stufe“, mit Grund.</p>
             <form-field class="form-field--wide" label="Interne Notiz" name="internalNote">
               <textarea name="internalNote" maxlength="4000" rows="3" placeholder="Nur für das Unternehmen sichtbar"></textarea>
             </form-field>`)}
@@ -96,6 +91,20 @@ class CompanyPartnerListPage extends HTMLElement {
             <button type="submit">Speichern</button>
           </div>
         </form>
+      </modal-dialog>
+      <modal-dialog id="level-modal" title="Karrierestufe">
+        <form id="level-form" class="entity-form">
+          <p class="form-hint" id="level-current"></p>
+          <form-field label="Neue Stufe" name="levelId">
+            <select name="levelId" required></select>
+          </form-field>
+          <form-field class="form-field--wide" label="Grund" name="reason" required>
+            <textarea name="reason" minlength="3" maxlength="500" rows="2"></textarea>
+          </form-field>
+          <div class="entity-form__actions"><button type="submit">Stufe ändern</button></div>
+        </form>
+        <h3>Verlauf</h3>
+        <data-table id="level-history"></data-table>
       </modal-dialog>
       <modal-dialog id="logins-modal" title="Logins">
         <p>Verknüpft einen Keycloak-Benutzer mit diesem Partner. Die Keycloak-Benutzer-ID steht in der Keycloak-Administration beim Benutzer unter „ID“.</p>
@@ -247,7 +256,7 @@ class CompanyPartnerListPage extends HTMLElement {
     this.table.columns = [
       { key: "partnerNumber", label: "Nr.", mobile: "meta" },
       { key: "name", label: "Name", mobile: "title" },
-      { key: "commissionLabel", label: "Provision", mobile: "amount" },
+      { key: "careerLevel", label: "Karrierestufe", mobile: "meta" },
       { key: "statusBadge", label: "Status", html: true, mobile: "status" },
       { key: "proofStatus", label: "Nachweis" },
       { key: "actions", label: "", html: true },
@@ -271,8 +280,18 @@ class CompanyPartnerListPage extends HTMLElement {
     this.modal = this.querySelector("#partner-modal");
     this.form = this.querySelector("#partner-form");
     this.partnerNumberHint = this.querySelector("#partner-number-hint");
-    this.customField = this.querySelector('form-field[name="commissionPercentCustom"]');
-    this.presetSelect = this.form.elements.commissionPercentPreset;
+    this.levelModal = this.querySelector("#level-modal");
+    this.levelForm = this.querySelector("#level-form");
+    this.levelHistory = this.querySelector("#level-history");
+    this.levelHistory.columns = [
+      { key: "date", label: "Datum", mobile: "meta" },
+      { key: "change", label: "Änderung", mobile: "title" },
+      { key: "cause", label: "Art" },
+      { key: "reason", label: "Grund" },
+      { key: "user", label: "Benutzer" },
+    ];
+    this.levelHistory.emptyMessage = "Noch keine Änderung.";
+    this.levelForm.addEventListener("submit", (event) => this.changeLevel(event));
 
     this.enablementModal = this.querySelector("#enablement-modal");
     this.enablementTable = this.querySelector("#enablement-table");
@@ -348,8 +367,6 @@ class CompanyPartnerListPage extends HTMLElement {
         !this.shop?.releasedAt || this.shopKennungForm.elements.kennung.value === this.shop.kennung;
     });
 
-    this.presetSelect.addEventListener("change", () => this.toggleCustomField());
-
     this.querySelector("#new-partner-btn").addEventListener("click", () => this.openCreate());
     this.querySelector("#export-partners-btn").addEventListener("click", () =>
       apiDownload("/company/partners/export", "PAPO-Partner.xlsx").catch((error) => showToast(error.message, "error")));
@@ -366,6 +383,8 @@ class CompanyPartnerListPage extends HTMLElement {
       if (shopButton) this.openShop(shopButton.dataset.shopId);
       const loginsButton = event.target.closest("[data-logins-id]");
       if (loginsButton) this.openLogins(loginsButton.dataset.loginsId);
+      const levelButton = event.target.closest("[data-level-id]");
+      if (levelButton) this.openLevel(levelButton.dataset.levelId);
     });
     this.loginsModal = this.querySelector("#logins-modal");
     this.loginList = this.querySelector("#login-list");
@@ -382,27 +401,78 @@ class CompanyPartnerListPage extends HTMLElement {
       if (checkbox) this.toggleEnablement(checkbox.dataset.toggleProductId, checkbox.checked);
     });
 
-    this.toggleCustomField();
     this.load();
   }
 
-  toggleCustomField() {
-    const isCustom = this.presetSelect.value === "custom";
-    this.customField.hidden = !isCustom;
-    // Required only while visible, so an empty custom value can no longer
-    // silently submit as 0% (Number("") === 0) — the browser blocks submit instead.
-    const customInput = this.customField.querySelector("input");
-    if (customInput) customInput.required = isCustom;
+  renderLevelOptions(select, selectedId) {
+    select.innerHTML = (this.levels ?? []).map((level) =>
+      `<option value="${level.id}">${escapeHtml(level.name)} (ab ${level.qpThreshold} QP)</option>`).join("");
+    if (selectedId != null) select.value = String(selectedId);
+  }
+
+  async openLevel(partnerId) {
+    const partner = this.partners.find((p) => String(p.id) === String(partnerId));
+    if (!partner) return;
+    this.levelPartnerId = partner.id;
+    this.levelForm.reset();
+    this.levelModal.setAttribute("title", `Karrierestufe – ${partner.name}`);
+    this.querySelector("#level-current").textContent = `Aktuelle Stufe: ${partner.careerLevelName ?? "–"}`;
+    this.renderLevelOptions(this.levelForm.elements.levelId, partner.careerLevelId);
+    this.levelHistory.rows = [];
+    this.levelModal.open();
+    await this.loadLevelHistory();
+  }
+
+  async loadLevelHistory() {
+    try {
+      const history = await apiFetch(`/company/partners/${this.levelPartnerId}/career-level/history`);
+      this.levelHistory.rows = history.map((entry) => ({
+        date: formatInstantDate(entry.changedAt),
+        change: entry.fromLevelName ? `${entry.fromLevelName} → ${entry.toLevelName}` : entry.toLevelName,
+        cause: LEVEL_CAUSE_LABELS[entry.cause] ?? entry.cause,
+        reason: entry.reason ?? "–",
+        user: entry.changedBy,
+      }));
+    } catch (error) {
+      this.levelHistory.error = error.message;
+    }
+  }
+
+  async changeLevel(event) {
+    event.preventDefault();
+    const button = this.levelForm.querySelector("button[type='submit']");
+    button.disabled = true;
+    try {
+      await apiFetch(`/company/partners/${this.levelPartnerId}/career-level`, {
+        method: "PUT",
+        body: JSON.stringify({
+          levelId: Number(this.levelForm.elements.levelId.value),
+          reason: this.levelForm.elements.reason.value,
+        }),
+      });
+      showToast("Karrierestufe geändert.", "success");
+      await this.load();
+      const partner = this.partners.find((p) => p.id === this.levelPartnerId);
+      this.querySelector("#level-current").textContent = `Aktuelle Stufe: ${partner?.careerLevelName ?? "–"}`;
+      this.levelForm.elements.reason.value = "";
+      await this.loadLevelHistory();
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async load() {
     try {
       // The shop overview is an add-on: if it fails, the partner list still loads and the
       // "Webshop" buttons show a neutral "Status unbekannt".
-      const [partners, shops] = await Promise.all([
+      const [partners, shops, levels] = await Promise.all([
         apiFetch("/company/partners"),
         apiFetch("/company/shops").catch(() => null),
+        apiFetch("/company/career-levels").catch(() => []),
       ]);
+      this.levels = levels;
       this.partners = partners;
       const shopStatusByPartner = new Map((shops ?? []).map((shop) => [shop.partnerId, shop.status]));
       // No shop record yet means the company has never released one.
@@ -412,7 +482,7 @@ class CompanyPartnerListPage extends HTMLElement {
         name: p.name,
         firstName: p.firstName ?? "",
         lastName: p.lastName ?? "",
-        commissionLabel: `${p.commissionPercent}%`,
+        careerLevel: p.careerLevelName ?? "–",
         activeLabel: p.active ? "active" : "inactive",
         statusBadge: `<status-badge status="${p.active ? "active" : "inactive"}"></status-badge>`,
         proofStatus: this.proofStatusLabel(p.tradeProof),
@@ -422,6 +492,7 @@ class CompanyPartnerListPage extends HTMLElement {
           <button type="button" class="row-actions__secondary" data-training-id="${p.id}">Schulungen</button>
           <button type="button" class="row-actions__secondary" data-manage-id="${p.id}">Artikel</button>
           <button type="button" class="row-actions__secondary" data-logins-id="${p.id}">Logins</button>
+          <button type="button" class="row-actions__secondary" data-level-id="${p.id}">Stufe</button>
           ${shopActionButton(p.id, shopStatusOf(p.id))}
         </div>`,
       }));
@@ -877,8 +948,10 @@ class CompanyPartnerListPage extends HTMLElement {
     this.form.reset();
     fillTaxIdentifier(this.form, null);
     this.form.elements.id.value = "";
-    this.presetSelect.value = "5";
-    this.toggleCustomField();
+    // New partners start at the lowest level unless another one is chosen (career-levels spec).
+    this.renderLevelOptions(this.form.elements.careerLevelId, this.levels?.[0]?.id);
+    this.form.elements.careerLevelId.disabled = false;
+    this.querySelector("#career-level-hint").hidden = true;
     this.partnerNumberHint.hidden = true;
     this.formSteps.start(0);
     this.modal.setAttribute("title", "Neuer Partner");
@@ -905,14 +978,9 @@ class CompanyPartnerListPage extends HTMLElement {
     this.form.elements.active.checked = partner.active;
     this.partnerNumberHint.hidden = false;
 
-    const commissionStr = String(partner.commissionPercent);
-    if (COMMISSION_PRESETS.includes(commissionStr)) {
-      this.presetSelect.value = commissionStr;
-    } else {
-      this.presetSelect.value = "custom";
-      this.customField.value = commissionStr;
-    }
-    this.toggleCustomField();
+    this.renderLevelOptions(this.form.elements.careerLevelId, partner.careerLevelId);
+    this.form.elements.careerLevelId.disabled = true;
+    this.querySelector("#career-level-hint").hidden = false;
     this.formSteps.start(-1);
 
     this.modal.setAttribute("title", "Partner bearbeiten");
@@ -1023,8 +1091,6 @@ class CompanyPartnerListPage extends HTMLElement {
     this.submitting = true;
     const data = new FormData(this.form);
     const id = data.get("id");
-    const preset = data.get("commissionPercentPreset");
-    const commissionPercent = preset === "custom" ? Number(data.get("commissionPercentCustom")) : Number(preset);
 
     const payload = {
       partnerNumber: data.get("partnerNumber"),
@@ -1039,9 +1105,10 @@ class CompanyPartnerListPage extends HTMLElement {
       email: data.get("email") || null,
       phone: data.get("phone") || null,
       internalNote: data.get("internalNote"),
-      commissionPercent,
       active: this.form.elements.active.checked,
     };
+    // Only read on create; later changes go through the level dialog.
+    if (!id && data.get("careerLevelId")) payload.careerLevelId = Number(data.get("careerLevelId"));
 
     try {
       if (id) {

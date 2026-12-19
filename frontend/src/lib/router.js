@@ -15,10 +15,13 @@ const routes = {
   "/company/orders": { tag: "company-order-list-page", role: "company", title: "Bestellungen" },
   "/company/customers": { tag: "company-customer-list-page", role: "company", title: "Endkunden" },
   "/company/import": { tag: "company-import-page", role: "company", title: "Datenimport" },
+  "/company/career": { tag: "company-career-page", role: "company", title: "Karrierestufen" },
+  "/company/commission": { tag: "company-commission-page", role: "company", title: "Provision" },
   "/partner/dashboard": { tag: "partner-dashboard-page", role: "partner", title: "Partner-Dashboard" },
   "/partner/products": { tag: "partner-product-list-page", role: "partner", title: "Meine Artikel" },
   "/partner/orders": { tag: "partner-order-list-page", role: "partner", title: "Meine Bestellungen" },
   "/partner/orders/new": { tag: "partner-order-new-page", role: "partner", title: "Neue Bestellung" },
+  "/partner/commission": { tag: "partner-commission-page", role: "partner", title: "Meine Provision" },
   "/partner/customers": { tag: "partner-customer-list-page", role: "partner", title: "Meine Endkunden" },
   "/partner/shop": { tag: "partner-shop-page", role: "partner", title: "Mein Webshop" },
   "/partner/shop/inquiries": { tag: "partner-shop-inquiries-page", role: "partner", title: "Anfragen" },
@@ -36,9 +39,12 @@ const NAV_ICONS = {
   "/company/orders": "shopping-cart",
   "/company/customers": "contact",
   "/company/import": "upload",
+  "/company/career": "trending-up",
+  "/company/commission": "coins",
   "/partner/dashboard": "layout-dashboard",
   "/partner/products": "package",
   "/partner/orders": "shopping-cart",
+  "/partner/commission": "coins",
   "/partner/customers": "contact",
   "/partner/shop": "store",
   "/partner/shop/inquiries": "inbox",
@@ -151,11 +157,14 @@ function renderNav() {
         ["/company/partners", "Partnerverwaltung"],
         ["/company/customers", "Endkunden"],
         ["/company/products", "Artikelverwaltung"],
+        ["/company/career", "Karrierestufen"],
+        ["/company/commission", "Provision"],
         ["/company/import", "Datenimport"],
       ]
     : [
         ["/partner/dashboard", "Dashboard"],
         ["/partner/orders", "Meine Bestellungen"],
+        ["/partner/commission", "Meine Provision"],
         ["/partner/customers", "Meine Endkunden"],
         ["/partner/products", "Meine Artikel"],
         ["/partner/shop", "Mein Webshop"],
@@ -346,6 +355,9 @@ window.addEventListener("DOMContentLoaded", async () => {
   import("../pages/company-order-list-page.js");
   import("../pages/company-customer-list-page.js");
   import("../pages/company-import-page.js");
+  import("../pages/company-career-page.js");
+  import("../pages/company-commission-page.js");
+  import("../pages/partner-commission-page.js");
   import("../pages/partner-dashboard-page.js");
   import("../pages/partner-product-list-page.js");
   import("../pages/partner-order-list-page.js");
