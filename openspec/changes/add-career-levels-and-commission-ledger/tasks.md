@@ -7,7 +7,7 @@
 
 ## 1. Catalogs and levels (backend)
 
-- [ ] 1.1 `CommissionModel` entity, company CRUD under `/api/company/commission-models` following `SpecialistArea`; tests for duplicate code, inactive model, tenant isolation, partner role.
+- [x] 1.1 `CommissionModel` entity, company CRUD under `/api/company/commission-models` following `SpecialistArea`; tests for duplicate code, inactive model, tenant isolation, partner role.
 - [ ] 1.2 `Product.commissionModel` with DTO/request/form validation (inactive or foreign model rejected); tests.
 - [ ] 1.3 `CareerLevel` + `CareerLevelRate` entities and company resource (levels, rate matrix); validation of rank 1 = 0, increasing thresholds, rate range, delete rules; tests.
 - [ ] 1.4 `Partner.careerLevel` + `PartnerLevelChange`; new partners/imports at rank 1; manual change with reason; `commissionPercent` removed from DTOs/requests/import/export, entity writes 0; tests incl. import and partner export.
