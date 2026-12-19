@@ -64,7 +64,7 @@ The system SHALL provide a public page without login reached through the confirm
 - **THEN** the page shows „Dieser Link ist ungültig oder abgelaufen.“ and no customer data
 
 ### Requirement: Order block until DOI confirmation
-The system SHALL reject every order for a portal end customer whose status is not `DOI_BESTAETIGT`, both for partner orders and company manual orders, with status 409 and the German message „Bestellung erst nach Bestätigung durch den Endkunden möglich.“ No order, order item, commission record or e-mail SHALL be created in that case.
+The system SHALL reject every order for a portal end customer whose status is not `DOI_BESTAETIGT`, both for partner orders and company manual orders, with status 409 and the German message „Bestellung erst nach Bestätigung durch den Endkunden möglich.“ No order, order item, commission record or e-mail SHALL be created in that case. The partner's own customer (origin `SELF`) SHALL need no double opt-in and SHALL get no DOI status, DOI mail, reminder, expiry or deletion.
 
 #### Scenario: Order for unconfirmed customer
 - **WHEN** a partner submits an order for a customer in `DOI_OFFEN` or `DOI_ABGELAUFEN`
@@ -73,6 +73,10 @@ The system SHALL reject every order for a portal end customer whose status is no
 #### Scenario: Order for confirmed customer
 - **WHEN** a partner submits a valid order for a customer in `DOI_BESTAETIGT`
 - **THEN** the order is created as before
+
+#### Scenario: Own order without DOI
+- **WHEN** a partner with complete master data submits an order for their own customer
+- **THEN** the order is created without any DOI check
 
 ### Requirement: Expiry with partial deletion
 A scheduled job SHALL move every customer in `DOI_OFFEN` whose deadline has passed to `DOI_ABGELAUFEN`. In the same transaction it SHALL delete all customer data except customer type, company name, last name, first name and e-mail (in particular salutation, telephone, billing address, delivery address and language), invalidate the open token and write a deletion log entry. A customer in `DOI_ABGELAUFEN` SHALL NOT be editable and SHALL NOT be orderable.
@@ -136,4 +140,3 @@ Portal end customers that existed before this capability SHALL be migrated once 
 #### Scenario: Migration of existing customers
 - **WHEN** the backend starts on a database with portal customers without DOI status
 - **THEN** those customers are `DOI_BESTAETIGT`, flagged as legacy and remain orderable
-

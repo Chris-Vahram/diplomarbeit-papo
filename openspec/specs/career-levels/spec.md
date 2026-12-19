@@ -31,7 +31,7 @@ The company SHALL define any number of career levels for its own company, each w
 - **THEN** access is denied
 
 ### Requirement: Rates per level and commission model
-For each level and commission model the company SHALL store a sales rate and a training-bonus rate in percent (0–100, two decimals). A missing rate SHALL count as 0 percent. Changing a rate SHALL affect only movements booked afterwards.
+For each level and commission model the company SHALL store a sales rate and a training-bonus rate in percent (0–100, two decimals) and SHALL allow an optional own-discount rate in percent (0–100, two decimals). A missing sales or training-bonus rate SHALL count as 0 percent. A missing own-discount rate SHALL mean that the own discount follows the sales rate; the matrix SHALL show it as „wie Verkauf (<Satz> %)“. Changing a rate SHALL affect only movements and own-order lines booked afterwards.
 
 #### Scenario: Set rates
 - **WHEN** the company sets for level 1 and model VITALSTOFF sales rate 20.00 and training-bonus rate 10.00
@@ -44,6 +44,14 @@ For each level and commission model the company SHALL store a sales rate and a t
 #### Scenario: Later rate change
 - **WHEN** the company changes a rate after an order was booked
 - **THEN** the movements of that order keep the rate and amount they were booked with
+
+#### Scenario: Own discount follows sales rate
+- **WHEN** the own-discount rate of a cell is empty and the company changes the sales rate from 20.00 to 22.00
+- **THEN** the matrix shows „wie Verkauf (22,00 %)“ and new own orders use 22.00
+
+#### Scenario: Reset override
+- **WHEN** the company clears an entered own-discount rate
+- **THEN** the cell follows the sales rate again
 
 ### Requirement: Partner holds exactly one current level
 Every partner SHALL hold exactly one career level of its own company. New and imported partners SHALL start at rank 1; a level cannot be chosen when creating a partner. Every change of the level, including the first level of a new or imported partner, SHALL be stored with previous and new level, time, cause (`START`, `AUTO`, `MANUAL`, `MIGRATION`), acting user and, for manual changes, a reason. A company without any level (for example provisioned while the application runs) SHALL get rank 1 „Stufe 1“ at 0 QP when its first partner is created or imported.

@@ -164,11 +164,15 @@ After a valid order submission the system SHALL display an on-screen confirmatio
 - **THEN** the system shows an on-screen summary and a simulated confirmation e-mail view
 
 ### Requirement: Order origin
-Every order SHALL have an origin `INTERNAL` (entered in the portal) or `SHOP` (placed in a partner shop). Existing orders SHALL be migrated to `INTERNAL`. Company and partner order lists and details SHALL show the origin; lists SHALL be filterable by origin.
+Every order SHALL have an origin `INTERNAL` (entered in the portal) or `SHOP` (placed in a partner shop). Existing orders SHALL be migrated to `INTERNAL`. Company and partner order lists and details SHALL show the origin; lists SHALL be filterable by origin. Independent of origin every order SHALL have a purpose `CUSTOMER` or `OWN`; existing orders SHALL be migrated to `CUSTOMER`. Own orders SHALL carry the badge „Eigenbestellung“ in lists, details, confirmation and printed document, and order lists SHALL be filterable by purpose.
 
 #### Scenario: Shop order visible to partner
 - **WHEN** a shop order is placed in the partner's shop
 - **THEN** it appears in the partner's order list with the badge "Shop" and status submitted
+
+#### Scenario: Own order badge and filter
+- **WHEN** the company filters its order list by „Eigenbestellung“
+- **THEN** only own orders are listed, each with the badge „Eigenbestellung“
 
 ### Requirement: Orders use price zone AT
 Every order SHALL store a price zone `AT` or `DE` and SHALL snapshot the article values of that zone. A portal order (partner order or company manual order) SHALL use zone `DE` when the delivery country of the customer is `DE`, otherwise zone `AT`. Shop orders SHALL use zone `AT`. An order in zone `DE` SHALL be rejected with 409 „Für <Artikelname> ist kein Preis für Deutschland hinterlegt.“ when one of its articles has no DE zone; no order is stored in that case.
@@ -197,11 +201,15 @@ Order items created before net snapshots existed SHALL keep no net, PP, QP or pr
 - **THEN** after the change its details and receipt still show net 32.48 and its item has no net, PP, QP or product-group snapshot
 
 ### Requirement: Portal orders require legal confirmation
-Every portal order creation path (partner order and company manual order) SHALL require a complete confirmation according to `order-legal-confirmation` before an order is stored. The check SHALL run after the DOI check and SHALL be shared by both paths.
+Every portal order creation path (partner order and company manual order) SHALL require a complete confirmation according to `order-legal-confirmation` before an order is stored, except own orders (purpose `OWN`, on both paths), for which no confirmation on behalf of a third party is required and no confirmation record is stored; who entered an own order is stored on the order instead (`partner-own-order`). The check SHALL run after the DOI check and SHALL be shared by both paths.
 
 #### Scenario: Company manual order without confirmation
 - **WHEN** the company submits a manual order without all three confirmations
 - **THEN** the request is rejected with 400 and no order or commission record is created
+
+#### Scenario: Own order without confirmation
+- **WHEN** a partner submits an own order without confirmations
+- **THEN** the order is created, the wizard showed no confirmation step and no confirmation record exists
 
 ### Requirement: Orders store legal text versions
 Every new order, portal or shop, SHALL store the versions of the AGB and Widerrufsbelehrung valid for it: for portal orders the confirmed versions, for shop orders the company's current versions at order time. Orders created before this change SHALL keep empty versions.
@@ -227,3 +235,10 @@ On startup the system SHALL fill the snapshot of every order that has none from 
 #### Scenario: Second start
 - **WHEN** the application starts again after a customer was edited
 - **THEN** the order's snapshot is not overwritten
+
+### Requirement: Own order mails go to the partner only
+For an own order the system SHALL send no customer order confirmation and no shipping confirmation to a customer address; the partner SHALL receive exactly one order mail and one shipping mail marked „Eigenbestellung“, including the discount per line.
+
+#### Scenario: One mail on own order
+- **WHEN** a partner places an own order
+- **THEN** exactly one order mail is queued, addressed to the partner

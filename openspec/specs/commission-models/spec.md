@@ -4,7 +4,7 @@
 Company catalog of commission models (code, name, active) that articles reference, separate from the article category; the rate per career level and model is set by the company.
 ## Requirements
 ### Requirement: Company manages commission models
-The company SHALL maintain a catalog of commission models (code, name, active) for its own company, separate from article categories. Codes SHALL be unique per company. An inactive model SHALL NOT be newly assigned; existing assignments SHALL keep working.
+The company SHALL maintain a catalog of commission models (code, name, active, optional own-discount threshold in PP) for its own company, separate from article categories. Codes SHALL be unique per company. An inactive model SHALL NOT be newly assigned; existing assignments SHALL keep working. The own-discount threshold SHALL be empty (discount applies immediately) or a value ≥ 0 with two decimals, labelled „Eigenrabatt ab kumulierten PP“.
 
 #### Scenario: Create model
 - **WHEN** the company creates model code VITALSTOFF named „Vitalstoffe“
@@ -21,6 +21,14 @@ The company SHALL maintain a catalog of commission models (code, name, active) f
 #### Scenario: Foreign model
 - **WHEN** a company user reads, edits or assigns a model of another company
 - **THEN** the request returns 404 or is rejected without change
+
+#### Scenario: Set threshold
+- **WHEN** the company sets threshold 15000 for model PHYSIOTRON
+- **THEN** the model shows „Eigenrabatt ab 15.000 PP“ and own orders follow the threshold
+
+#### Scenario: Negative threshold
+- **WHEN** the company enters -1
+- **THEN** the save is rejected with „Die Schwelle darf nicht negativ sein.“
 
 ### Requirement: Article references a commission model
 Each article SHALL reference at most one commission model of its company. An article without a model („keines“) SHALL earn no commission; its PP and QP SHALL still be booked.
