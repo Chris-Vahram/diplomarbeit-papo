@@ -52,4 +52,9 @@
   Start: Prüfsumme des Verlaufs identisch, weiter eine Stufe. Rollback: alte Version startet ohne Fehler auf dem
   migrierten Schema, Summen unverändert. Partner ohne Stufe (wie von der alten Version angelegt) erhält beim nächsten
   Start der neuen Version „Stufe 1“ mit eigenem Verlaufseintrag.
-- [ ] 4.3 `./mvnw package -Dquarkus.http.test-port=8091`, `node --check` on changed JS, `git diff --check`, `openspec validate add-career-levels-and-commission-ledger --strict`; partnerportal-quality review.
+- [x] 4.3 `./mvnw package -Dquarkus.http.test-port=8091`, `node --check` on changed JS, `git diff --check`, `openspec validate add-career-levels-and-commission-ledger --strict`; partnerportal-quality review.
+  Ergebnis 19.12.2026: `./mvnw package` 512/512 grün, BUILD SUCCESS (nach Testkorrektur: Freischaltungen auf
+  `partner-demo` werden nach den neuen Tests zurückgesetzt); `node --check` auf allen geänderten JS-Dateien ohne Fehler;
+  `git diff --check` sauber; `openspec validate --strict` gültig. partnerportal-quality: Rollen und Mandant je Endpunkt,
+  Partner nur über `CurrentPartner`, Geld als `BigDecimal` bzw. ganze Cent, deutsche Texte, Escaping und
+  Doppelklickschutz geprüft, keine Befunde.
