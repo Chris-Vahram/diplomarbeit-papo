@@ -78,6 +78,10 @@ class CompanyDashboardResourceTest {
                 .body("settlement.find { it.partnerName == 'Sanitär Bauer KG' }.fulfilledOrderCount", is(0))
                 .body("settlement.find { it.partnerName == 'Sanitär Bauer KG' }.revenue", is(0))
                 .body("settlement.find { it.partnerName == 'Sanitär Bauer KG' }.commission", is(0));
+
+        // Keeps partner-demo's catalogue at its seeded size for other test classes.
+        given().auth().oauth2(companyToken).when().delete("/api/company/partners/" + partnerId + "/products/" + productId)
+                .then().statusCode(204);
     }
 
     @Test
