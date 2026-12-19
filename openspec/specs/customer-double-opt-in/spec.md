@@ -136,3 +136,4 @@ Portal end customers that existed before this capability SHALL be migrated once 
 #### Scenario: Migration of existing customers
 - **WHEN** the backend starts on a database with portal customers without DOI status
 - **THEN** those customers are `DOI_BESTAETIGT`, flagged as legacy and remain orderable
+

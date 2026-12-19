@@ -105,3 +105,4 @@ The builder SHALL be usable on desktop and tablet widths (≥ 768 px). Below tha
 #### Scenario: Phone
 - **WHEN** a partner opens "Mein Webshop" on a 390 px wide screen
 - **THEN** the hint is shown and no editor is rendered
+

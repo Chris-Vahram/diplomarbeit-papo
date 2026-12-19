@@ -31,3 +31,4 @@ Production configuration SHALL source database credentials and the OIDC issuer f
 #### Scenario: Production profile reads credentials from environment
 - **WHEN** the application runs under the `%prod` profile
 - **THEN** database credentials and the OIDC issuer are taken from environment variables if set, falling back to documented defaults otherwise
+

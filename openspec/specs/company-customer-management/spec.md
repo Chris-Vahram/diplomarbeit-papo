@@ -98,3 +98,4 @@ The company area SHALL NOT offer reassigning an end customer to another partner 
 #### Scenario: No delete action
 - **WHEN** the company user views the overview or detail
 - **THEN** no delete action is offered and no company delete endpoint exists
+

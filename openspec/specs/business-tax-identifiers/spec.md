@@ -70,3 +70,4 @@ The tax-identifier form SHALL show "Steuerart" as its first field, starting on "
 #### Scenario: Tax identifier left empty
 - **WHEN** the company user leaves the tax-identifier value empty
 - **THEN** the partner is not saved and a German message says the value is required
+

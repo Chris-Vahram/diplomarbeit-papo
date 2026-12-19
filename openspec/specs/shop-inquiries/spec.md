@@ -49,3 +49,4 @@ Inquiries SHALL be stored only with the submitted fields, the shop and timestamp
 #### Scenario: Delete
 - **WHEN** the partner deletes an inquiry
 - **THEN** it is no longer retrievable
+

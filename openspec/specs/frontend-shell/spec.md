@@ -109,3 +109,4 @@ The company sidebar SHALL contain the primary entry „Endkunden“ linking to `
 #### Scenario: Partner navigation unchanged
 - **WHEN** a partner views the sidebar
 - **THEN** no entry „Endkunden“ is shown and „Meine Endkunden“ remains
+

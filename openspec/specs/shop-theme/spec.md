@@ -35,3 +35,4 @@ The theme SHALL have a draft and a published version. Publishing the theme SHALL
 #### Scenario: Publishing theme updates all pages
 - **WHEN** the theme draft is published
 - **THEN** every online page renders with the new theme, and blocks with overrides keep their overridden colours
+
