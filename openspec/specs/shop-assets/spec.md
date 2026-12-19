@@ -32,4 +32,3 @@ Shop images SHALL belong to exactly one shop and SHALL only be referenced by tha
 #### Scenario: Draft-only image
 - **WHEN** an image is used only in the draft of the Startseite
 - **THEN** the library shows "Verwendet auf: Startseite", deleting it is refused, and the public image URL returns 404
-

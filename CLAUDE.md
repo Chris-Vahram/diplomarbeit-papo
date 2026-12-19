@@ -39,7 +39,7 @@ der Handoff trennt davon menschliche Thesis-/UI-Abnahme und die SSH-Negativmatri
 
 ## Aktueller Orchesterstatus — 25.09.2026
 
-Aktive OpenSpec-Changes (Stand 10.12.2026; `extend-article-master` und `extend-partner-master-data` archiviert, `add-unique-bmd-article-number` darin aufgegangen): `add-public-landing-page` 27/29, `send-order-emails` 5/6 (wartet auf echte Empfänger),
+Aktive OpenSpec-Changes (Stand 10.12.2026; `extend-article-master` und `extend-partner-master-data` archiviert, `add-career-levels-and-commission-ledger` am 19.12.2026 archiviert (PR #110), `add-unique-bmd-article-number` darin aufgegangen): `add-public-landing-page` 27/29, `send-order-emails` 5/6 (wartet auf echte Empfänger),
 `complete-thesis-documentation` 4/6, `decouple-partner-number-from-login` 0/4.
 `harden-tax-identifier-rollout` ist vollständig und archiviert. Die vollständige offene Liste, Protokollauswertung und der Startprompt stehen in
 `Specification/CONTINUATION_PROMPT.md`. Chris hat Push auf `main` samt Deploy für

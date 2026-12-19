@@ -20,4 +20,3 @@ All user-visible dates SHALL be formatted as `dd.MM.yyyy` (e.g. `05.07.2026`).
 #### Scenario: Order date in a list
 - **WHEN** an order list or dashboard shows an order date
 - **THEN** it renders as `dd.MM.yyyy`, not ISO
-

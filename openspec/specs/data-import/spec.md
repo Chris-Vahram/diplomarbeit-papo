@@ -2,9 +2,7 @@
 
 ## Purpose
 Excel/CSV import of partners and articles with column mapping, controlled categories, tax-identity checks, bounded file size and a validation report.
-
 ## Requirements
-
 ### Requirement: XLSX header parsing does not shift columns on blank header cells
 When parsing an uploaded XLSX file's header row, the system SHALL read every column position up to the sheet's last used column, including blank header cells, so a blank header cell does not shift the values of later columns into the wrong mapped field.
 
@@ -36,11 +34,15 @@ Article import SHALL resolve a nonblank category name and a nonblank Fachbereich
 - **THEN** the article is linked to company B's Fachbereich
 
 ### Requirement: Import partners and articles
-The company SHALL be able to import partner and article records from an Excel/CSV file, mapping file columns to system fields. For article imports the commit SHALL state explicitly whether the price columns contain net or gross prices; the import screen SHALL preselect gross for a mapped Austrian gross price header and net otherwise. Partner commission percentages SHALL be between 0 and 100 inclusive. Gross prices SHALL be converted to net per row and zone so that the stored gross price equals the file value. Rows without an AT tax rate use 20 percent; rows without PP or QP use 0.
+The company SHALL be able to import partner and article records from an Excel/CSV file, mapping file columns to system fields. For article imports the commit SHALL state explicitly whether the price columns contain net or gross prices; the import screen SHALL preselect gross for a mapped Austrian gross price header and net otherwise. Partner imports SHALL NOT contain a commission column; imported partners SHALL start at career level rank 1. Gross prices SHALL be converted to net per row and zone so that the stored gross price equals the file value. Rows without an AT tax rate use 20 percent; rows without PP or QP use 0.
 
 #### Scenario: Successful import
 - **WHEN** the company uploads a valid file and confirms the column mapping
 - **THEN** the system creates the corresponding partner/article records and reports the number of accepted rows
+
+#### Scenario: Imported partner level
+- **WHEN** the company imports a partner file
+- **THEN** every created partner holds rank 1 of the company
 
 #### Scenario: Column mapping
 - **WHEN** the company uploads a file with columns not matching field names
@@ -57,10 +59,6 @@ The company SHALL be able to import partner and article records from an Excel/CS
 #### Scenario: Price type missing
 - **WHEN** an article import commit does not state the price type
 - **THEN** the request is rejected with "Bitte angeben, ob die Preise netto oder brutto sind." and nothing is imported
-
-#### Scenario: Invalid tax rate in file
-- **WHEN** a row contains an AT or DE tax rate outside the allowed set of its zone
-- **THEN** the row is rejected and the report names the invalid tax rate
 
 ### Requirement: Import validation and reporting
 The import SHALL validate each row and produce a report of accepted and rejected rows, without silently creating inconsistent or partially corrupt data.

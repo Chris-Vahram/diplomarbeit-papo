@@ -382,4 +382,3 @@ Every successful edit of an end customer by the company or by the owning partner
 #### Scenario: DOI confirmation does not count as change
 - **WHEN** a customer confirms its DOI link
 - **THEN** the last-change values stay unchanged
-

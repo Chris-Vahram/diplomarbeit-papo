@@ -64,4 +64,3 @@ The shop navigation SHALL be generated from online designable pages in their con
 #### Scenario: Navigation lists online pages only
 - **WHEN** a free page is a draft
 - **THEN** it does not appear in the public navigation
-
