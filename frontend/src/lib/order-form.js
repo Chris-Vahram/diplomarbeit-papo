@@ -2,6 +2,7 @@
 // Extracted out of partner-order-new-page.js so the company's manual order-creation
 // flow (design.md risk note) reuses this instead of duplicating the whole page.
 import { escapeHtml } from "./html.js";
+import { formatPercent, isOwnOrder, OWN_ORDER_LABEL } from "./own-order.js";
 import {
   formatEuro, formatNumber, formatAddress, formatDate, customerName, customerContactLine, customerAddressBlocks,
   orderCustomerDlHtml,
@@ -448,7 +449,7 @@ function emailNoticeHtml(order, isShipping) {
 export function renderOrderConfirmationHtml(order, { showPartner = false, actionsHtml = "", kind = "order" } = {}) {
   const isShipping = kind === "shipping";
   const items = order.items.map((item) => ({
-    name: item.productName,
+    name: item.ownDiscountPercent > 0 ? `${item.productName} (${formatPercent(item.ownDiscountPercent)} Eigenrabatt)` : item.productName,
     quantity: item.quantity,
     unitPrice: item.unitPriceSnapshot,
     unitNet: item.unitNetPrice,
@@ -457,7 +458,7 @@ export function renderOrderConfirmationHtml(order, { showPartner = false, action
   }));
   return `
     <section class="order-confirmation">
-      <h2>${isShipping ? `Bestellung Nr. ${order.id} abgeschlossen` : `Bestellung Nr. ${order.id} bestätigt`}</h2>
+      <h2>${isOwnOrder(order) ? `${OWN_ORDER_LABEL} ` : ""}${isShipping ? `Bestellung Nr. ${order.id} abgeschlossen` : `Bestellung Nr. ${order.id} bestätigt`}</h2>
       <div class="print-document">
         <header class="print-letterhead print-only">
           <div class="print-letterhead__brand">PAPO</div>

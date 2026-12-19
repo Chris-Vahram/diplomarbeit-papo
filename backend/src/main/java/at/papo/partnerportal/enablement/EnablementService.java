@@ -57,13 +57,22 @@ public class EnablementService {
     }
 
     // Each article carries PP, QP and the rate of the partner's current level for its model (D9).
+    @Inject
+    at.papo.partnerportal.order.OwnPurchaseService ownPurchaseService;
+
     public List<PartnerProductDto> listEnabledProducts(Partner partner) {
         java.util.Map<Long, java.math.BigDecimal> rates = careerService.salesPercentByModel(partner.careerLevel);
+        at.papo.partnerportal.order.OwnPurchaseService.Rates own = ownPurchaseService.ratesFor(partner);
         return ProductEnablement.<ProductEnablement>find(
                 "select e from ProductEnablement e join fetch e.product p left join fetch p.articleCategory "
                         + "left join fetch p.commissionModel where e.partner = ?1 order by p.id", partner).list().stream()
-                .map(e -> PartnerProductDto.from(e.product, e.product.commissionModel == null ? null
-                        : rates.get(e.product.commissionModel.id)))
+                .map(e -> {
+                    var model = e.product.commissionModel;
+                    java.math.BigDecimal missing = own.belowThreshold(model)
+                            ? model.ownDiscountThresholdPp.subtract(own.cumulativePp()) : null;
+                    return PartnerProductDto.from(e.product, model == null ? null : rates.get(model.id),
+                            own.rateFor(model), missing);
+                })
                 .toList();
     }
 

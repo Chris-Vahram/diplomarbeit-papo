@@ -5,7 +5,8 @@ import { escapeHtml } from "../lib/html.js";
 import { formatNumber, formatDate, customerName } from "../lib/format.js";
 import { customerZone, zoneProduct } from "../lib/price-zone.js";
 import { renderOrderDetailsHtml } from "../lib/order-details.js";
-import { nameWithOriginHtml, originFilter } from "../lib/origin.js";
+import { nameWithOriginHtml, originFilter, PURPOSE_FILTER } from "../lib/origin.js";
+import { ownOrderBadgeHtml } from "../lib/own-order.js";
 import { refreshOrdersBadge } from "../lib/router.js";
 import {
   kundePickerHtml,
@@ -120,6 +121,7 @@ class CompanyOrderListPage extends HTMLElement {
         { key: "orderDateIso", type: "daterange", label: "Datum" },
         { key: "status", type: "select", label: "Status", options: STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] })) },
         originFilter("INTERNAL"),
+      PURPOSE_FILTER,
       ];
       this.renderRows();
     } catch (error) {
@@ -151,7 +153,8 @@ class CompanyOrderListPage extends HTMLElement {
       partnerId: o.partnerId,
       partnerName: o.partnerName,
       kundeName: customerName(o.customer),
-      kundeCell: nameWithOriginHtml(customerName(o.customer), o.origin),
+      kundeCell: nameWithOriginHtml(customerName(o.customer), o.origin) + ownOrderBadgeHtml(o),
+      purpose: o.purpose,
       origin: o.origin,
       orderValueLabel: formatNumber(o.orderValue),
       commissionLabel: commissionCell(o),

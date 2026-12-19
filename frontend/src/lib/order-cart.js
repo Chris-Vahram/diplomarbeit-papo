@@ -46,6 +46,7 @@ function productCardHtml(product) {
         <div class="product-card__name">${escapeHtml(product.name)}</div>
         ${product.category ? `<div class="product-card__category">${escapeHtml(product.category)}</div>` : ""}
         <div class="product-card__category">${percentFormat.format(Number(product.pp ?? 0))} PP · ${percentFormat.format(Number(product.qp ?? 0))} QP</div>
+        ${product.ownDiscountNote ? `<div class="product-card__category">${escapeHtml(product.ownDiscountNote)}</div>` : ""}
         <div class="product-card__price">${noPrice ? `<span class="product-card__no-price">${NO_ZONE_PRICE}</span>` : priceStackHtml(product.price, product.netPrice ?? netOf(product.price, product.taxRatePercent), { taxLabel: true })}</div>
       </div>
       ${
@@ -100,11 +101,17 @@ function lineTotalHtml(product, quantity) {
   return priceStackHtml(gross, net);
 }
 
+// Own order (partner-own-order): discount rate or the missing threshold PP below the name.
+function ownNoteHtml(product) {
+  return product.ownDiscountNote
+    ? `<span class="cart-line__own-discount">${escapeHtml(product.ownDiscountNote)}</span>` : "";
+}
+
 function cartLineHtml({ product, quantity }) {
   return `
     <div class="cart-line${product.noZonePrice ? " cart-line--no-price" : ""}" data-product-id="${product.id}">
       ${thumbHtml(product.imageUrl, "cart-line__thumb")}
-      <div class="cart-line__name">${escapeHtml(product.name)}</div>
+      <div class="cart-line__name">${escapeHtml(product.name)}${ownNoteHtml(product)}</div>
       <span class="cart-line__unit-price">${product.noZonePrice ? "–" : formatEuro(product.price)}</span>
       <input type="number" class="cart-line__quantity" data-quantity min="1" step="1" value="${quantity}" aria-label="Menge" />
       <span class="cart-line__total" data-line-total>${lineTotalHtml(product, quantity)}</span>
@@ -163,7 +170,7 @@ function cartSummaryLineHtml({ product, quantity }) {
   return `
     <div class="cart-summary-line">
       ${thumbHtml(product.imageUrl, "cart-summary-line__thumb")}
-      <span class="cart-summary-line__name">${escapeHtml(product.name)}</span>
+      <span class="cart-summary-line__name">${escapeHtml(product.name)}${ownNoteHtml(product)}</span>
       <span class="cart-summary-line__qty">× ${quantity}</span>
       <span class="cart-summary-line__total">${lineTotalHtml(product, quantity)}</span>
     </div>`;

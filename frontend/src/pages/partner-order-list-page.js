@@ -2,7 +2,8 @@ import { commissionCell } from "../lib/commission.js";
 import { apiFetch } from "../lib/api.js";
 import { formatNumber, formatDate, customerName } from "../lib/format.js";
 import { renderOrderDetailsHtml } from "../lib/order-details.js";
-import { nameWithOriginHtml, originFilter } from "../lib/origin.js";
+import { nameWithOriginHtml, originFilter, PURPOSE_FILTER } from "../lib/origin.js";
+import { ownOrderBadgeHtml } from "../lib/own-order.js";
 
 const STATUSES = ["SUBMITTED", "REVIEWED", "FULFILLED"];
 const STATUS_LABELS = { SUBMITTED: "Eingereicht", REVIEWED: "Geprüft", FULFILLED: "Abgeschlossen" };
@@ -38,6 +39,7 @@ class PartnerOrderListPage extends HTMLElement {
       { key: "orderDateIso", type: "daterange", label: "Datum" },
       { key: "status", type: "select", label: "Status", options: STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s] })) },
       originFilter("INTERNAL"),
+      PURPOSE_FILTER,
     ];
     this.table.rowKey = "id";
     this.table.addEventListener("row-click", (event) => this.openDetails(event.detail.id));
@@ -62,7 +64,8 @@ class PartnerOrderListPage extends HTMLElement {
         orderDateIso: o.orderDate,
         status: o.status,
         kundeName: customerName(o.customer),
-        kundeCell: nameWithOriginHtml(customerName(o.customer), o.origin),
+        kundeCell: nameWithOriginHtml(customerName(o.customer), o.origin) + ownOrderBadgeHtml(o),
+      purpose: o.purpose,
         origin: o.origin,
         orderValueLabel: formatNumber(o.orderValue),
         commissionLabel: commissionCell(o),

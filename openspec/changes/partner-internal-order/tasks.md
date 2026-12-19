@@ -31,11 +31,11 @@
 
 ## 4. Frontend
 
-- [ ] 4.1 Rate matrix: own-discount input per cell with „wie Verkauf (x %)“ placeholder and reset; model form: „Eigenrabatt ab kumulierten PP“.
-- [ ] 4.2 Partner detail (company): PP start value with reason and history.
-- [ ] 4.3 „Meine Endkunden“: pinned „Eigenbedarf“ row, no edit/delete, „Für mich bestellen“, „Stammdaten ergänzen“ hint.
-- [ ] 4.4 Order wizard: own order without confirmation step; discount rate and discounted price in cart and review; notices for discount and missing threshold PP; master-data block message.
-- [ ] 4.5 Badge „Eigenbestellung“ and purpose filter in partner and company order lists, details, confirmation and print document with discount per line.
+- [x] 4.1 Rate matrix: own-discount input per cell with „wie Verkauf (x %)“ placeholder and reset; model form: „Eigenrabatt ab kumulierten PP“.
+- [x] 4.2 Partner detail (company): PP start value with reason and history.
+- [x] 4.3 „Meine Endkunden“: pinned „Eigenbedarf“ row, no edit/delete, „Für mich bestellen“, „Stammdaten ergänzen“ hint.
+- [x] 4.4 Order wizard: own order without confirmation step; discount rate and discounted price in cart and review; notices for discount and missing threshold PP; master-data block message.
+- [x] 4.5 Badge „Eigenbestellung“ and purpose filter in partner and company order lists, details, confirmation and print document with discount per line.
 - [ ] 4.6 Partner dashboard: „Eigenbestellungen“ figure and threshold progress; company end-customer list: „Eigenbedarf“ label, filter, no edit.
 
 ## 5. Documentation and verification
