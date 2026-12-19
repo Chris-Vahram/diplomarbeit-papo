@@ -22,7 +22,7 @@
 - [x] 2.5 Partner endpoints `/api/partner/career` and `/api/partner/commission-movements`; enabled articles with PP, QP and expected rate; shop catalogue unchanged; tests for scoping.
 - [x] 2.6 Bonus pool endpoints (company only): inflow, use, correction, balance, history by kind; tests for balance check, partner role, tenant isolation.
 - [x] 2.7 CSV exports (orders, commission) per data-export delta; tests.
-- [ ] 2.8 Demo seeder: models, two levels with demo rates, article models, movements for seeded orders (dev/demo only).
+- [x] 2.8 Demo seeder: models, two levels with demo rates, article models, movements for seeded orders (dev/demo only).
 
 - [x] 2.9 `OrderItem` snapshots of commission model, Fachbereich and „Einschulung erforderlich“ (D12); tests for open/yes/no, later article change, legacy lines, shop path.
 - [x] 2.10 Status `KEINE_BERECHTIGTE_PERSON` with close operation and handoff outcome (D13), agreed with Chris; tests for allowed states, stale revision, repeated close, closed case rejects confirmation, tenant isolation.
