@@ -161,42 +161,58 @@ function renderNav() {
   appShell.classList.add(session.isCompany ? "context-company" : "context-partner");
   appRole.textContent = "Partnerportal";
 
-  const links = session.isCompany
+  // Sidebar in sections: the first without a heading, the others with a small one.
+  const sections = session.isCompany
     ? [
-        ["/company/dashboard", "Dashboard"],
-        ["/company/profile", "Firmenprofil"],
-        ["/company/orders", "Bestellungen"],
-        ["/company/partners", "Partnerverwaltung"],
-        // Partner shops (shop-change-review, shop-settings), indented under the partners.
-        ["/company/shop-reviews", "Shop-Prüfungen", "nav-sub"],
-        ["/company/shop-settings", "Shop-Einstellungen", "nav-sub"],
-        ["/company/customers", "Endkunden"],
-        ["/company/products", "Artikelverwaltung"],
-        ["/company/career", "Karrierestufen"],
-        ["/company/commission", "Provision"],
-        ["/company/import", "Datenimport"],
+        [null, [["/company/dashboard", "Dashboard"], ["/company/orders", "Bestellungen"]]],
+        ["Partner & Kunden", [
+          ["/company/partners", "Partnerverwaltung"],
+          ["/company/shop-reviews", "Shop-Prüfungen"],
+          ["/company/shop-settings", "Shop-Einstellungen"],
+          ["/company/customers", "Endkunden"],
+        ]],
+        ["Stammdaten", [
+          ["/company/products", "Artikelverwaltung"],
+          ["/company/import", "Datenimport"],
+          ["/company/profile", "Firmenprofil"],
+        ]],
+        ["Vergütung", [["/company/career", "Karrierestufen"], ["/company/commission", "Provision"]]],
       ]
     : [
-        ["/partner/dashboard", "Dashboard"],
-        ["/partner/orders", "Meine Bestellungen"],
-        ["/partner/commission", "Meine Provision"],
-        ["/partner/customers", "Meine Endkunden"],
-        ["/partner/products", "Meine Artikel"],
-        ["/partner/shop", "Mein Webshop"],
-        // Sub-item of "Mein Webshop" (shop-inquiries spec), indented in the sidebar.
-        ["/partner/shop/inquiries", "Anfragen", "nav-sub"],
-        // Sub-item "Webshop-Statistik" (shop-statistics spec).
-        ["/partner/shop/statistics", "Statistik", "nav-sub"],
-      ].filter(([href]) => partnerShopEnabled === true || !SHOP_PATHS.has(href));
+        [null, [
+          ["/partner/dashboard", "Dashboard"],
+          ["/partner/orders", "Meine Bestellungen"],
+          ["/partner/commission", "Meine Provision"],
+        ]],
+        ["Kunden & Artikel", [["/partner/customers", "Meine Endkunden"], ["/partner/products", "Meine Artikel"]]],
+        // Shop items only once the company enabled the partner's webshop.
+        ["Webshop", [
+          ["/partner/shop", "Mein Webshop"],
+          ["/partner/shop/inquiries", "Anfragen"],
+          ["/partner/shop/statistics", "Statistik"],
+        ].filter(([href]) => partnerShopEnabled === true || !SHOP_PATHS.has(href))],
+      ];
 
   const path = currentPath();
-  for (const [href, label, extraClass] of links) {
-    const link = document.createElement("a");
-    link.href = `#${href}`;
-    link.className = [href === path ? "is-active" : "", extraClass ?? ""].join(" ").trim();
-    link.innerHTML = `<i data-lucide="${NAV_ICONS[href]}"></i><span>${label}</span>`;
-    appNav.appendChild(link);
-  }
+  sections.forEach(([heading, links], index) => {
+    if (!links.length) return;
+    const section = document.createElement("div");
+    section.className = "nav-section";
+    if (heading) {
+      const id = `nav-section-${index}`;
+      section.setAttribute("role", "group");
+      section.setAttribute("aria-labelledby", id);
+      section.innerHTML = `<p class="nav-section__label" id="${id}">${escapeHtml(heading)}</p>`;
+    }
+    for (const [href, label] of links) {
+      const link = document.createElement("a");
+      link.href = `#${href}`;
+      if (href === path) link.className = "is-active";
+      link.innerHTML = `<i data-lucide="${NAV_ICONS[href]}"></i><span>${label}</span>`;
+      section.appendChild(link);
+    }
+    appNav.appendChild(section);
+  });
 
   const menu = document.createElement("div");
   menu.className = "profile-menu";

@@ -326,6 +326,19 @@ body {
   stroke-width: 0.0938rem;
 }
 
+/* Sections of the sidebar: small muted heading and a bit of air, no lines or indents. */
+.nav-section { display: flex; flex-direction: column; gap: 0.125rem; }
+.nav-section + .nav-section { margin-top: var(--spacing-4); }
+.nav-section__label {
+  margin: 0 0 var(--spacing-1);
+  padding: 0 var(--spacing-3);
+  font-size: 0.6875rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
 .app-sidebar__nav a:hover {
   background: var(--bg-subtle);
   color: var(--text-primary);
@@ -3186,12 +3199,6 @@ form-field {
    Shop inquiries (partner inbox "Anfragen", shop-inquiries spec)
    ============================================================ */
 
-/* Sub-item of "Mein Webshop" in the sidebar: indented under its parent, smaller icon. */
-.app-sidebar__nav a.nav-sub {
-  height: 2.5rem;
-  padding-left: calc(var(--spacing-3) + 1.75rem);
-}
-.app-sidebar__nav a.nav-sub svg { width: 1rem; height: 1rem; }
 
 .inquiry-views,
 .segmented {
