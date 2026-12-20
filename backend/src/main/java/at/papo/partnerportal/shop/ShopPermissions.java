@@ -36,7 +36,7 @@ public final class ShopPermissions {
     String bodyFont;
     final Map<ShopPageSlot, String> templates = new EnumMap<>(ShopPageSlot.class);
     int freePagesMax = MAX_FREE_PAGES;
-    boolean inquiryForm = true;
+    boolean inquiryForm;
 
     // baseTheme: the shop default theme (theme.json), source of the design defaults.
     private ShopPermissions(JsonNode baseTheme) {

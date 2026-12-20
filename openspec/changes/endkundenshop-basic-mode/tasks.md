@@ -6,16 +6,16 @@
 
 ## 2. Auflösung und Durchsetzung (essenziell)
 
-- [ ] 2.1 `ShopResolver` für atomare Punkte, gesperrte Struktur per `key`, Seitenmaximum, Platzhalter
-- [ ] 2.2 Resolver in öffentlicher API, Builder-Vorschau und Prüfansicht einsetzen
-- [ ] 2.3 Entwurfsspeichern über Diff prüfen und gesperrte Änderungen ganz ablehnen; fehlende Vorlagenblöcke materialisieren
-- [ ] 2.4 `ShopPermissionPolicy` mit Matrix statt Zwischenlösung
-- [ ] 2.5 Platzhalter validieren (unbekannte ablehnen) und aus Stammdaten füllen
+- [x] 2.1 `ShopResolver` für atomare Punkte, gesperrte Struktur per `key`, Seitenmaximum, Platzhalter
+- [x] 2.2 Resolver in öffentlicher API, Builder-Vorschau und Prüfansicht einsetzen
+- [x] 2.3 Entwurfsspeichern über Diff prüfen und gesperrte Änderungen ganz ablehnen; fehlende Vorlagenblöcke materialisieren
+- [x] 2.4 `ShopPermissionPolicy` mit Matrix statt Zwischenlösung
+- [x] 2.5 Platzhalter validieren (unbekannte ablehnen) und aus Stammdaten füllen
 - [ ] 2.6 Design-Assistent: Befunde nur aus Firmenwerten als Tipp, nicht blockierend
 
 ## 3. Einstellungsseite (essenziell)
 
-- [ ] 3.1 Endpunkte lesen/speichern mit Kontrastprüfung, Revision, Audit, Anzahl betroffener Shops
+- [x] 3.1 Endpunkte lesen/speichern mit Kontrastprüfung, Revision, Audit, Anzahl betroffener Shops
 - [ ] 3.2 Bereich „Anpassungen durch Partner“: Presets mit Bestätigung, Tabelle Schalter/Freigabe/Standard, Spalten-Schalter, „Angepasst“
 
 ## 4. Builder (essenziell)
@@ -27,7 +27,7 @@
 
 ## 5. Tests und Abschluss
 
-- [ ] 5.1 Backend-Tests: Presets/Ableitung, Durchsetzung (manipulierte Anfrage), Sperren/Entsperren ohne Verlust, Platzhalter, Seitenmaximum, Einstufung für Prüfung, Mandantentrennung
+- [x] 5.1 Backend-Tests: Presets/Ableitung, Durchsetzung (manipulierte Anfrage), Sperren/Entsperren ohne Verlust, Platzhalter, Seitenmaximum, Einstufung für Prüfung, Mandantentrennung
 - [ ] 5.2 Playwright: Basic-Builder zeigt nur Texte/Artikel/Ansprechpartner; Advanced unverändert
 - [ ] 5.3 Seed: je eine Demo-Firma Basic und Advanced
 - [ ] 5.4 `openspec validate --strict`, `git diff --check`, Qualitätsreview (`partnerportal-quality`)

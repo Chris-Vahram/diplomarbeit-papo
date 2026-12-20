@@ -76,13 +76,13 @@ class ShopPermissionsTest {
         ObjectNode json = permissions.toJson();
         ((ObjectNode) json.get("TEMPLATES").get("default")).put("HOME", "startseite-handwerk");
         json.with("FORM").put("default", "handwerk");
-        json.with("INQUIRY_FORM").put("default", false);
+        json.with("INQUIRY_FORM").put("default", true);
         ShopPermissions saved = parse(json);
         ShopPermissions reread = stored(saved.toJson().toString());
         assertEquals(ShopPermissions.Preset.BASIC, reread.preset());
         assertEquals("startseite-handwerk", reread.template(ShopPageSlot.HOME));
         assertEquals("handwerk", reread.defaultTheme().get("form").asText());
-        assertEquals(false, reread.inquiryForm);
+        assertTrue(reread.inquiryForm);
     }
 
     @Test
