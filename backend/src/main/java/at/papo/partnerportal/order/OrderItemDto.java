@@ -13,13 +13,17 @@ public record OrderItemDto(
         BigDecimal lineTotal,
         BigDecimal taxRatePercentSnapshot,
         BigDecimal unitNetPrice,
-        BigDecimal lineNetTotal
+        BigDecimal lineNetTotal,
+        // Own-order lines only (partner-own-order D6): applied rate and net unit price before it.
+        BigDecimal ownDiscountPercent,
+        BigDecimal undiscountedNetPrice
 ) {
     public static OrderItemDto from(OrderItem item) {
         return new OrderItemDto(item.product.id, item.product.name, item.quantity, item.unitPriceSnapshot,
                 item.unitPriceSnapshot.multiply(BigDecimal.valueOf(item.quantity)), item.taxRatePercentSnapshot,
                 item.unitNetSnapshot != null ? item.unitNetSnapshot
                         : ArticleTax.net(item.unitPriceSnapshot, item.taxRatePercentSnapshot),
-                ArticleTax.totals(List.of(item.taxLine())).net());
+                ArticleTax.totals(List.of(item.taxLine())).net(), item.ownDiscountPercent,
+                item.undiscountedNetSnapshot);
     }
 }

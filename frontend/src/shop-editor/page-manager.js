@@ -4,9 +4,11 @@ import { showToast } from "../components/toast-notice.js";
 import { suggestSegment } from "./block-schema.js";
 
 // Page list of "Mein Webshop" (shop-builder spec "Page management", "SEO fields with
-// explanation"): create, settings, navigation order by drag & drop or buttons, take offline,
-// delete free pages, limits. The builder owns the page list; every server answer goes back
-// to it as "pages-changed" ({ list } or { page }). "page-open" ({ id }) switches the editor.
+// explanation"): create, settings, navigation order by drag & drop or buttons, online/offline,
+// delete free pages, limits. Everything here changes the shop draft only and goes live with
+// "Shop veröffentlichen". The builder owns the page list; every server answer goes back to
+// it as "pages-changed" ({ list } or { page }, plus the change's shop-draft revision).
+// "page-open" ({ id }) switches the editor.
 
 const KIND_LABEL = { MANDATORY: "Pflichtseite", FREE: "Eigene Seite" };
 
@@ -17,7 +19,7 @@ class ShopPageManager extends HTMLElement {
   #dragId = null;
   #settingsPage = null;
   #templates = [];
-  // Set by the builder: why published pages are not publicly visible yet (null = they are).
+  // Set by the builder: why the live shop is not publicly visible yet (null = it is).
   #notVisible = null;
 
   // Free-page templates of the catalogue, offered next to "Leere Seite".
@@ -52,7 +54,7 @@ class ShopPageManager extends HTMLElement {
           <button type="button" class="button-primary" data-action="new">Neue Seite</button>
         </div>
         <p class="builder-hint page-manager__visibility" id="page-visibility" hidden></p>
-        <p class="builder-hint">Die Reihenfolge bestimmt das Menü des Shops. Ziehen Sie eine Seite an die gewünschte Stelle oder verwenden Sie die Pfeile.</p>
+        <p class="builder-hint">Die Reihenfolge bestimmt das Menü des Shops. Ziehen Sie eine Seite an die gewünschte Stelle oder verwenden Sie die Pfeile. Alle Änderungen hier werden mit „Shop veröffentlichen“ öffentlich.</p>
         <ul class="page-manager__list" id="page-list"></ul>
       </div>
 
@@ -132,14 +134,14 @@ class ShopPageManager extends HTMLElement {
     visibility.textContent = this.#notVisible ?? "";
     visibility.hidden = !this.#notVisible;
     this.querySelector("#page-limits").innerHTML =
-      `<strong>${onlineCount} von ${maxOnline}</strong> Seiten ${this.#notVisible ? "veröffentlicht" : "online"} · ${pageCount} von ${maxPages} Seiten insgesamt`;
+      `<strong>${onlineCount} von ${maxOnline}</strong> Seiten online · ${pageCount} von ${maxPages} Seiten insgesamt`;
     this.querySelector("[data-action=new]").disabled = pageCount >= maxPages;
     listEl.innerHTML = pages
       .map((page, index) => {
-        // Plain status text, never only a colour.
+        // Draft flag as plain text, never only a colour.
         const state = page.online
-          ? `<span class="page-state page-state--online"${this.#notVisible ? ` title="${escapeHtml(this.#notVisible)}"` : ""}>${this.#notVisible ? "Veröffentlicht" : "Online"}</span>${page.draftChanged ? '<span class="page-state">Änderungen noch nicht veröffentlicht</span>' : ""}`
-          : '<span class="page-state page-state--draft">Entwurf – nicht veröffentlicht</span>';
+          ? '<span class="page-state page-state--online">Online</span>'
+          : '<span class="page-state page-state--draft">Offline</span>';
         const free = page.kind === "FREE";
         return `<li class="page-row" draggable="true" data-page-id="${page.id}">
           <span class="page-row__handle" aria-hidden="true">⠿</span>
@@ -153,7 +155,7 @@ class ShopPageManager extends HTMLElement {
             <button type="button" class="builder-icon" data-action="down" aria-label="${escapeHtml(page.menuName)} nach unten"${index === pages.length - 1 ? " disabled" : ""}>↓</button>
             <button type="button" class="button-secondary" data-action="open">Bearbeiten</button>
             <button type="button" class="button-secondary" data-action="settings">Einstellungen</button>
-            ${free && page.online ? '<button type="button" class="button-secondary" data-action="offline">Offline nehmen</button>' : ""}
+            ${free ? `<button type="button" class="button-secondary" data-action="${page.online ? "offline" : "online"}">${page.online ? "Offline nehmen" : "Online stellen"}</button>` : ""}
             ${free ? '<button type="button" class="button-secondary" data-action="delete">Löschen</button>' : ""}
           </span>
         </li>`;
@@ -196,10 +198,22 @@ class ShopPageManager extends HTMLElement {
         await this.#saveOrder(ids);
         break;
       }
-      case "offline":
+      case "online":
+      case "offline": {
         if (!(await this.#saved(id))) break;
-        await this.#call(`/partner/shop/pages/${id}/unpublish`, { method: "POST" }, `„${page.menuName}“ ist jetzt offline.`, true);
+        // Fresh version: the builder may have autosaved this page since the list was drawn.
+        const online = button.dataset.action === "online";
+        button.disabled = true;
+        const saved = await this.#call(`/partner/shop/pages/${id}/online`, {
+          method: "PUT",
+          body: JSON.stringify({ online, version: this.#page(id).version }),
+        }, online
+          ? `„${page.menuName}“ ist mit der nächsten Veröffentlichung online.`
+          : `„${page.menuName}“ ist mit der nächsten Veröffentlichung offline.`);
+        if (saved) this.#changed({ list: await apiFetch("/partner/shop/pages"), revision: saved.revision });
+        else button.disabled = false;
         break;
+      }
       case "delete":
         this.#openDelete(page);
         break;
@@ -207,14 +221,11 @@ class ShopPageManager extends HTMLElement {
     }
   }
 
-  // Returns the response body (null for 204), or false after showing the error.
-  async #call(path, options, message, reloadList = false) {
+  // Returns the response body, or false after showing the error.
+  async #call(path, options, message) {
     try {
       const result = await apiFetch(path, options);
       if (message) showToast(message, "success");
-      if (reloadList) {
-        this.#changed({ list: await apiFetch("/partner/shop/pages") });
-      }
       return result;
     } catch (error) {
       showToast(error.message, "error");
@@ -309,8 +320,8 @@ class ShopPageManager extends HTMLElement {
           }),
         });
         this.querySelector("#page-new-dialog").close();
-        showToast(`Seite „${detail.page.menuName}“ angelegt.`, "success");
-        this.#changed({ list: await apiFetch("/partner/shop/pages") });
+        showToast(`Seite „${detail.page.menuName}“ angelegt. Stellen Sie sie online, damit sie mit der nächsten Veröffentlichung im Menü erscheint.`, "success");
+        this.#changed({ list: await apiFetch("/partner/shop/pages"), revision: detail.revision });
         this.dispatchEvent(new CustomEvent("page-open", { detail: { id: detail.page.id }, bubbles: true }));
       } catch (failure) {
         error.textContent = failure.message;
@@ -382,14 +393,17 @@ class ShopPageManager extends HTMLElement {
 
   #openDelete(page) {
     this.querySelector("#page-delete-text").textContent =
-      `Die Seite „${page.menuName}“ wird gelöscht${page.online ? " und verschwindet sofort aus dem öffentlichen Shop" : ""}. Das kann nicht rückgängig gemacht werden.`;
+      `Die Seite „${page.menuName}“ wird aus Ihrem Entwurf gelöscht. Im öffentlichen Shop bleibt sie bis zur nächsten Veröffentlichung sichtbar.`;
     const confirm = this.querySelector("#page-delete-confirm");
     confirm.onclick = async () => {
       confirm.disabled = true;
-      const done = await this.#call(`/partner/shop/pages/${page.id}`, { method: "DELETE" }, `„${page.menuName}“ wurde gelöscht.`, true);
+      const list = await this.#call(`/partner/shop/pages/${page.id}`, { method: "DELETE" }, `„${page.menuName}“ wurde gelöscht.`);
       confirm.disabled = false;
       this.querySelector("#page-delete-dialog").close();
-      if (done !== false) this.dispatchEvent(new CustomEvent("page-deleted", { detail: { id: page.id }, bubbles: true }));
+      if (list) {
+        this.#changed({ list });
+        this.dispatchEvent(new CustomEvent("page-deleted", { detail: { id: page.id }, bubbles: true }));
+      }
     };
     this.querySelector("#page-delete-dialog").open();
   }

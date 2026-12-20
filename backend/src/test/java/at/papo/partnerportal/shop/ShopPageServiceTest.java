@@ -16,6 +16,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -53,7 +54,7 @@ class ShopPageServiceTest {
     }
 
     @Test
-    void newShopGetsPublishedMandatoryPagesReservedSystemPagesAndTheme() {
+    void newShopGetsOnlineMandatoryPagesReservedSystemPagesThemeAndLiveSnapshot() {
         long partnerId = createShop();
         QuarkusTransaction.requiringNew().run(() -> {
             PartnerShop shop = shop(partnerId);
@@ -62,16 +63,19 @@ class ShopPageServiceTest {
             for (ShopPage page : pages) {
                 if (page.kind == ShopPageKind.MANDATORY) {
                     assertTrue(page.online, page.segment);
-                    assertNotNull(page.publishedContent);
-                    assertEquals(page.draftContent, page.publishedContent);
+                    assertNotNull(page.draftContent);
                 } else {
                     assertEquals(ShopPageKind.SYSTEM, page.kind);
-                    assertNull(page.publishedContent);
+                    assertNull(page.draftContent);
                 }
             }
-            assertNotNull(pageService.theme(shop).publishedTheme);
+            // The first live state equals the draft (shop-pages "New shop gets mandatory pages").
+            ShopState live = pageService.live(shop);
+            assertTrue(live.sameAs(pageService.draftState(shop)));
+            assertEquals(pageService.parse(pageService.theme(shop).draftTheme), live.theme());
             assertEquals(List.of("startseite", "artikel"),
-                    pageService.navigation(shop).stream().map(page -> page.segment).toList());
+                    live.navigation().stream().map(page -> page.path("segment").asText()).toList());
+            assertFalse(ShopSnapshot.of(shop, ShopSnapshot.Kind.PREVIOUS).isPresent());
         });
     }
 
@@ -84,6 +88,7 @@ class ShopPageServiceTest {
             pageService.ensureDefaults(shop);
             assertEquals(ShopPageSlot.values().length, ShopPage.count("shop", shop));
             assertEquals(1, ShopTheme.count("shop", shop));
+            assertEquals(1, ShopSnapshot.count("shop", shop));
         });
     }
 
@@ -111,12 +116,12 @@ class ShopPageServiceTest {
     void mandatoryAndSystemPagesCannotBeRemoved() {
         long partnerId = createShop();
         assertEquals("Pflichtseiten können nicht entfernt werden.",
-                rejection(() -> pageService.unpublish(page(partnerId, ShopPageSlot.HOME))));
+                rejection(() -> pageService.setOnline(page(partnerId, ShopPageSlot.HOME), false)));
         assertEquals("Pflichtseiten können nicht entfernt werden.",
                 rejection(() -> pageService.delete(page(partnerId, ShopPageSlot.HOME))));
         rejection(() -> pageService.delete(page(partnerId, ShopPageSlot.IMPRESSUM)));
         assertEquals("Systemseiten sind nicht gestaltbar.",
-                rejection(() -> pageService.publish(page(partnerId, ShopPageSlot.CART))));
+                rejection(() -> pageService.setOnline(page(partnerId, ShopPageSlot.CART), true)));
         tx(() -> assertTrue(page(partnerId, ShopPageSlot.HOME).online));
     }
 
@@ -125,18 +130,18 @@ class ShopPageServiceTest {
         long partnerId = createShop();
         tx(() -> {
             for (int i = 1; i <= 3; i++) {
-                pageService.publish(pageService.createFreePage(shop(partnerId), "Seite " + i, "seite-" + i));
+                pageService.setOnline(pageService.createFreePage(shop(partnerId), "Seite " + i, "seite-" + i), true);
             }
             pageService.createFreePage(shop(partnerId), "Seite 4", "seite-4");
         });
         assertEquals("Es können höchstens 6 Seiten gleichzeitig online sein.",
-                rejection(() -> pageService.publish(segment(partnerId, "seite-4"))));
+                rejection(() -> pageService.setOnline(segment(partnerId, "seite-4"), true)));
         tx(() -> {
-            // Republishing an online page is not a new online page.
-            pageService.publish(page(partnerId, ShopPageSlot.HOME));
+            // Marking an online page online again is not a new online page.
+            pageService.setOnline(page(partnerId, ShopPageSlot.HOME), true);
             // Taking a free page offline frees a place.
-            pageService.unpublish(segment(partnerId, "seite-1"));
-            assertTrue(pageService.publish(segment(partnerId, "seite-4")).online);
+            pageService.setOnline(segment(partnerId, "seite-1"), false);
+            assertTrue(pageService.setOnline(segment(partnerId, "seite-4"), true).online);
         });
     }
 
@@ -163,62 +168,9 @@ class ShopPageServiceTest {
         rejection(() -> pageService.createFreePage(shop(partnerId), "Artikel 2", "artikel"));
     }
 
-    @Test
-    void publishKeepsPreviousVersionAndDraftStaysPrivate() {
-        long partnerId = createShop();
-        QuarkusTransaction.requiringNew().run(() -> {
-            ShopPage home = page(partnerId, ShopPageSlot.HOME);
-            String original = home.publishedContent;
-            home.draftContent = "{\"blocks\":[{\"id\":\"" + UUID.randomUUID()
-                    + "\",\"type\":\"heading-text\",\"config\":{\"heading\":\"Neu\"}}]}";
-            assertEquals(original, home.publishedContent);
-            pageService.publish(home);
-            assertEquals(original, home.previousPublishedContent);
-            assertEquals(home.draftContent, home.publishedContent);
-        });
-    }
-
-    @Test
-    void invalidDraftCannotBePublished() {
-        long partnerId = createShop();
-        tx(() -> page(partnerId, ShopPageSlot.ARTICLE_DETAIL).draftContent = "{\"blocks\":[]}");
-        assertEquals("Die Seite Artikeldetail braucht genau einen Block „Artikeldetail“.",
-                rejection(() -> pageService.publish(page(partnerId, ShopPageSlot.ARTICLE_DETAIL))));
-    }
-
-    @Test
-    void themePublishKeepsPreviousAndRejectsUnknownFont() {
-        long partnerId = createShop();
-        String original = QuarkusTransaction.requiringNew().call(() -> {
-            ShopTheme theme = pageService.theme(shop(partnerId));
-            theme.draftTheme = theme.publishedTheme.replace("work-sans", "lora");
-            return theme.publishedTheme;
-        });
-        tx(() -> {
-            ShopTheme theme = pageService.publishTheme(shop(partnerId));
-            assertEquals(original, theme.previousPublishedTheme);
-            assertTrue(theme.publishedTheme.contains("lora"));
-            theme.draftTheme = original.replace("work-sans", "comic-sans");
-        });
-        rejection(() -> pageService.publishTheme(shop(partnerId)));
-    }
-
     private static String heroLinkingTo(String segment) {
         return "{\"blocks\":[{\"id\":\"" + UUID.randomUUID() + "\",\"type\":\"hero\","
                 + "\"config\":{\"title\":\"x\",\"buttonLabel\":\"Los\",\"buttonPage\":\"" + segment + "\"}}]}";
-    }
-
-    @Test
-    void buttonLinksOnlyToOnlineDesignablePages() {
-        long partnerId = createShop();
-        tx(() -> pageService.createFreePage(shop(partnerId), "Entwurf", "entwurf"));
-        for (String target : List.of("kasse", "warenkorb", "artikeldetail", "entwurf", "gibt-es-nicht")) {
-            tx(() -> page(partnerId, ShopPageSlot.HOME).draftContent = heroLinkingTo(target));
-            assertTrue(rejection(() -> pageService.publish(page(partnerId, ShopPageSlot.HOME)))
-                    .contains("verlinkte Seite"), target);
-        }
-        tx(() -> page(partnerId, ShopPageSlot.HOME).draftContent = heroLinkingTo("artikel"));
-        tx(() -> pageService.publish(page(partnerId, ShopPageSlot.HOME)));
     }
 
     @Test

@@ -7,6 +7,7 @@ import at.papo.partnerportal.category.CategoryNames;
 import at.papo.partnerportal.category.CategoryService;
 import at.papo.partnerportal.category.SpecialistArea;
 import at.papo.partnerportal.category.SpecialistAreaService;
+import at.papo.partnerportal.commission.CommissionModelService;
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.security.CurrentCompany;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -42,6 +43,9 @@ public class ProductService {
     SpecialistAreaService specialistAreaService;
 
     @Inject
+    CommissionModelService commissionModelService;
+
+    @Inject
     EntityManager entityManager;
 
     @Inject
@@ -49,7 +53,7 @@ public class ProductService {
 
     public List<ProductDto> list() {
         return Product.<Product>find("select p from Product p left join fetch p.articleCategory"
-                + " left join fetch p.specialistArea where p.company = ?1 order by p.id", currentCompany.resolve())
+                + " left join fetch p.specialistArea left join fetch p.commissionModel where p.company = ?1 order by p.id", currentCompany.resolve())
                 .list().stream().map(ProductDto::from).toList();
     }
 
@@ -140,6 +144,8 @@ public class ProductService {
         product.productGroup = productGroup(request.productGroup());
         product.specialistArea = specialistAreaService.findForAssignment(product.company,
                 request.specialistAreaId(), product.specialistArea);
+        product.commissionModel = commissionModelService.findForAssignment(product.company,
+                request.commissionModelId(), product.commissionModel);
         product.qualifiesOwnership = classification(request.qualifiesOwnership(), product.qualifiesOwnership);
         product.requiresInstruction = classification(request.requiresInstruction(), product.requiresInstruction);
         if (Boolean.TRUE.equals(product.qualifiesOwnership) && product.specialistArea == null) {
@@ -263,7 +269,7 @@ public class ProductService {
 
     private Product findForReadOrThrow(Long id) {
         Product product = Product.<Product>find(
-                "select p from Product p left join fetch p.articleCategory left join fetch p.specialistArea"
+                "select p from Product p left join fetch p.articleCategory left join fetch p.specialistArea left join fetch p.commissionModel"
                         + " where p.id = ?1 and p.company = ?2",
                 id, currentCompany.resolve())
                 .firstResult();

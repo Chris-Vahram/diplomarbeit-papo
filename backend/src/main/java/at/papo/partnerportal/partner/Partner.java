@@ -65,11 +65,25 @@ public class Partner extends PanacheEntity {
     @Column(length = 4000)
     public String internalNote;
 
+    // Legacy percentage (replaced by career levels, add-career-levels-and-commission-ledger D11): no
+    // longer in API, form, import or export; new partners write 0 so an older image can still start.
     @Column(nullable = false, precision = 5, scale = 2)
-    public BigDecimal commissionPercent;
+    public BigDecimal commissionPercent = BigDecimal.ZERO;
+
+    // Current career level of the own company; nullable in DDL for Hibernate update, filled by
+    // CareerLevelMigrationService and set by every create path.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "career_level_id")
+    public at.papo.partnerportal.career.CareerLevel careerLevel;
 
     @Column(nullable = false)
     public boolean active = true;
+
+    // Historical own-purchase PP start value (partner-own-order D4), changed only by the company with
+    // a reason; history in PartnerOwnPurchaseStartChange.
+    @Column(name = "own_purchase_start_pp", nullable = false, precision = 12, scale = 2,
+            columnDefinition = "numeric(12,2) not null default 0")
+    public BigDecimal ownPurchaseStartPp = BigDecimal.ZERO.setScale(2);
 
     // Name shown everywhere (partner-management "Partner display name"): company name if set,
     // otherwise "Titel Vorname Nachname, Titel".

@@ -1,7 +1,7 @@
 // Product catalog + shopping cart for the partner order-compose page
 // (partner-order-cart spec). Browsing/search/category-filter mirror the pattern
 // already used in partner-product-list-page.js; totals/commission reuse money.js
-// verbatim so the preview matches the stored CommissionRecord to the cent.
+// verbatim so the preview matches the booked commission movements to the cent.
 import { escapeHtml } from "./html.js";
 import { formatEuro } from "./format.js";
 import { commissionCentsHalfUp } from "./money.js";
@@ -45,6 +45,8 @@ function productCardHtml(product) {
       <div class="product-card__body">
         <div class="product-card__name">${escapeHtml(product.name)}</div>
         ${product.category ? `<div class="product-card__category">${escapeHtml(product.category)}</div>` : ""}
+        <div class="product-card__category">${percentFormat.format(Number(product.pp ?? 0))} PP · ${percentFormat.format(Number(product.qp ?? 0))} QP</div>
+        ${product.ownDiscountNote ? `<div class="product-card__category">${escapeHtml(product.ownDiscountNote)}</div>` : ""}
         <div class="product-card__price">${noPrice ? `<span class="product-card__no-price">${NO_ZONE_PRICE}</span>` : priceStackHtml(product.price, product.netPrice ?? netOf(product.price, product.taxRatePercent), { taxLabel: true })}</div>
       </div>
       ${
@@ -99,11 +101,17 @@ function lineTotalHtml(product, quantity) {
   return priceStackHtml(gross, net);
 }
 
+// Own order (partner-own-order): discount rate or the missing threshold PP below the name.
+function ownNoteHtml(product) {
+  return product.ownDiscountNote
+    ? `<span class="cart-line__own-discount">${escapeHtml(product.ownDiscountNote)}</span>` : "";
+}
+
 function cartLineHtml({ product, quantity }) {
   return `
     <div class="cart-line${product.noZonePrice ? " cart-line--no-price" : ""}" data-product-id="${product.id}">
       ${thumbHtml(product.imageUrl, "cart-line__thumb")}
-      <div class="cart-line__name">${escapeHtml(product.name)}</div>
+      <div class="cart-line__name">${escapeHtml(product.name)}${ownNoteHtml(product)}</div>
       <span class="cart-line__unit-price">${product.noZonePrice ? "–" : formatEuro(product.price)}</span>
       <input type="number" class="cart-line__quantity" data-quantity min="1" step="1" value="${quantity}" aria-label="Menge" />
       <span class="cart-line__total" data-line-total>${lineTotalHtml(product, quantity)}</span>
@@ -111,18 +119,35 @@ function cartLineHtml({ product, quantity }) {
     </div>`;
 }
 
+// Points and provisional commission of the cart (commission-ledger spec): per line
+// PP × quantity × rate of the partner's level and the article's model, rounded half up to
+// cents per line like CommissionService.lineAmount, then summed.
+export function cartPoints(cart) {
+  let ppCents = 0;
+  let qpCents = 0;
+  let commissionCents = 0;
+  for (const { product, quantity } of cart) {
+    const linePp = Math.round(Number(product.pp ?? 0) * 100) * quantity;
+    ppCents += linePp;
+    qpCents += Math.round(Number(product.qp ?? 0) * 100) * quantity;
+    commissionCents += commissionCentsHalfUp(linePp, Number(product.expectedRatePercent ?? 0));
+  }
+  return { ppCents, qpCents, commissionCents };
+}
+
 // Integer cents + one exact net rounding (price.js cartTotals mirrors ArticleTax.totals),
-// so gross, net and the commission preview match the stored order to the cent.
-// Commission is calculated on the net value (commission spec).
-function cartTotalsHtml(cart, commissionPercent) {
+// so gross and net match the stored order to the cent.
+function cartTotalsHtml(cart, showCommission) {
   const totals = cartTotals(cart);
-  const commissionHtml =
-    commissionPercent != null
-      ? `<p class="order-summary__commission">
-           Ihre Provision (${percentFormat.format(commissionPercent)} % vom Nettowert): ${formatEuro(commissionCentsHalfUp(totals.netCents, commissionPercent) / 100)}
-           <span class="order-summary__estimate-hint">(Vorschau)</span>
-         </p>`
-      : "";
+  let commissionHtml = "";
+  if (showCommission) {
+    const points = cartPoints(cart);
+    commissionHtml = `<p class="order-summary__commission">
+           ${percentFormat.format(points.ppCents / 100)} PP · ${percentFormat.format(points.qpCents / 100)} QP ·
+           Ihre Provision: ${formatEuro(points.commissionCents / 100)}
+           <span class="order-summary__estimate-hint">(vorläufig)</span>
+         </p>`;
+  }
   return `
     ${orderTotalsHtml(totals, { live: true })}
     ${commissionHtml}`;
@@ -131,13 +156,13 @@ function cartTotalsHtml(cart, commissionPercent) {
 // Cart lines + totals, editable (quantity/remove) via wireCartStep - the
 // "Artikel wählen" step's own live preview while browsing/adding. Empty state
 // has no submit button (an empty cart cannot be submitted, spec requirement).
-export function cartStepHtml(cart, commissionPercent, { showSubmit = true } = {}) {
+export function cartStepHtml(cart, showCommission, { showSubmit = true } = {}) {
   if (cart.length === 0) {
     return `<div class="cart__empty"><p>Warenkorb ist leer</p></div>`;
   }
   return `
     <div class="cart__lines">${cart.map(cartLineHtml).join("")}</div>
-    <div class="cart__totals">${cartTotalsHtml(cart, commissionPercent)}</div>
+    <div class="cart__totals">${cartTotalsHtml(cart, showCommission)}</div>
     ${showSubmit ? `<button type="button" id="cart-submit-btn" class="cart__submit-btn button-primary">Bestellung aufgeben</button>` : ""}`;
 }
 
@@ -145,7 +170,7 @@ function cartSummaryLineHtml({ product, quantity }) {
   return `
     <div class="cart-summary-line">
       ${thumbHtml(product.imageUrl, "cart-summary-line__thumb")}
-      <span class="cart-summary-line__name">${escapeHtml(product.name)}</span>
+      <span class="cart-summary-line__name">${escapeHtml(product.name)}${ownNoteHtml(product)}</span>
       <span class="cart-summary-line__qty">× ${quantity}</span>
       <span class="cart-summary-line__total">${lineTotalHtml(product, quantity)}</span>
     </div>`;
@@ -155,13 +180,13 @@ function cartSummaryLineHtml({ product, quantity }) {
 // quantity/remove controls here (per the wizard spec, "Übersicht" only reviews
 // and submits; changing the order means going back to "Artikel wählen" via
 // the checkpoint bar, not editing in place).
-export function cartSummaryHtml(cart, commissionPercent, { showSubmit = true } = {}) {
+export function cartSummaryHtml(cart, showCommission, { showSubmit = true } = {}) {
   if (cart.length === 0) {
     return `<div class="cart__empty"><p>Warenkorb ist leer</p></div>`;
   }
   return `
     <div class="cart-summary__lines">${cart.map(cartSummaryLineHtml).join("")}</div>
-    <div class="cart__totals">${cartTotalsHtml(cart, commissionPercent)}</div>
+    <div class="cart__totals">${cartTotalsHtml(cart, showCommission)}</div>
     ${showSubmit ? `<button type="button" id="cart-submit-btn" class="cart__submit-btn button-primary">Bestellung aufgeben</button>` : ""}`;
 }
 
@@ -237,9 +262,9 @@ export function wireCartSummaryThumbs(root) {
 // step's editable preview and the "Übersicht" step (see cartStepHtml). `cart` is
 // the wizard's own state array, mutated in place; `onCartChange` lets the page
 // know (e.g. to refresh a "Weiter" button's disabled state elsewhere).
-export function wireCartStep(root, cart, commissionPercent, onCartChange, { showSubmit = true } = {}) {
+export function wireCartStep(root, cart, showCommission, onCartChange, { showSubmit = true } = {}) {
   function render() {
-    root.innerHTML = cartStepHtml(cart, commissionPercent, { showSubmit });
+    root.innerHTML = cartStepHtml(cart, showCommission, { showSubmit });
   }
 
   function handleThumbError(event) {
@@ -280,7 +305,7 @@ export function wireCartStep(root, cart, commissionPercent, onCartChange, { show
     // Update just this line's total + the overall totals, not the whole cart
     // panel, so the quantity input doesn't lose focus while the partner types.
     line.querySelector("[data-line-total]").innerHTML = lineTotalHtml(item.product, quantity);
-    root.querySelector(".cart__totals").innerHTML = cartTotalsHtml(cart, commissionPercent);
+    root.querySelector(".cart__totals").innerHTML = cartTotalsHtml(cart, showCommission);
     onCartChange();
   });
 }

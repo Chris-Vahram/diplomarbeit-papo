@@ -3,6 +3,7 @@ package at.papo.partnerportal.product;
 import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.category.Category;
 import at.papo.partnerportal.category.SpecialistArea;
+import at.papo.partnerportal.commission.CommissionModel;
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -82,6 +83,11 @@ public class Product extends PanacheEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "specialist_area_id")
     public SpecialistArea specialistArea;
+
+    // Commission model of the company catalog (commission-models spec); null = "keines", no commission.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "commission_model_id")
+    public CommissionModel commissionModel;
 
     // Null represents an article the company has not classified yet.
     public Boolean qualifiesOwnership;

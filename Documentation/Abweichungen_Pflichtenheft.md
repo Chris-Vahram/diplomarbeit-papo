@@ -470,3 +470,130 @@ Die [Fragen an die Firma](Fragen_an_die_Firma.md) bleiben bis zur Firmenantwort 
 den Verkaufsanteil. B erhält keinen Bonus. Die Bestätigung von C darf auch bei doppelter Übermittlung
 höchstens eine endgültige Bonusfreigabe auslösen. Eine spätere Retoure muss derselben Leistung
 zugeordnet werden können. Die Höhe der Korrektur ist fachlich zu klären.
+
+---
+
+## A-13 — Bonuspool: Qualifikation und Zuführung
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §4, §10.5, §11.3, §11.4, §14, §15; BR-12, BR-15, BR-16, BR-22, T-06 |
+| **Datum** | 17.12.2026 |
+| **Status** | entschieden (Team); Rückfragen mit Firma abzustimmen; Pool-Konto umgesetzt (19.12.2026) |
+| **Change** | `add-career-levels-and-commission-ledger` (4T.1) |
+
+**Vorgabe:** Bonusanteile, die „aufgrund nicht erreichter Partnerqualifikationen“ nicht an einen Partner ausgezahlt
+werden, sammelt die Firma in einem nachvollziehbaren Bonuspool. Zuführung, Verwendung und Saldo müssen getrennt
+auswertbar sein. Der Pool kann Wettbewerbe und Incentives finanzieren.
+
+**Was im Pflichtenheft geklärt ist:**
+
+- **Einschulungsberechtigt** (§11.3, BR-12) ist ein Partner je Fachbereich, wenn er die Grundschulung hat,
+  qualifizierende Ware aus demselben Fachbereich aktiv besitzt und sein Partnerstatus aktiv ist. Das Krönchen zählt
+  nicht.
+- **Empfänger des Einschulungsbonus** (§11.4, BR-15) ist die berechtigte Person, die die Einschulung durchführt. Ist
+  der Verkäufer nicht berechtigt, muss eine andere berechtigte Person ausgewählt werden (T-06).
+
+**Was nicht geklärt ist:** „Partnerqualifikation“ in §10.5 und BR-22 ist nirgends definiert. Gemeint sein kann die
+Einschulungsberechtigung oder das Erreichen einer Karrierestufe. Der Einschulungsbonus ist der einzige Bonus, den das
+Pflichtenheft genau beschreibt; für ihn verlangt §11.4 aber zuerst eine andere berechtigte Person und nennt den Pool
+nicht.
+
+**Geplante Umsetzung (Team):**
+
+- Ist niemand für einen Bonus qualifiziert, wird der Geldbetrag dem Pool gutgeschrieben.
+- Der Pool ist die letzte Station: Ist der Verkäufer nicht berechtigt, bleibt der Bonus offen, bis eine andere
+  berechtigte Person zugeteilt ist oder die Firma den Einschulungsvorgang mit Grund auf „Keine berechtigte Person“
+  setzt (T-06). Erst dieser Abschluss führt den Bonus dem Pool zu.
+- Der Pool ist ein Konto im Profil der Firma, eines je Firma. Jede Zuführung, Verwendung und Korrektur ist eine eigene
+  Buchung mit Zeitpunkt, Betrag und Grund. Buchungen werden nicht überschrieben.
+- Stand und Verlauf sieht nur die Firma (§14). Partner haben keine Einsicht.
+
+**Vorschlag, noch nicht entschieden:**
+
+- Die Berechtigung wird nicht als Häkchen am Partner gespeichert, sondern je Fachbereich aus Schulung, Warenbesitz und
+  Partnerstatus berechnet. Die Bonusbuchung hält das Ergebnis und den fehlenden Punkt fest.
+
+**Abhängigkeit:** Warenbesitz und Berechtigung sind umgesetzt (A-12), der Einschulungsvorgang läuft als Pilot
+(4C.2). `add-career-levels-and-commission-ledger` ergänzt den Endstatus „Keine berechtigte Person“. Die automatische
+Zuführung in den Pool folgt mit der Buchung des Einschulungsbonus; dafür fehlt noch der anzuwendende Satz (BP8).
+
+**Stand 19.12.2026:** Umgesetzt sind das Pool-Konto je Firma mit Stand, Verlauf und Summen nach Art (Seite
+„Provision“, Ansicht „Bonuspool“), manuelle Zuflüsse, Verwendungen und Korrekturen mit Grund sowie der Endstatus
+„Keine berechtigte Person“ im Einschulungsvorgang (nur Backend, da es noch keine Firmenansicht der Vorgänge gibt). Eine
+Verwendung über den Stand hinaus wird abgelehnt. Die automatische Zuführung des Einschulungsbonus fehlt weiterhin.
+
+**Rückfragen an die Firma:** [Fragen an die Firma, Abschnitt „Bonuspool“](Fragen_an_die_Firma.md).
+
+---
+
+## A-14 — Karrierestufen und vorläufige Werte: Regeln fehlen
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §5.1, §6, §10.1, §10.3, §10.4, §10.6; BR-01 bis BR-04, BR-10, BR-28; Test- und Änderungsliste vom 03.11.2026, Punkt 8 |
+| **Datum** | 17.12.2026 |
+| **Status** | mit Firma abzustimmen; mit Annahmen umgesetzt (19.12.2026) |
+| **Change** | `add-career-levels-and-commission-ledger` (4T.1) |
+
+**Was im Pflichtenheft geklärt ist:** Anzahl, Name, Reihenfolge, QP-Grenzen und Provisionsregeln der Stufen sind
+einstellbar und zeitlich versionierbar. QP bestimmen die Stufe, PP die Provision. Der Satz hängt von der Stufe und dem
+**Provisionsmodell des Artikels** ab, das getrennt von der Produktkategorie einstellbar ist (§5.1). Werte bleiben bis
+zur Abrechnung vorläufig; maßgeblich ist das Bezahldatum, abgerechnet wird am 20. des Folgemonats.
+
+**Was im Portal fehlt:** Das Provisionsmodell am Artikel (siehe A-04) und das Bezahldatum der Bestellung. Ohne
+Bezahldatum und Abrechnungslauf lässt sich nicht automatisch feststellen, wann ein Wert nicht mehr vorläufig ist.
+
+**Geplante Umsetzung (Annahmen bis zur Antwort der Firma):**
+
+- QP zählen seit Beginn, und zwar aus abgeschlossenen Bestellungen und Korrekturen (K1, K3).
+- Der Aufstieg erfolgt automatisch, einen Abstieg macht nur die Firma mit Grund (K2).
+- Eine neue Stufe oder ein geänderter Satz gilt für Bestellungen, die danach gebucht werden (K4).
+- Alle Partner starten auf der niedrigsten Stufe; Sätze trägt die Firma selbst ein (K5).
+- Artikel ohne Provisionsmodell bringen PP und QP, aber keine Provision (K6).
+
+**Was abweicht:**
+
+- **Keine Regelversionen mit Gültig-ab-Datum (BR-04):** Jede Buchung speichert Stufe, Modell und Satz. Eine Änderung
+  gilt ab dem Speichern für neue Buchungen; ein Datum in der Zukunft lässt sich nicht vorab hinterlegen.
+- **Kein Abrechnungslauf (§10.6, BR-28):** Alle Werte bleiben „vorläufig“. Bezahldatum und Abrechnung folgen mit B-07.
+- **Keine Bewegungen aus Storno und Retoure:** Bis 5T.2 bucht die Firma solche Fälle als Korrektur mit Grund.
+- **Bestandsbestellungen:** Bestellungen vor der Umstellung behalten ihren gespeicherten Prozentwert und Betrag; sie
+  werden nicht in PP umgerechnet und zählen nicht zu den QP.
+
+**Rückfragen an die Firma:** [Fragen an die Firma, Abschnitt „Karrierestufen“](Fragen_an_die_Firma.md).
+
+## A-15 — Eigenbestellung: abgeschlossen statt bezahlt und weitere Annahmen
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §10.2; BR-25 bis BR-27; T-17 bis T-20; Test- und Änderungsliste vom 03.11.2026, Punkt 1; Besprechung vom 16.11.2026 |
+| **Datum** | 19.12.2026 |
+| **Status** | mit Firma abzustimmen; mit Annahmen umgesetzt |
+| **Change** | `partner-internal-order` (4T.2) |
+
+**Was im Pflichtenheft geklärt ist:** Bei einer Bestellung für den eigenen Bedarf erhält der Partner statt einer
+Provision einen Eigenrabatt in Höhe des Satzes seiner Stufe für das Provisionsmodell des Artikels. Für Geräte gilt der
+Rabatt erst ab 15.000 kumulierten PP aus bezahlten Eigenbestellungen, einschließlich eines erfassten Startwerts.
+
+**Geplante Umsetzung (Annahmen bis zur Antwort der Firma):**
+
+- Jeder Partner hat einen eigenen Endkunden „Eigenbedarf“, der aus seinen Stammdaten übernommen wird.
+- Der Eigenrabatt folgt dem Verkaufsanteil der Stufe; die Firma kann je Stufe und Modell einen eigenen Satz eintragen.
+- Die Schwelle ist je Provisionsmodell einstellbar und nicht fest an ein Modell gebunden.
+- Der Rabatt wird vom Nettopreis abgezogen, kaufmännisch auf vier Nachkommastellen gerundet; der Bruttopreis wird daraus
+  berechnet.
+- Eigenbestellungen bringen keine Provision, auch wenn unter der Schwelle kein Rabatt gewährt wird.
+- Die Firma kann eine Eigenbestellung im Namen des Partners erfassen (z. B. nach einem Anruf); gespeichert wird, wer
+  sie erfasst hat. Über den Webshop sind Eigenbestellungen nicht möglich.
+- PP und QP von Eigenbestellungen werden gebucht; die QP zählen für die Karrierestufe.
+
+**Was abweicht:**
+
+- **Abgeschlossen statt bezahlt:** Es gibt noch kein Bezahldatum (B-07). Für die kumulierten PP zählen daher
+  abgeschlossene Eigenbestellungen.
+- **Keine Minderung durch Widerruf oder Retoure:** Die kumulierten PP sinken erst mit 5T.2.
+- **Erreichen der Schwelle:** Die Bestellung, mit der die Schwelle erreicht wird, bleibt ohne Rabatt; erst Bestellungen
+  nach ihrem Abschluss werden rabattiert.
+
+**Rückfragen an die Firma:** [Fragen an die Firma, Abschnitt „Eigenbestellung“](Fragen_an_die_Firma.md).

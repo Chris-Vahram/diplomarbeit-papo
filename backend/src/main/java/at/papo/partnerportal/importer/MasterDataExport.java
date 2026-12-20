@@ -27,10 +27,16 @@ public class MasterDataExport {
     @Inject
     ProductImportDefinition productImport;
 
+    static final ImportField CAREER_LEVEL = new ImportField("careerLevel", "Karrierestufe", false, List.of(),
+            "Nur zur Information, wird beim Import nicht gelesen.", "Stufe 1");
+
     public Response partners() {
         List<Map<String, String>> rows = Partner.<Partner>list("company = ?1 order by partnerNumber",
                 currentCompany.resolve()).stream().map(MasterDataExport::partnerRow).toList();
-        return ImportTemplate.download(ImportTemplate.build(partnerImport.fields(), Map.of(), rows), "PAPO-Partner.xlsx");
+        // The career level column is informative only; the partner import does not read it.
+        List<ImportField> columns = new java.util.ArrayList<>(partnerImport.fields());
+        columns.add(CAREER_LEVEL);
+        return ImportTemplate.download(ImportTemplate.build(columns, Map.of(), rows), "PAPO-Partner.xlsx");
     }
 
     public Response products() {
@@ -63,7 +69,7 @@ public class MasterDataExport {
         }
         v.put("email", p.email);
         v.put("phone", p.phone);
-        v.put("commissionPercent", number(p.commissionPercent));
+        v.put(CAREER_LEVEL.key(), p.careerLevel == null ? null : p.careerLevel.name);
         v.put("active", p.active ? "ja" : "nein");
         return v;
     }

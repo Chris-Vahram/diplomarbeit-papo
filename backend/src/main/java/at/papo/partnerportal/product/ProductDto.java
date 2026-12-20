@@ -23,7 +23,9 @@ public record ProductDto(
         Long specialistAreaId,
         String specialistAreaCode,
         Boolean qualifiesOwnership,
-        Boolean requiresInstruction
+        Boolean requiresInstruction,
+        Long commissionModelId,
+        String commissionModelName
 ) {
     public static ProductDto from(Product product) {
         return new ProductDto(product.id, product.articleNumber, product.name, product.price, product.description,
@@ -33,6 +35,8 @@ public record ProductDto(
                 product.pp, product.qp, product.productGroup,
                 product.specialistArea == null ? null : product.specialistArea.id,
                 product.specialistArea == null ? null : product.specialistArea.code,
-                product.qualifiesOwnership, product.requiresInstruction);
+                product.qualifiesOwnership, product.requiresInstruction,
+                product.commissionModel == null ? null : product.commissionModel.id,
+                product.commissionModel == null ? null : product.commissionModel.name);
     }
 }

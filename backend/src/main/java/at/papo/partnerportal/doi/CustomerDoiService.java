@@ -5,6 +5,7 @@ import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.customer.CustomerAuthorizationRequest;
 import at.papo.partnerportal.customer.DoiStatus;
 import at.papo.partnerportal.customer.Kunde;
+import at.papo.partnerportal.customer.KundeOrigin;
 import at.papo.partnerportal.mail.CustomerEmail;
 import at.papo.partnerportal.legal.LegalTextArchive;
 import at.papo.partnerportal.mail.CustomerEmailService;
@@ -67,6 +68,9 @@ public class CustomerDoiService {
 
     // New customer or changed e-mail address: OFFEN with a new 14-day link (design D7).
     public void restart(Kunde kunde) {
+        if (kunde.origin == KundeOrigin.SELF) {
+            return;
+        }
         Instant now = clock.now();
         kunde.doiStatus = DoiStatus.OFFEN;
         kunde.doiDeadline = now.plus(INITIAL_VALIDITY);
@@ -81,7 +85,7 @@ public class CustomerDoiService {
 
     // Exactly one reminder, only while the customer is expired (customer-double-opt-in spec).
     public void sendReminder(Kunde kunde) {
-        if (kunde.doiStatus != DoiStatus.ABGELAUFEN || kunde.doiReminderSentAt != null) {
+        if (kunde.origin == KundeOrigin.SELF || kunde.doiStatus != DoiStatus.ABGELAUFEN || kunde.doiReminderSentAt != null) {
             throw new ApiException(409, "Ein Reminder ist für diesen Endkunden nicht möglich.");
         }
         Instant now = clock.now();
@@ -149,15 +153,17 @@ public class CustomerDoiService {
     // --- Scheduled steps (CustomerDoiJob), one customer per transaction ---
 
     public List<Long> dueForExpiry() {
-        return Kunde.<Kunde>find("doiStatus = ?1 and doiDeadline < ?2", DoiStatus.OFFEN, clock.now())
+        // The own customer "Eigenbedarf" never has a DOI (partner-own-order); filtered explicitly.
+        return Kunde.<Kunde>find("doiStatus = ?1 and doiDeadline < ?2 and origin <> ?3", DoiStatus.OFFEN, clock.now(),
+                        KundeOrigin.SELF)
                 .stream().map(k -> k.id).toList();
     }
 
     public List<Long> dueForDeletion() {
         Instant now = clock.now();
-        return Kunde.<Kunde>find("doiStatus = ?1 and ((doiReminderSentAt is not null and doiDeadline < ?2) "
+        return Kunde.<Kunde>find("doiStatus = ?1 and origin <> ?4 and ((doiReminderSentAt is not null and doiDeadline < ?2) "
                         + "or (doiReminderSentAt is null and doiExpiredAt < ?3))",
-                DoiStatus.ABGELAUFEN, now, now.minus(REMINDER_WINDOW)).stream().map(k -> k.id).toList();
+                DoiStatus.ABGELAUFEN, now, now.minus(REMINDER_WINDOW), KundeOrigin.SELF).stream().map(k -> k.id).toList();
     }
 
     // OFFEN past its deadline -> ABGELAUFEN: only customer type, company name, first name, last name

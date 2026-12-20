@@ -16,9 +16,10 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
-// One page of a partner shop (shop-pages spec). Blocks are not rows: each version is one
-// JSON snapshot {"blocks": [...]} validated by ShopBlockValidator (design.md Decision 2).
-// System pages only reserve their slot and segment; they carry no content.
+// One page of a partner shop (shop-pages spec) as part of the shop draft: content and all
+// metadata are draft values; visitors see the page only as contained in the live ShopSnapshot
+// (unify-shop-publication). Blocks are not rows: the draft is one JSON {"blocks": [...]}
+// validated by ShopBlockValidator. System pages only reserve their slot and segment.
 @Entity
 @Table(name = "shop_page", uniqueConstraints = {
         @UniqueConstraint(name = "uk_shop_page_segment", columnNames = { "shop_id", "segment" }),
@@ -55,21 +56,12 @@ public class ShopPage extends PanacheEntity {
     @Column(nullable = false)
     public int position;
 
-    // Online = publishedContent is visible to the public.
+    // Draft flag: online in the next publication.
     @Column(nullable = false)
     public boolean online;
 
     @JdbcTypeCode(SqlTypes.JSON)
     public String draftContent;
-
-    @JdbcTypeCode(SqlTypes.JSON)
-    public String publishedContent;
-
-    // One-step restore of the last published version.
-    @JdbcTypeCode(SqlTypes.JSON)
-    public String previousPublishedContent;
-
-    public Instant publishedAt;
 
     // Optional SEO fields; only take effect once indexing is enabled for released live shops.
     @Column(length = SEO_TITLE_MAX_LENGTH)

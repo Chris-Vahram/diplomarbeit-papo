@@ -61,6 +61,9 @@ public record KundeDto(
 
     static List<String> missingFields(Kunde kunde) {
         List<String> missing = new ArrayList<>();
+        if (kunde.origin == KundeOrigin.SELF) {
+            return ownMissingFields(kunde);
+        }
         if (kunde.origin != KundeOrigin.PORTAL || kunde.doiStatus != DoiStatus.BESTAETIGT) {
             return missing;
         }
@@ -81,6 +84,24 @@ public record KundeDto(
         }
         // A missing address is the blocking state dataIncomplete, not part of this hint.
         if (kunde.address != null && !CustomerCountry.isValid(kunde.address.country)) {
+            missing.add("Land");
+        }
+        return missing;
+    }
+
+    // Own customer (partner-own-order): what blocks an own order, shown as "Stammdaten ergänzen".
+    private static List<String> ownMissingFields(Kunde kunde) {
+        List<String> missing = new ArrayList<>();
+        if (isBlank(kunde.email)) {
+            missing.add("E-Mail");
+        }
+        if (isBlank(kunde.phone)) {
+            missing.add("Telefon");
+        }
+        if (kunde.address == null || isBlank(kunde.address.street) || isBlank(kunde.address.postalCode)
+                || isBlank(kunde.address.city)) {
+            missing.add("Rechnungsadresse");
+        } else if (!CustomerCountry.isValid(kunde.address.country)) {
             missing.add("Land");
         }
         return missing;

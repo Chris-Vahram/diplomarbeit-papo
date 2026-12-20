@@ -4,9 +4,9 @@ import { findingsHtml } from "./assistant/assistant-view.js";
 
 // "Design" tab (shop-builder spec "Design tab"): all theme colours with picker and hex input,
 // heading and body font from the curated list. Edits dispatch "theme-change" ({ theme, key });
-// the builder saves the draft and shows it in the preview. "Design veröffentlichen"
-// dispatches "theme-publish". The design assistant's theme findings (contrast of the colour
-// pairs) stand above the publish button, and the colours concerned are marked.
+// the builder saves the draft and shows it in the preview. The design is part of the shop
+// draft and goes live with "Shop veröffentlichen" (shop-publication spec). The design
+// assistant's theme findings (contrast of the colour pairs) are listed and the colours marked.
 
 const HEX = /^#[0-9a-f]{6}$/i;
 // Form presets of the shop renderer (shop.css [data-form]); themes without form mean "klar".
@@ -22,13 +22,12 @@ class ShopDesignPanel extends HTMLElement {
   #findings = [];
 
   // dto = ShopThemeDto from the server; draft = the editor's current theme draft.
-  set data({ draft, fonts, draftChanged, findings = [] }) {
+  set data({ draft, fonts, findings = [] }) {
     const first = this.#theme === null;
     this.#theme = draft;
     this.#fonts = fonts;
     this.#findings = findings;
     if (first || !this.contains(document.activeElement)) this.#render();
-    this.#renderState(draftChanged);
     this.#renderFindings();
   }
 
@@ -60,11 +59,6 @@ class ShopDesignPanel extends HTMLElement {
   connectedCallback() {
     this.addEventListener("input", this.#onInput);
     this.addEventListener("change", this.#onChange);
-    this.addEventListener("click", (event) => {
-      if (event.target.closest("[data-action=publish]")) {
-        this.dispatchEvent(new CustomEvent("theme-publish", { bubbles: true }));
-      }
-    });
     if (this.#theme) this.#render();
   }
 
@@ -78,7 +72,7 @@ class ShopDesignPanel extends HTMLElement {
       .join("");
     this.innerHTML = `
       <h3 class="builder-panel__title">Design</h3>
-      <p class="builder-hint">Form, Farben und Schriften gelten für alle Seiten. Einzelne Abschnitte können eigene Farben haben; die bleiben beim Veröffentlichen erhalten.</p>
+      <p class="builder-hint">Form, Farben und Schriften gelten für alle Seiten. Einzelne Abschnitte können eigene Farben haben; die bleiben erhalten. Änderungen sehen Sie sofort in der Vorschau; öffentlich werden sie mit „Shop veröffentlichen“.</p>
       <div class="builder-props">
         <h4 class="builder-props__group">Form</h4>
         <div class="builder-field"><label for="theme-form">Gestaltung von Kopfbereich, Karten und Knöpfen</label>
@@ -100,21 +94,7 @@ class ShopDesignPanel extends HTMLElement {
         <div class="builder-field"><label for="theme-body-font">Fließtext</label>
           <select id="theme-body-font" data-font="bodyFont">${fontOptions(this.#theme.bodyFont)}</select></div>
         <p class="builder-hint">Alle Schriften liegen auf dem PAPO-Server; Ihr Shop lädt nichts von fremden Anbietern nach.</p>
-      </div>
-      <div class="design-publish">
-        <p class="design-publish__state" id="design-state" aria-live="polite"></p>
-        <button type="button" class="button-primary" data-action="publish">Design veröffentlichen</button>
-        <p class="builder-hint">Veröffentlichen ändert sofort alle Seiten, die online sind.</p>
       </div>`;
-  }
-
-  #renderState(draftChanged) {
-    const state = this.querySelector("#design-state");
-    if (!state) return;
-    state.textContent = draftChanged
-      ? "Änderungen sind nur in der Vorschau sichtbar, bis Sie das Design veröffentlichen."
-      : "Das veröffentlichte Design ist aktuell.";
-    this.querySelector("[data-action=publish]").disabled = !draftChanged;
   }
 
   #emit(theme, key = null) {

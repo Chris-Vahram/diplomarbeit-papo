@@ -193,7 +193,7 @@ class ShopBlockProperties extends HTMLElement {
           ? `<option value="${escapeHtml(value)}" selected>${escapeHtml(value)} (nicht online)</option>` : "";
         return `<div class="builder-field">${label}<select id="${id}" data-field="${field.name}">
           <option value="">Keine Schaltfläche</option>${options}${missing}</select>
-          <p class="builder-hint">Verlinkt werden können nur veröffentlichte Seiten.</p></div>`;
+          <p class="builder-hint">Verlinkt werden können nur Seiten, die online sind.</p></div>`;
       }
       case "category": {
         const options = this.#data.categories

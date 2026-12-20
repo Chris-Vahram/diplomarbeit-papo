@@ -98,17 +98,6 @@ class PartnerResourceTest {
     }
 
     @Test
-    void companyCreateRejectsCommissionAboveOneHundred() {
-        String token = tokens.tokenFor("company-demo", "company-demo");
-
-        given().auth().oauth2(token).contentType("application/json")
-                .body("{\"partnerNumber\":\"P-9101\",\"firstName\":\"Test\",\"lastName\":\"Zu hohe Provision\",\"address\":"
-                        + SAMPLE_ADDRESS_JSON + ",\"commissionPercent\":150}")
-                .when().post("/api/company/partners")
-                .then().statusCode(400);
-    }
-
-    @Test
     void companyCreateRejectsMissingRequiredFields() {
         String token = tokens.tokenFor("company-demo", "company-demo");
 
@@ -348,7 +337,7 @@ class PartnerResourceTest {
                 .when().get("/api/partner/profile")
                 .then().statusCode(200)
                 .body("partnerNumber", is("PARTNER-DEMO"))
-                .body("commissionPercent", is(10.0f));
+                .body("$", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("commissionPercent")));
 
         given().auth().oauth2(token).contentType("application/json")
                 .body("{\"address\":{\"street\":\"Neue Adresse\","
@@ -356,8 +345,7 @@ class PartnerResourceTest {
                         + "\"email\":\"partner-demo@example.at\",\"phone\":\"+43 660 1234567\"}")
                 .when().put("/api/partner/profile")
                 .then().statusCode(200)
-                .body("address.street", is("Neue Adresse"))
-                .body("commissionPercent", is(10.0f));
+                .body("address.street", is("Neue Adresse"));
     }
 
     // extend-partner-master-data: person fields and display name.

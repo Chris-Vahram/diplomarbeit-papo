@@ -2,9 +2,7 @@
 
 ## Purpose
 Authenticated CSV export of orders and commissions in German number and date format, Excel-compatible encoding, and protection against formula injection.
-
 ## Requirements
-
 ### Requirement: German number and date format in CSV exports
 Exported CSV files SHALL write money values with a decimal comma (no thousands grouping) and dates as `dd.MM.yyyy`, so German-locale spreadsheet software parses them as numbers and dates rather than text.
 
@@ -17,29 +15,33 @@ Exported CSV files SHALL write money values with a decimal comma (no thousands g
 - **THEN** it is written as `dd.MM.yyyy` (e.g. `05.07.2026`)
 
 ### Requirement: Export order list as CSV
-The company SHALL be able to export the full order list of its own company as a downloadable CSV file, including per-order commission columns.
+The company SHALL be able to export the full order list of its own company as a downloadable CSV file, including per-order commission columns. For orders with movements the commission SHALL be their sum and the percentage column SHALL stay empty; for legacy orders the stored percentage and value SHALL be used. A commission status column SHALL mark movement-based values as „vorläufig“ and stay empty for legacy orders. A column „Art“ SHALL contain „Eigenbestellung“ or „Kundenbestellung“, and a column „Eigenrabatt“ SHALL contain the discount amount of own orders (sum of undiscounted minus discounted net line totals) and stay empty otherwise.
 
 #### Scenario: Company exports orders
 - **WHEN** the company triggers the order CSV export
-- **THEN** the system returns a CSV file containing all orders of the own company with date, partner, Kunde, order value, commission percentage, commission value, and status
+- **THEN** the system returns a CSV file containing all orders of the own company with date, partner, Kunde, order value, commission percentage (legacy orders only), commission value, commission status („vorläufig“ for movement-based values), status, Art and Eigenrabatt
 
 #### Scenario: Other company's orders absent
 - **WHEN** company B exports orders while company A has orders
 - **THEN** the file contains no row of company A
 
+#### Scenario: Own order in export
+- **WHEN** an own order with net total 40.00 after a discount of 10.00 is exported
+- **THEN** its row has Art „Eigenbestellung“, Eigenrabatt 10,00 and commission 0,00
+
 ### Requirement: Export commission list as CSV
-The company SHALL be able to export the commission-record list of its own company as a downloadable, commission-focused CSV file containing only orders that have a commission record.
+The company SHALL be able to export the commission list of its own company as a downloadable CSV file with one row per commission movement and one row per legacy commission record.
 
-#### Scenario: Company exports commission records
+#### Scenario: Company exports commission
 - **WHEN** the company triggers the commission CSV export
-- **THEN** the system returns a CSV file with one row per commission record of the own company: partner, order reference, calculation basis (order value), commission percentage used, and commission value
+- **THEN** the system returns a CSV file with one row per movement of the own company (date, partner, order reference, kind, PP, QP, rate, amount, status, reason) and one row per legacy record with kind „Altbestand“, its basis, percentage and value
 
-#### Scenario: Orders without commission record excluded
-- **WHEN** an order exists without a linked commission record
-- **THEN** the commission export does not contain a row for it
+#### Scenario: Pool not included
+- **WHEN** the company has pool bookings
+- **THEN** the commission export contains no pool rows
 
 #### Scenario: Other company's commission absent
-- **WHEN** company B exports commission records while company A has records
+- **WHEN** company B exports commission while company A has records
 - **THEN** the file contains no row of company A
 
 ### Requirement: CSV encoding
@@ -76,7 +78,7 @@ The company SHALL export the partners and the articles of its own company as XLS
 
 #### Scenario: Export partners
 - **WHEN** the company exports partners
-- **THEN** the file contains one row per own partner with partner number, name fields, one-line street, tax identifier, commission and active flag as `ja`/`nein`
+- **THEN** the file contains one row per own partner with partner number, name fields, one-line street, tax identifier, current career level and active flag as `ja`/`nein`; the career level column is informative and is not imported
 
 #### Scenario: Re-import of an edited export
 - **WHEN** the company changes the number of one exported article and imports the file with net prices
@@ -173,6 +175,13 @@ The company header action SHALL submit the matching customer IDs across all page
 #### Scenario: Reload during download
 - **WHEN** the list is reloaded while a download is in progress
 - **THEN** the button stays disabled until the current list is ready and the download has finished
+
+### Requirement: Own customers in the customer export
+The company export of customer master data SHALL mark own customers with origin „Eigenbedarf“. The filtered selection of confirmed portal customers SHALL NOT include own customers.
+
+#### Scenario: Customer workbook
+- **WHEN** the company exports current customer master data
+- **THEN** own customers appear with origin „Eigenbedarf“ and are absent from the confirmed-portal-customer selection
 
 ### Requirement: Export article classifications
 The company article template SHALL include and describe both optional classification columns. The article export SHALL contain text Offen, Ja or Nein reflecting their independent stored values, using the corresponding import headers.

@@ -5,6 +5,7 @@ import at.papo.partnerportal.mail.OrderEmail.RecipientRole;
 import at.papo.partnerportal.mail.OutboxEmail.Status;
 import at.papo.partnerportal.mail.OrderEmail.Type;
 import at.papo.partnerportal.order.Order;
+import at.papo.partnerportal.order.OrderPurpose;
 import at.papo.partnerportal.security.CurrentCompany;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -31,6 +32,13 @@ public class OrderEmailService {
     // Returns the customer notice for the order response (QUEUED, REDIRECTED, NO_ADDRESS,
     // INVALID_ADDRESS, DISABLED).
     public String queueForNewOrder(Order order) {
+        // Own order (partner-own-order D10): no customer mail, the partner gets one mail; the company
+        // notice stays because the company processes the order. No customer notice in the response.
+        if (order.purpose == OrderPurpose.OWN) {
+            queue(order, Type.ORDER_NOTICE_PARTNER, RecipientRole.PARTNER);
+            queue(order, Type.ORDER_NOTICE_COMPANY, RecipientRole.COMPANY);
+            return null;
+        }
         OrderEmail customer = queue(order, Type.ORDER_CONFIRMATION, RecipientRole.CUSTOMER);
         queue(order, Type.ORDER_NOTICE_PARTNER, RecipientRole.PARTNER);
         queue(order, Type.ORDER_NOTICE_COMPANY, RecipientRole.COMPANY);
@@ -47,7 +55,8 @@ public class OrderEmailService {
         if (!config.shippingEnabled()) {
             return "DISABLED";
         }
-        return notice(queue(order, Type.SHIPPING_CONFIRMATION, RecipientRole.CUSTOMER));
+        RecipientRole role = order.purpose == OrderPurpose.OWN ? RecipientRole.PARTNER : RecipientRole.CUSTOMER;
+        return notice(queue(order, Type.SHIPPING_CONFIRMATION, role));
     }
 
     public List<OrderEmailDto> listForOrder(Long orderId) {

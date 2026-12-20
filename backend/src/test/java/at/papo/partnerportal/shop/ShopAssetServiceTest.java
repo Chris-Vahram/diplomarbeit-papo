@@ -40,6 +40,9 @@ class ShopAssetServiceTest {
     ShopEditorService editorService;
 
     @Inject
+    ShopPublicationService publicationService;
+
+    @Inject
     KeycloakTestTokens tokens;
 
     @Inject
@@ -101,7 +104,7 @@ class ShopAssetServiceTest {
         ShopPageDto saved = tx(() -> editorService.saveDraft(partner(partnerId), home.id(),
                 new ShopEditorRequests.Draft(draft, home.version())));
         if (publish) {
-            tx(() -> editorService.publish(partner(partnerId), saved.id(), saved.version()));
+            tx(() -> publicationService.publish(partner(partnerId), saved.revision().after()));
         }
     }
 
@@ -222,6 +225,29 @@ class ShopAssetServiceTest {
                 .then().statusCode(200).contentType("image/png").header("X-Content-Type-Options", "nosniff");
         given().header("X-Forwarded-For", "198.18.1.3").when().get("/api/shop/" + otherKennung + "/assets/" + assetId)
                 .then().statusCode(404);
+
+        // Draft only: in use, but not public.
+        long draftOnly = upload(partnerId);
+        useOnHome(partnerId, draftOnly, false);
+        assertEquals("Das Bild wird noch verwendet auf: Startseite.", rejection(() -> {
+            assetService.delete(partner(partnerId), draftOnly);
+            return null;
+        }));
+        given().header("X-Forwarded-For", "198.18.1.5").when().get("/api/shop/" + kennung + "/assets/" + draftOnly)
+                .then().statusCode(404);
+
+        // Only in the previous snapshot: kept for "Vorherigen Stand laden", not public any more.
+        ShopPageDto home = tx(() -> editorService.pages(partner(partnerId)).pages().get(0));
+        ShopPageDto replaced = tx(() -> editorService.saveDraft(partner(partnerId), home.id(),
+                new ShopEditorRequests.Draft(json.readTree("{\"blocks\":[]}"), home.version())));
+        tx(() -> publicationService.publish(partner(partnerId), replaced.revision().after()));
+        assertEquals("Wird im vorherigen Stand verwendet.", rejection(() -> {
+            assetService.delete(partner(partnerId), assetId);
+            return null;
+        }));
+        assertEquals(List.of(ShopAssetService.PREVIOUS_STATE), tx(() -> assetService.list(partner(partnerId))).assets()
+                .stream().filter(asset -> asset.id() == assetId).findFirst().orElseThrow().usedOn());
+        given().header("X-Forwarded-For", "198.18.1.6").when().get(path).then().statusCode(404);
     }
 
     // The Hero's logo (shop-design-assistant "Missing logo") is delivered like any block image.
@@ -239,7 +265,7 @@ class ShopAssetServiceTest {
                 + "\",\"type\":\"hero\",\"config\":{\"title\":\"Willkommen\",\"logoId\":" + assetId + "}}]}");
         ShopPageDto saved = tx(() -> editorService.saveDraft(partner(partnerId), home.id(),
                 new ShopEditorRequests.Draft(draft, home.version())));
-        tx(() -> editorService.publish(partner(partnerId), saved.id(), saved.version()));
+        tx(() -> publicationService.publish(partner(partnerId), saved.revision().after()));
         given().header("X-Forwarded-For", "198.18.1.4").when().get("/api/shop/" + kennung + "/assets/" + assetId)
                 .then().statusCode(200).contentType("image/png");
     }

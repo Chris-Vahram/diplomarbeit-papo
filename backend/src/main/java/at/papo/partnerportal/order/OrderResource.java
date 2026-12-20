@@ -32,9 +32,10 @@ public class OrderResource {
     @Inject
     JsonWebToken jwt;
 
+    // Optional purpose filter (CUSTOMER or OWN, partner-own-order "Own order badge and filter").
     @GET
-    public List<OrderDto> list() {
-        return orderService.listForPartner(currentPartner.resolve());
+    public List<OrderDto> list(@jakarta.ws.rs.QueryParam("purpose") OrderPurpose purpose) {
+        return OrderService.filter(orderService.listForPartner(currentPartner.resolve()), purpose);
     }
 
     @POST

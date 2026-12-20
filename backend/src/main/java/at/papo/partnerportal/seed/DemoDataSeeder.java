@@ -2,6 +2,9 @@ package at.papo.partnerportal.seed;
 
 import at.papo.partnerportal.category.Category;
 import at.papo.partnerportal.category.CategoryNames;
+import at.papo.partnerportal.career.CareerLevel;
+import at.papo.partnerportal.career.CareerLevelRate;
+import at.papo.partnerportal.commission.CommissionModel;
 import at.papo.partnerportal.commission.CommissionService;
 import at.papo.partnerportal.business.BusinessTaxIdentifier;
 import at.papo.partnerportal.business.BusinessTaxIdentifierMigrationService;
@@ -44,6 +47,7 @@ import at.papo.partnerportal.shop.PartnerShop;
 import at.papo.partnerportal.shop.ShopKennung;
 import at.papo.partnerportal.shop.ShopPage;
 import at.papo.partnerportal.shop.ShopPageService;
+import at.papo.partnerportal.shop.ShopPublicationService;
 import at.papo.partnerportal.training.PartnerTraining;
 import at.papo.partnerportal.training.PartnerOwnership;
 import io.quarkus.runtime.LaunchMode;
@@ -112,7 +116,22 @@ public class DemoDataSeeder {
     LegalTextArchive legalTextArchive;
 
     @Inject
+    at.papo.partnerportal.training.InstructionStatusMigrationService instructionStatusMigrationService;
+
+    @Inject
+    at.papo.partnerportal.career.CareerLevelMigrationService careerLevelMigrationService;
+
+    @Inject
+    at.papo.partnerportal.customer.OwnCustomerMigrationService ownCustomerMigrationService;
+
+    @Inject
+    at.papo.partnerportal.customer.OwnCustomerService ownCustomerService;
+
+    @Inject
     ShopPageService shopPageService;
+
+    @Inject
+    ShopPublicationService shopPublicationService;
 
     // Company 1 of the current seed run (set by seedCompanyProfile).
     private CompanyProfile company;
@@ -167,6 +186,9 @@ public class DemoDataSeeder {
         orderCustomerSnapshotMigrationService.migrate();
         customerDoiMigrationService.migrate();
         legalTextArchive.migrate();
+        instructionStatusMigrationService.migrate();
+        careerLevelMigrationService.migrate();
+        ownCustomerMigrationService.migrate();
     }
 
     static boolean shouldSeed(LaunchMode launchMode, long partnerCount) {
@@ -270,7 +292,7 @@ public class DemoDataSeeder {
     }
 
     private void persistPartner(String partnerNumber, String name, Address address, String email,
-            String phone, String commissionPercent, boolean active, String taxIdentifierValue) {
+            String phone, String legacyCommissionPercent, boolean active, String taxIdentifierValue) {
         Partner partner = new Partner();
         partner.company = company;
         partner.partnerNumber = partnerNumber;
@@ -301,7 +323,8 @@ public class DemoDataSeeder {
         partner.taxIdentifier = new BusinessTaxIdentifier("AT", BusinessTaxIdentifierType.VAT_ID, taxIdentifierValue);
         partner.email = email;
         partner.phone = phone;
-        partner.commissionPercent = new BigDecimal(commissionPercent);
+        // Legacy percentage column only (D11); commission comes from career levels and models.
+        partner.commissionPercent = BigDecimal.ZERO;
         partner.active = active;
         partner.persist();
     }
@@ -425,7 +448,66 @@ public class DemoDataSeeder {
     // Historical orders so the dashboards, charts, and settlement demo with real
     // data out of the box (dashboards aggregate orders client-side, and orders
     // otherwise all carry today's date). Dev/test only, like the rest of this seed.
+    // Demo career levels, commission models and rates (dev/demo only, like the orders): tests start
+    // with the migrated "Stufe 1" and no rates. The values are invented demo data, not company rules.
+    private void seedCareer() {
+        CareerLevel first = level(1, "Stufe 1", "0");
+        CareerLevel second = level(2, "Stufe 2", "500");
+        CommissionModel tools = model("WERKZEUG", "Werkzeug");
+        CommissionModel accessories = model("ZUBEHOER", "Zubehör");
+        // Device-like own-discount threshold (partner-own-order demo, invented value like PHYSIOTRON).
+        tools.ownDiscountThresholdPp = new BigDecimal("15000.00");
+        rate(first, tools, "10", "5");
+        rate(first, accessories, "5", "3").ownDiscountPercent = new BigDecimal("8.00");
+        rate(second, tools, "12", "6");
+        rate(second, accessories, "7", "4");
+        for (Product product : Product.<Product>list("company", company)) {
+            String category = product.articleCategory == null ? "" : product.articleCategory.name;
+            // Elektro stays without model to show "keines".
+            product.commissionModel = switch (category) {
+                case "Werkzeug" -> tools;
+                case "Elektro" -> null;
+                default -> accessories;
+            };
+        }
+        Partner.<Partner>list("company", company).forEach(partner -> at.papo.partnerportal.career.CareerService.record(
+                partner, first, at.papo.partnerportal.career.PartnerLevelChange.Cause.START, null, "system"));
+    }
+
+    private CareerLevel level(int rank, String name, String threshold) {
+        CareerLevel level = new CareerLevel();
+        level.company = company;
+        level.rank = rank;
+        level.name = name;
+        level.normalizedName = name.toLowerCase(java.util.Locale.ROOT);
+        level.qpThreshold = new BigDecimal(threshold).setScale(2);
+        level.updatedBy = "demo-seed";
+        level.persist();
+        return level;
+    }
+
+    private CommissionModel model(String code, String name) {
+        CommissionModel model = new CommissionModel();
+        model.company = company;
+        model.code = code;
+        model.name = name;
+        model.persist();
+        return model;
+    }
+
+    private static CareerLevelRate rate(CareerLevel level, CommissionModel model, String sales, String bonus) {
+        CareerLevelRate rate = new CareerLevelRate();
+        rate.level = level;
+        rate.commissionModel = model;
+        rate.salesPercent = new BigDecimal(sales).setScale(2);
+        rate.trainingBonusPercent = new BigDecimal(bonus).setScale(2);
+        rate.updatedBy = "demo-seed";
+        rate.persist();
+        return rate;
+    }
+
     private void seedOrders() {
+        seedCareer();
         Partner p1 = Partner.find("partnerNumber", "PARTNER-DEMO").firstResult();
         Partner p2 = Partner.find("partnerNumber", "P-1002").firstResult();
         Partner p3 = Partner.find("partnerNumber", "P-1003").firstResult();
@@ -486,6 +568,7 @@ public class DemoDataSeeder {
         order(p1, hofer, 16, OrderStatus.REVIEWED, line(kabel, 2));
         order(p1, mueller, 9, OrderStatus.REVIEWED, line(handschuh, 4));
         order(p1, berger, 4, OrderStatus.SUBMITTED, line(bohr, 1));
+        seedOwnPurchase(p1, handschuh);
         order(p1, fischer, 1, OrderStatus.SUBMITTED, line(akku, 1));
 
         // P-1002: fewer, for company-side variety.
@@ -532,7 +615,7 @@ public class DemoDataSeeder {
         return new Address(street, postalCode, city, "AT");
     }
 
-    // Released shop of partner-demo with a published "Kontakt" page carrying the inquiry form,
+    // Released shop of partner-demo with a live "Kontakt" page carrying the inquiry form,
     // so the shop-inquiries flow (article link, form, inbox) works after every dev restart.
     private void seedDemoShop() {
         Partner partner = Partner.find("partnerNumber", "PARTNER-DEMO").firstResult();
@@ -553,7 +636,8 @@ public class DemoDataSeeder {
                   {"id": "%s", "type": "inquiry-form", "config": {"heading": "Ihre Anfrage",
                     "text": "Wir melden uns so bald wie möglich bei Ihnen.", "spacing": "large"}}
                 ]}""".formatted(UUID.randomUUID(), UUID.randomUUID());
-        shopPageService.publish(kontakt);
+        shopPageService.setOnline(kontakt, true);
+        shopPublicationService.publish(partner, shop.draftRevision);
     }
 
     // A few trainings of partner-demo on the seeded Fachbereiche (add-partner-training-model 1.6):
@@ -590,6 +674,22 @@ public class DemoDataSeeder {
         training.persist();
     }
 
+    // Own purchase of PARTNER-DEMO (partner-own-order): start value with history and one fulfilled
+    // own order with the accessories override of 8 %. Dev/demo only, invented values.
+    private void seedOwnPurchase(Partner partner, Product article) {
+        at.papo.partnerportal.partner.PartnerOwnPurchaseStartChange change =
+                new at.papo.partnerportal.partner.PartnerOwnPurchaseStartChange();
+        change.company = partner.company;
+        change.partner = partner;
+        change.previousPp = BigDecimal.ZERO.setScale(2);
+        change.newPp = new BigDecimal("12000.00");
+        change.reason = "Eigenkäufe vor dem Portal (Demo)";
+        change.changedBy = "demo-seed";
+        change.persist();
+        partner.ownPurchaseStartPp = change.newPp;
+        order(partner, ownCustomerService.sync(partner), 30, OrderStatus.FULFILLED, line(article, 2));
+    }
+
     private Product product(String name) {
         return Product.find("name", name).firstResult();
     }
@@ -607,6 +707,8 @@ public class DemoDataSeeder {
         order.orderDate = LocalDate.now().minusDays(daysAgo);
         order.status = status;
         order.snapshotCustomer(kunde);
+        boolean own = kunde.origin == at.papo.partnerportal.customer.KundeOrigin.SELF;
+        order.purpose = own ? at.papo.partnerportal.order.OrderPurpose.OWN : at.papo.partnerportal.order.OrderPurpose.CUSTOMER;
         // Seed history stays in zone AT like orders from before the zone rule; not every seed
         // article has a DE price (Müller delivers to Passau).
         order.priceZone = PriceZone.AT;
@@ -617,13 +719,21 @@ public class DemoDataSeeder {
             item.product = l.product();
             item.quantity = l.quantity();
             item.snapshot(l.product(), order.priceZone);
+            if (own) {
+                // Seeded own order: the rate the real flow would resolve (no threshold on accessories).
+                item.applyOwnDiscount(l.product().commissionModel == null ? BigDecimal.ZERO.setScale(2)
+                        : CareerLevelRate.<CareerLevelRate>find("level = ?1 and commissionModel = ?2",
+                                partner.careerLevel, l.product().commissionModel).firstResultOptional()
+                                .map(at.papo.partnerportal.career.CareerService::ownDiscountPercent)
+                                .orElse(BigDecimal.ZERO.setScale(2)));
+            }
             order.items.add(item);
         }
         order.applyTotalsFromItems();
         order.persist();
 
-        // Commission is snapshotted at order creation in the real flow — mirror that
-        // so settlement/commission views have data for the fulfilled orders.
-        commissionService.createForOrder(order, partner);
+        // Movements are booked at order creation in the real flow — mirror that so settlement
+        // and commission views have data for the seeded orders.
+        commissionService.bookOrder(order, partner);
     }
 }

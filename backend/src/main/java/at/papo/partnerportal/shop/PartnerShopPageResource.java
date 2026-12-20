@@ -63,29 +63,17 @@ public class PartnerShopPageResource {
         return editorService.saveDraft(currentPartner.resolve(), id, ShopEditorRequests.require(request));
     }
 
-    @POST
-    @Path("/{id}/publish")
+    // Online/offline in the draft (shop-builder "Page management").
+    @PUT
+    @Path("/{id}/online")
     @Consumes(MediaType.APPLICATION_JSON)
-    public ShopPageDto publish(@PathParam("id") long id, ShopEditorRequests.Version request) {
-        return editorService.publish(currentPartner.resolve(), id, ShopEditorRequests.require(request).version());
-    }
-
-    @POST
-    @Path("/{id}/unpublish")
-    public ShopPageDto unpublish(@PathParam("id") long id) {
-        return editorService.unpublish(currentPartner.resolve(), id);
-    }
-
-    @POST
-    @Path("/{id}/restore")
-    @Consumes(MediaType.APPLICATION_JSON)
-    public ShopPageDetailDto restore(@PathParam("id") long id, ShopEditorRequests.Version request) {
-        return editorService.restore(currentPartner.resolve(), id, ShopEditorRequests.require(request).version());
+    public ShopPageDto setOnline(@PathParam("id") long id, ShopEditorRequests.Online request) {
+        return editorService.setOnline(currentPartner.resolve(), id, ShopEditorRequests.require(request));
     }
 
     @DELETE
     @Path("/{id}")
-    public void delete(@PathParam("id") long id) {
-        editorService.delete(currentPartner.resolve(), id);
+    public ShopPageListDto delete(@PathParam("id") long id) {
+        return editorService.delete(currentPartner.resolve(), id);
     }
 }

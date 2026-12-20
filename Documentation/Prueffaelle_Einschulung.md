@@ -49,7 +49,7 @@ Bei echten Artikeln braucht es bestätigte Zuordnungen. Die Firmenfragen bleiben
 
 | Antwort | Datum / Verantwortlich |
 |---|---|
-| Bestelldaten und Ereignis | |
+| Bestelldaten und Ereignis: Die Bestellposition speichert Provisionsmodell, Fachbereich und „Einschulung erforderlich“ (ja/nein/offen) beim Anlegen der Bestellung in `OrderService.createOrder`; 4C.2 liest die gespeicherte Position. Dazu ein Endstatus „Keine berechtigte Person“ mit Grund. Altpositionen bleiben leer. Change `add-career-levels-and-commission-ledger` (D12, D13). | 19.12.2026 · Tobias (Vorschlag, mit Chris abzustimmen) |
 | Bestätigung und Deduplizierung | |
 | Eigenrabatt und Rückabwicklung | |
 

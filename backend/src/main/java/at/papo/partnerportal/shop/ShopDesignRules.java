@@ -11,7 +11,7 @@ import java.util.Locale;
 import java.util.Set;
 
 // Server side of the design assistant (shop-design-assistant spec "Publish gating"): the
-// contrast blockers (below 3:1) re-checked on publish. Required fields and the mandatory
+// contrast blockers (below 3:1) re-checked over the whole shop draft on publication. Required fields and the mandatory
 // Artikeldetail block are ShopBlockValidator's; Warnungen and Tipps stay in the editor.
 // The pairs mirror frontend/src/shop-editor/assistant/contrast-pairs.js and shop.css.
 final class ShopDesignRules {
@@ -30,23 +30,6 @@ final class ShopDesignRules {
         String identity() {
             return foreground.toLowerCase(Locale.ROOT) + "|" + background.toLowerCase(Locale.ROOT);
         }
-    }
-
-    // Design publish: the theme's own pairs, then every online page as it will look with it.
-    static void requireReadableTheme(JsonNode theme, List<ShopPage> onlinePages, ShopPageService pages) {
-        List<String> problems = new ArrayList<>(themeBlockers(theme));
-        for (ShopPage page : onlinePages) {
-            if (page.publishedContent != null) {
-                blockBlockers(pages.parse(page.publishedContent), theme)
-                        .forEach(problem -> problems.add("Seite „" + page.menuName + "“, " + problem));
-            }
-        }
-        reject(problems, "das Design");
-    }
-
-    // Page publish: the blocks with the design visitors see (the published theme).
-    static void requireReadablePage(JsonNode content, JsonNode theme) {
-        reject(blockBlockers(content, theme), "diese Seite");
     }
 
     static List<String> themeBlockers(JsonNode theme) {
@@ -148,7 +131,7 @@ final class ShopDesignRules {
         return String.format(Locale.GERMAN, "%s: Kontrast %.1f:1, mindestens 3:1 nötig", pair.label(), pair.ratio());
     }
 
-    private static void reject(List<String> problems, String subject) {
+    static void reject(List<String> problems, String subject) {
         if (!problems.isEmpty()) {
             throw new ApiException(400, "Text ist kaum lesbar, deshalb kann " + subject + " nicht veröffentlicht werden. "
                     + String.join("; ", problems) + ".");

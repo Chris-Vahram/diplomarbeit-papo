@@ -1,6 +1,7 @@
 package at.papo.partnerportal.shop;
 
 import at.papo.partnerportal.business.CompanyProfile;
+import com.fasterxml.jackson.databind.JsonNode;
 
 import java.util.List;
 
@@ -20,15 +21,22 @@ public record PublicNavigationDto(List<Item> items, List<Item> legal, String sel
         static Item from(ShopPage page) {
             return new Item(page.segment, page.menuName, page.slot == ShopPageSlot.HOME ? "" : page.segment);
         }
+
+        static Item from(JsonNode page) {
+            String segment = page.path("segment").asText();
+            return new Item(segment, page.path("menuName").asText(),
+                    ShopState.slot(page) == ShopPageSlot.HOME ? "" : segment);
+        }
     }
 
-    static PublicNavigationDto of(PartnerShop shop, ShopPageService pageService) {
+    // state: the live snapshot for visitors, the assembled draft for the editor preview.
+    static PublicNavigationDto of(PartnerShop shop, ShopState state, ShopPageService pageService) {
         CompanyProfile seller = shop.partner.company;
         return new PublicNavigationDto(
-                pageService.navigation(shop).stream().map(Item::from).toList(),
+                state.navigation().stream().map(Item::from).toList(),
                 pageService.legalPages(shop).stream().map(Item::from).toList(),
                 seller == null ? null : seller.businessName,
-                pageService.inquiryPage(shop).map(page -> Item.from(page).path()).orElse(null),
+                state.inquiryPage().map(page -> Item.from(page).path()).orElse(null),
                 new Contact(shop.partner.displayName(), blankToNull(shop.partner.email), blankToNull(shop.partner.phone)));
     }
 

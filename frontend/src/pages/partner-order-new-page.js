@@ -14,6 +14,7 @@ import {
 import { escapeHtml } from "../lib/html.js";
 import { customerName, formatAddress } from "../lib/format.js";
 import { customerZone, zoneProduct, ZONE_DE_NOTE } from "../lib/price-zone.js";
+import { isOwnCustomer, ownProduct, OWN_DISCOUNT_NOTICE, OWN_DATA_LINK } from "../lib/own-order.js";
 import {
   loadConfirmationTexts,
   confirmationBlockHtml,
@@ -23,6 +24,8 @@ import {
 } from "../lib/order-confirmation.js";
 
 const STEPS = ["kunde", "produkte", "uebersicht", "bestaetigung", "erfolg"];
+// An own order needs no confirmation on behalf of a third party (partner-own-order).
+const OWN_STEPS = STEPS.filter((step) => step !== "bestaetigung");
 const STEP_LABELS = {
   kunde: "Endkunde wählen",
   produkte: "Artikel wählen",
@@ -76,20 +79,28 @@ class PartnerOrderNewPage extends HTMLElement {
   async load() {
     this.resetState();
     try {
-      const [products, customers, profile, confirmationTexts] = await Promise.all([
+      const [products, customers, confirmationTexts] = await Promise.all([
         apiFetch("/partner/products"),
         apiFetch("/partner/customers"),
-        apiFetch("/partner/profile"),
         loadConfirmationTexts(),
       ]);
       this.confirmationTexts = confirmationTexts;
       this.customers = customers;
-      this.commissionPercent = profile.commissionPercent;
+      // Partners always see their provisional points and commission preview.
+      this.showCommission = true;
       if (products.length === 0) {
         this.content.innerHTML = `<p>Für Sie sind noch keine Artikel freigeschaltet. Eine Bestellung ist erst möglich, sobald die Firma Artikel für Sie freischaltet.</p>`;
         return;
       }
       this.products = await resolveImageUrls(products);
+      // "Für mich bestellen" in "Meine Endkunden" opens the wizard with the own customer.
+      const preselect = Number(new URLSearchParams(location.hash.split("?")[1] ?? "").get("kunde"));
+      const preselected = this.customers.find((kunde) => kunde.id === preselect);
+      if (preselected && isOrderable(preselected)) {
+        this.state.kundeId = preselected.id;
+        this.advanceTo("produkte");
+        return;
+      }
       this.renderStep();
     } catch (error) {
       showToast(error.message, "error");
@@ -100,12 +111,27 @@ class PartnerOrderNewPage extends HTMLElement {
   // from "Erfolg" at all (partner-order-wizard spec).
   goToStep(step) {
     if (this.state.step === "erfolg") return;
-    const targetIndex = STEPS.indexOf(step);
+    const targetIndex = this.steps().indexOf(step);
     if (targetIndex > this.state.maxStepReached) return;
-    if (targetIndex >= STEPS.indexOf("produkte") && !this.hasConfirmedKunde()) return;
-    if (targetIndex > STEPS.indexOf("produkte") && this.hasBlockedLines()) return;
+    if (targetIndex >= this.steps().indexOf("produkte") && !this.hasConfirmedKunde()) return;
+    if (targetIndex > this.steps().indexOf("produkte") && this.hasBlockedLines()) return;
     this.state.step = step;
     this.renderStep();
+  }
+
+  isOwnOrder() {
+    return isOwnCustomer(this.selectedKunde());
+  }
+
+  steps() {
+    return this.isOwnOrder() ? OWN_STEPS : STEPS;
+  }
+
+  stepDescription() {
+    if (this.isOwnOrder() && this.state.step === "uebersicht") {
+      return "Prüfen Sie Adresse und Warenkorb und geben Sie Ihre Eigenbestellung kostenpflichtig auf.";
+    }
+    return STEP_DESCRIPTIONS[this.state.step];
   }
 
   hasConfirmedKunde() {
@@ -115,7 +141,7 @@ class PartnerOrderNewPage extends HTMLElement {
   // Advancing past the current step raises maxStepReached (unlocking that
   // checkpoint) and remembers which step just completed, for its checkmark animation.
   advanceTo(step) {
-    const targetIndex = STEPS.indexOf(step);
+    const targetIndex = this.steps().indexOf(step);
     if (targetIndex > this.state.maxStepReached) {
       this.justCompletedStep = this.state.step;
       this.state.maxStepReached = targetIndex;
@@ -135,9 +161,14 @@ class PartnerOrderNewPage extends HTMLElement {
   }
 
   // Catalog of the selected customer's price zone (snapshot-order-addresses D4).
+  // Own orders show the discounted price per line (partner-own-order D6).
   zoneProducts() {
     const zone = customerZone(this.selectedKunde());
-    return this.products.map((product) => zoneProduct(product, zone));
+    const own = this.isOwnOrder();
+    return this.products.map((product) => {
+      const priced = zoneProduct(product, zone);
+      return own ? ownProduct(priced) : priced;
+    });
   }
 
   // Cart lines keep their article and quantity but take the prices of the current zone; lines
@@ -155,7 +186,8 @@ class PartnerOrderNewPage extends HTMLElement {
   }
 
   zoneNoteHtml() {
-    return customerZone(this.selectedKunde()) === "DE" ? `<p class="cart-zone-note">${ZONE_DE_NOTE}</p>` : "";
+    const own = this.isOwnOrder() ? `<p class="cart-zone-note" role="status">${OWN_DISCOUNT_NOTICE}</p>` : "";
+    return own + (customerZone(this.selectedKunde()) === "DE" ? `<p class="cart-zone-note">${ZONE_DE_NOTE}</p>` : "");
   }
 
   // Whether `step`'s own data is still valid right now — not just "was this step
@@ -178,8 +210,8 @@ class PartnerOrderNewPage extends HTMLElement {
   }
 
   checkpointBarHtml() {
-    const currentIndex = STEPS.indexOf(this.state.step);
-    const items = STEPS.map((step, i) => {
+    const currentIndex = this.steps().indexOf(this.state.step);
+    const items = this.steps().map((step, i) => {
       let state;
       if (i === currentIndex) state = "current";
       else if (i <= this.state.maxStepReached && this.isStepDataValid(step)) state = "done";
@@ -188,7 +220,7 @@ class PartnerOrderNewPage extends HTMLElement {
       const clickable =
         state === "done" &&
         this.state.step !== "erfolg" &&
-        (i < STEPS.indexOf("produkte") || this.hasConfirmedKunde());
+        (i < this.steps().indexOf("produkte") || this.hasConfirmedKunde());
       const label = STEP_LABELS[step];
       const marker = state === "done" ? "✓" : String(i + 1);
       const justDone = this.justCompletedStep === step ? " wizard-checkpoint--just-done" : "";
@@ -211,7 +243,7 @@ class PartnerOrderNewPage extends HTMLElement {
     // Text step indicator next to the markers (decision 4B) - progress never by colour alone.
     return `<div class="wizard-progress">
         <ol class="wizard-checkpoints">${items}</ol>
-        <p class="wizard-progress__text">Schritt <strong>${currentIndex + 1} von ${STEPS.length}</strong> · ${escapeHtml(STEP_LABELS[this.state.step])}</p>
+        <p class="wizard-progress__text">Schritt <strong>${currentIndex + 1} von ${this.steps().length}</strong> · ${escapeHtml(STEP_LABELS[this.state.step])}</p>
       </div>`;
   }
 
@@ -229,7 +261,7 @@ class PartnerOrderNewPage extends HTMLElement {
   }
 
   prevStepFor(step) {
-    return STEPS[STEPS.indexOf(step) - 1] ?? null;
+    return this.steps()[this.steps().indexOf(step) - 1] ?? null;
   }
 
   wirePrevButton() {
@@ -245,7 +277,7 @@ class PartnerOrderNewPage extends HTMLElement {
     this.content.innerHTML = `
       ${this.checkpointBarHtml()}
       <div class="wizard-step" id="wizard-step">
-        <p class="wizard-step__description">${STEP_DESCRIPTIONS[this.state.step]}</p>
+        <p class="wizard-step__description">${this.stepDescription()}</p>
         ${this.stepBodyHtml()}
       </div>
     `;
@@ -307,6 +339,7 @@ class PartnerOrderNewPage extends HTMLElement {
           <ul class="kunde-list" role="listbox" aria-labelledby="kunde-list-label" id="kunde-list"></ul>
         </div>
         <p id="kunde-search-empty" hidden>Keine Endkunden gefunden.</p>
+        ${this.ownBlockedHtml()}
         ${this.createdNotice ? `<p class="wizard-notice" role="status">Kunde angelegt. Bestellung erst nach Bestätigung der E-Mail möglich.</p>` : ""}
         <p class="form-error" id="kunde-select-error" role="alert" hidden>Bitte einen bestätigten Endkunden auswählen.</p>
         <div class="wizard-step__actions">
@@ -314,6 +347,14 @@ class PartnerOrderNewPage extends HTMLElement {
           <button type="submit" class="button-primary">Weiter</button>
         </div>
       </form>`;
+  }
+
+  // Own customer with incomplete master data: blocked with the server's message and a link.
+  ownBlockedHtml() {
+    const own = this.customers.find(isOwnCustomer);
+    if (!own || isOrderable(own)) return "";
+    return `<p class="wizard-notice" role="status">Bitte zuerst Ihre Stammdaten ergänzen
+      (fehlt: ${escapeHtml(own.missingFields.join(", "))}). <a href="${OWN_DATA_LINK}">Zu meinen Daten</a></p>`;
   }
 
   wireKundeStep() {
@@ -324,10 +365,10 @@ class PartnerOrderNewPage extends HTMLElement {
 
     const renderOptions = () => {
       const needle = search.value.trim().toLocaleLowerCase("de-AT");
-      const matches = this.customers.filter((kunde) =>
+      const matches = this.customers.filter((kunde) => isOwnCustomer(kunde) ||
         [kunde.companyName, kunde.firstName, kunde.lastName, ...Object.values(kunde.address ?? {})]
           .filter(Boolean).join(" ").toLocaleLowerCase("de-AT").includes(needle),
-      );
+      ).sort((a, b) => Number(isOwnCustomer(b)) - Number(isOwnCustomer(a)));
 
       list.innerHTML = matches.map((kunde) => {
         const name = customerName(kunde);
@@ -336,7 +377,8 @@ class PartnerOrderNewPage extends HTMLElement {
         const orderable = isOrderable(kunde);
         // Unconfirmed Endkunden are listed with their status but cannot be chosen.
         const status = notOrderableReason(kunde);
-        const text = [name, address].filter(Boolean).join(" – ");
+        const text = isOwnCustomer(kunde) ? `Für mich selbst (Eigenbedarf) – ${name}`
+          : [name, address].filter(Boolean).join(" – ");
         return `
           <li>
             <button type="button" role="option" class="kunde-list__row${selected ? " is-selected" : ""}"
@@ -393,7 +435,7 @@ class PartnerOrderNewPage extends HTMLElement {
         <div class="cart cart--preview">
           <h2 class="cart-preview__heading">Bestellung für ${kundeName}</h2>
           ${this.zoneNoteHtml()}
-          <div class="cart-step-body" id="produkte-cart-step-root">${cartStepHtml(this.state.cart, this.commissionPercent, { showSubmit: false })}</div>
+          <div class="cart-step-body" id="produkte-cart-step-root">${cartStepHtml(this.state.cart, this.showCommission, { showSubmit: false })}</div>
         </div>
       </div>
       <div class="wizard-step__actions">
@@ -413,14 +455,14 @@ class PartnerOrderNewPage extends HTMLElement {
     // the just-added line shows up (wireCartStep's delegated listeners, bound to
     // cartRoot itself rather than its children, keep working after this innerHTML swap).
     const refreshCartPanel = () => {
-      cartRoot.innerHTML = cartStepHtml(this.state.cart, this.commissionPercent, { showSubmit: false });
+      cartRoot.innerHTML = cartStepHtml(this.state.cart, this.showCommission, { showSubmit: false });
     };
 
     wireCatalogStep(catalogRoot, this.zoneProducts(), this.state.cart, () => {
       refreshCartPanel();
       this.updateProdukteWeiterBtn();
     });
-    wireCartStep(cartRoot, this.state.cart, this.commissionPercent, () => this.updateProdukteWeiterBtn(), {
+    wireCartStep(cartRoot, this.state.cart, this.showCommission, () => this.updateProdukteWeiterBtn(), {
       showSubmit: false,
     });
 
@@ -445,11 +487,13 @@ class PartnerOrderNewPage extends HTMLElement {
         <p>Bitte Adresse und Warenkorb überprüfen.</p>
         <div class="uebersicht-layout">
           ${kunde ? kundeDetailsHtml(kunde) : "<div></div>"}
-          <div class="cart cart--summary" id="cart-step-root">${this.zoneNoteHtml()}${cartSummaryHtml(this.state.cart, this.commissionPercent, { showSubmit: false })}</div>
+          <div class="cart cart--summary" id="cart-step-root">${this.zoneNoteHtml()}${cartSummaryHtml(this.state.cart, this.showCommission, { showSubmit: false })}</div>
         </div>
         <div class="wizard-step__actions">
           <button type="button" class="button-secondary" id="wizard-prev-btn">Zurück</button>
-          <button type="button" id="uebersicht-weiter-btn" class="button-primary">Weiter</button>
+          ${this.isOwnOrder()
+            ? `<button type="button" id="cart-submit-btn" class="button-primary">Bestellung aufgeben</button>`
+            : `<button type="button" id="uebersicht-weiter-btn" class="button-primary">Weiter</button>`}
         </div>
       </div>`;
   }
@@ -458,6 +502,10 @@ class PartnerOrderNewPage extends HTMLElement {
     // Read-only review - no quantity/remove wiring here (per the "don't edit in
     // place" change); changing anything means going back via the checkpoint bar.
     wireCartSummaryThumbs(this.content.querySelector("#cart-step-root"));
+    if (this.isOwnOrder()) {
+      this.content.querySelector("#cart-submit-btn").addEventListener("click", () => this.handleSubmit());
+      return;
+    }
     this.content.querySelector("#uebersicht-weiter-btn").addEventListener("click", () => this.advanceTo("bestaetigung"));
   }
 
@@ -498,7 +546,7 @@ class PartnerOrderNewPage extends HTMLElement {
     const payload = {
       kundeId: this.state.kundeId,
       items: this.state.cart.map((i) => ({ productId: i.product.id, quantity: i.quantity })),
-      confirmation: confirmationPayload(this.content, this.confirmationTexts),
+      confirmation: this.isOwnOrder() ? null : confirmationPayload(this.content, this.confirmationTexts),
     };
 
     try {
@@ -520,7 +568,8 @@ class PartnerOrderNewPage extends HTMLElement {
         this.renderStep();
       } else if (submitBtn) {
         submitBtn.textContent = "Bestellung aufgeben";
-        wireConfirmation(this.content, submitBtn);
+        if (this.isOwnOrder()) submitBtn.disabled = false;
+        else wireConfirmation(this.content, submitBtn);
       }
     } finally {
       this.submitting = false;

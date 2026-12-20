@@ -120,15 +120,23 @@ class PublicShopContentTest {
         String kennung = releasedShop(partnerId);
         QuarkusTransaction.requiringNew().run(() -> {
             PartnerShop shop = PartnerShop.find("kennung", kennung).firstResult();
-            pageService.createFreePage(shop, "Über uns", "ueber-uns");
+            // Marked online, renamed and changed in the draft only: nothing of it is public
+            // until the shop is published (shop-pages "Draft and published versions").
+            pageService.setOnline(pageService.createFreePage(shop, "Über uns", "ueber-uns"), true);
             ShopPage home = ShopPage.find("shop = ?1 and slot = ?2", shop, ShopPageSlot.HOME).firstResult();
+            home.menuName = "Willkommen";
             home.draftContent = "{\"blocks\":[{\"id\":\"" + UUID.randomUUID()
                     + "\",\"type\":\"heading-text\",\"config\":{\"heading\":\"Geheimer Entwurf\"}}]}";
+            ShopTheme theme = pageService.theme(shop);
+            theme.draftTheme = theme.draftTheme.replace("#1B3A57", "#AA0000");
         });
 
         visitor().when().get("/api/shop/" + kennung + "/navigation")
                 .then().statusCode(200)
-                .body("items.segment", not(hasItem("ueber-uns")));
+                .body("items.segment", not(hasItem("ueber-uns")))
+                .body("items[0].menuName", is("Startseite"));
+        visitor().when().get("/api/shop/" + kennung + "/theme")
+                .then().statusCode(200).body("colors.primary", is("#1B3A57"));
         visitor().when().get("/api/shop/" + kennung + "/pages/ueber-uns").then().statusCode(404);
         visitor().when().get("/api/shop/" + kennung + "/pages/warenkorb").then().statusCode(404);
         visitor().when().get("/api/shop/" + kennung + "/pages/startseite")
