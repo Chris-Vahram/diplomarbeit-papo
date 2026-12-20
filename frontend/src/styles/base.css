@@ -6577,10 +6577,34 @@ shop-permissions-settings[hidden] { display: none; }
 .permissions-table__switch, .permissions-table__column-switch { display: inline-flex; align-items: center; gap: var(--spacing-2); cursor: pointer; }
 .permissions-table__none { color: var(--text-secondary); }
 .permissions-defaults { display: grid; gap: var(--spacing-2); }
-.permissions-defaults label { display: grid; gap: var(--spacing-1); }
+.permissions-defaults label { display: grid; gap: var(--spacing-1); color: var(--color-neutral-700); font-weight: var(--font-weight-semibold); }
+/* Selects and the page maximum look like the portal's form fields. */
+.permissions-table select,
+.permissions-table input[type="number"] {
+  min-width: 0;
+  height: 2.5rem;
+  padding: var(--spacing-2) var(--spacing-3);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  font-weight: normal;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 0.0625rem solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-sizing: border-box;
+  transition: border-color var(--duration-fast) var(--ease-in-out), box-shadow var(--duration-fast) var(--ease-in-out);
+}
+.permissions-table select { width: 100%; max-width: 18rem; }
+.permissions-table input[type="number"] { width: 4.5rem; }
+.permissions-table :is(select, input):focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus-ring);
+}
+.permissions-colors__item input[type="color"]:focus-visible { outline: none; box-shadow: var(--shadow-focus-ring); }
 .permissions-colors { display: flex; flex-wrap: wrap; gap: var(--spacing-2) var(--spacing-3); }
 .permissions-colors__item { display: inline-flex; align-items: center; gap: var(--spacing-1); }
-.permissions-colors__item input { width: 2rem; height: 2rem; padding: 0; border: 0.0625rem solid var(--border-strong); border-radius: var(--radius-sm); }
+.permissions-colors__item input { width: 2.5rem; height: 2.5rem; padding: 0.125rem; background: var(--bg-surface); border: 0.0625rem solid var(--border-strong); border-radius: var(--radius-md); cursor: pointer; }
 .builder-review {
   display: flex;
   flex-wrap: wrap;
