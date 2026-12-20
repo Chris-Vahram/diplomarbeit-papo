@@ -48,6 +48,13 @@ import at.papo.partnerportal.shop.ShopKennung;
 import at.papo.partnerportal.shop.ShopPage;
 import at.papo.partnerportal.shop.ShopPageService;
 import at.papo.partnerportal.shop.ShopPublicationService;
+import at.papo.partnerportal.shop.ShopEditorRequests;
+import at.papo.partnerportal.shop.ShopEditorService;
+import at.papo.partnerportal.shop.ShopReviewDtos;
+import at.papo.partnerportal.shop.ShopReviewService;
+import at.papo.partnerportal.shop.ShopSnapshot;
+import at.papo.partnerportal.shop.ShopThemeDto;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import at.papo.partnerportal.training.PartnerTraining;
 import at.papo.partnerportal.training.PartnerOwnership;
 import io.quarkus.runtime.LaunchMode;
@@ -139,6 +146,12 @@ public class DemoDataSeeder {
     @Inject
     at.papo.partnerportal.shop.ShopReviewMigrationService shopReviewMigrationService;
 
+    @Inject
+    ShopReviewService shopReviewService;
+
+    @Inject
+    ShopEditorService shopEditorService;
+
     // Company 1 of the current seed run (set by seedCompanyProfile).
     private CompanyProfile company;
 
@@ -179,6 +192,7 @@ public class DemoDataSeeder {
             // Dev only: tests build their own shops, and the VM demo shop stays the partner's own.
             if (launchMode == LaunchMode.DEVELOPMENT) {
                 seedDemoShop();
+                seedShopReviews();
                 seedTrainings();
             }
         }
@@ -649,6 +663,51 @@ public class DemoDataSeeder {
                 ]}""".formatted(UUID.randomUUID(), UUID.randomUUID());
         shopPageService.setOnline(kontakt, true);
         shopPublicationService.publish(partner, shop.draftRevision);
+    }
+
+    // Shop reviews to look at after every dev restart (add-shop-change-review Migration Plan):
+    // Sanitär Bauer with an open full review, Baumarkt Weber online with an open change, and a
+    // rejected change of partner-demo, whose reason the partner sees.
+    private void seedShopReviews() {
+        Partner bauer = Partner.find("partnerNumber", "P-1002").firstResult();
+        enableShop(bauer, null);
+        shopReviewService.publish(bauer, shop(bauer).draftRevision, "partner-bauer");
+
+        Partner weber = Partner.find("partnerNumber", "P-1003").firstResult();
+        enableShop(weber, Instant.now());
+        changePrimary(weber, "#7A2E3A");
+        shopReviewService.publish(weber, shop(weber).draftRevision, "partner-weber");
+
+        Partner demo = Partner.find("partnerNumber", "PARTNER-DEMO").firstResult();
+        changePrimary(demo, "#A4005A");
+        ShopReviewDtos.PublishResult submitted = shopReviewService.publish(demo, shop(demo).draftRevision, "partner-demo");
+        ShopSnapshot snapshot = ShopSnapshot.find("shop = ?1 and kind = ?2", shop(demo), ShopSnapshot.Kind.SUBMITTED)
+                .firstResult();
+        shopReviewService.reject(demo.company, submitted.reviewId(), snapshot.id,
+                "Bitte die Hauptfarbe an unsere Hausfarbe anpassen.", "company-demo");
+    }
+
+    private void enableShop(Partner partner, Instant releasedAt) {
+        PartnerShop shop = new PartnerShop();
+        shop.partner = partner;
+        shop.kennung = ShopKennung.suggest(partner.displayName(), kennung -> PartnerShop.count("kennung", kennung) > 0);
+        shop.createdAt = Instant.now();
+        shop.enabledAt = shop.createdAt;
+        shop.enabledBy = "company-demo";
+        shop.releasedAt = releasedAt;
+        shop.persist();
+        shopPageService.ensureDefaults(shop);
+    }
+
+    private static PartnerShop shop(Partner partner) {
+        return PartnerShop.find("partner", partner).firstResult();
+    }
+
+    private void changePrimary(Partner partner, String colour) {
+        ShopThemeDto theme = shopEditorService.theme(partner);
+        ObjectNode draft = theme.draft().deepCopy();
+        ((ObjectNode) draft.get("colors")).put("primary", colour);
+        shopEditorService.saveThemeDraft(partner, new ShopEditorRequests.ThemeDraft(draft, theme.version()));
     }
 
     // A few trainings of partner-demo on the seeded Fachbereiche (add-partner-training-model 1.6):
