@@ -41,6 +41,9 @@ The 4C B1 tasks cover both flags and legacy unknown values. P4 now distinguishes
 ## 4. Pilot handoff, 20.12.2026
 
 Independent review identified eligible substitutes, actor changes on retries and replay after correction as risks.
-- [ ] 4.1 Recheck candidates under lock before explicit closure.
-- [ ] 4.2 Expose a durable result and one separate correction, blocking replay after correction.
+- [x] 4.1 Recheck candidates under lock before explicit closure.
+- [x] 4.2 Expose a durable result and one separate correction, blocking replay after correction.
 - [ ] 4.3 Verify races, tenancy, upgrade and rollback. Keep real postings disabled.
+
+Final review: check the assigned partner before disclosing correction state and reject embedded
+NUL characters in reasons before persistence. Both findings have regression tests.
