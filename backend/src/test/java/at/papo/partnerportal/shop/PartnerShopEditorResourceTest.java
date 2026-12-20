@@ -61,13 +61,17 @@ class PartnerShopEditorResourceTest {
 
         given().auth().oauth2(token).contentType(ContentType.JSON).body(draft.formatted("Tab 1"))
                 .when().put("/api/partner/shop/pages/" + pageId + "/draft")
-                .then().statusCode(200).body("draftChanged", is(true));
+                .then().statusCode(200).body("revision.after", notNullValue());
         given().auth().oauth2(token).contentType(ContentType.JSON).body(draft.formatted("Tab 2"))
                 .when().put("/api/partner/shop/pages/" + pageId + "/draft")
                 .then().statusCode(409).body("message", is("Diese Seite wurde inzwischen geändert. Bitte neu laden."));
         given().auth().oauth2(token).contentType(ContentType.JSON)
-                .when().post("/api/partner/shop/pages/" + pageId + "/publish")
+                .when().post("/api/partner/shop/publish")
                 .then().statusCode(400);
+        // Per-page publishing no longer exists (shop-publication spec).
+        given().auth().oauth2(token).contentType(ContentType.JSON).body(Map.of("version", version))
+                .when().post("/api/partner/shop/pages/" + pageId + "/publish")
+                .then().statusCode(404);
 
         // A page of another partner's shop is answered like an unknown one.
         long foreignPartner = QuarkusTransaction.requiringNew().call(() -> {
@@ -85,7 +89,7 @@ class PartnerShopEditorResourceTest {
                 shopService.findOrCreate(Partner.findById(foreignPartner)), ShopPageSlot.HOME).firstResult().id);
         given().auth().oauth2(token).when().get("/api/partner/shop/pages/" + foreignPage).then().statusCode(404);
 
-        given().auth().oauth2(token).when().delete("/api/partner/shop/pages/" + pageId).then().statusCode(204);
+        given().auth().oauth2(token).when().delete("/api/partner/shop/pages/" + pageId).then().statusCode(200);
     }
 
     @Test

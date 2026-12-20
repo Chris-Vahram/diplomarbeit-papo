@@ -18,7 +18,8 @@ import java.util.Map;
 import java.util.Objects;
 
 // "Mein Webshop" editor (shop-builder spec): page management, whole-page draft saves with
-// version check, publishing, one-step restore and the theme draft (design.md Decision 1).
+// version check and the theme draft. Everything here changes only the shop draft and raises
+// its revision; publication lives in ShopPublicationService (unify-shop-publication).
 // Every operation resolves the shop from the authenticated partner; page ids of other shops
 // are answered like unknown ones.
 @ApplicationScoped
@@ -36,18 +37,21 @@ public class ShopEditorService {
     @Inject
     ShopTemplateCatalog templateCatalog;
 
+    @Inject
+    ShopPublicationService publicationService;
 
     public ShopPageListDto pages(Partner partner) {
-        return pageList(shopService.findOrCreate(partner));
+        return pageList(shopService.findOrCreate(partner), null);
     }
 
     public ShopPageDetailDto page(Partner partner, long pageId) {
-        return detail(designablePage(shopService.findOrCreate(partner), pageId));
+        return detail(designablePage(shopService.findOrCreate(partner), pageId), null);
     }
 
     @Transactional
     public ShopPageDetailDto createPage(Partner partner, ShopEditorRequests.CreatePage request) {
         PartnerShop shop = shopService.findOrCreate(partner);
+        long before = shop.draftRevision;
         // "leer" (or nothing) is the empty page; anything else must be a free-page catalogue template.
         String templateId = request.template() == null || request.template().isBlank() ? "leer" : request.template();
         ShopTemplate template = templateId.equals("leer") ? null : templateCatalog.find(templateId, null)
@@ -59,7 +63,7 @@ public class ShopEditorService {
             page.draftContent = content.toString();
         }
         flush(PAGE_CONFLICT);
-        return detail(page);
+        return detail(page, new ShopDraftRevision(before, shop.draftRevision));
     }
 
     // Mandatory pages keep their fixed address (the public routes rely on it); their menu
@@ -68,6 +72,7 @@ public class ShopEditorService {
     public ShopPageDto updateSettings(Partner partner, long pageId, ShopEditorRequests.PageSettings request) {
         ShopPage page = designablePage(shopService.findOrCreate(partner), pageId);
         requireVersion(page.version, request.version(), PAGE_CONFLICT);
+        long before = page.shop.draftRevision;
         String menuName = request.menuName() == null ? "" : request.menuName().strip();
         if (menuName.isEmpty() || menuName.length() > ShopPage.MENU_NAME_MAX_LENGTH) {
             throw new ApiException(400, "Der Menüname muss zwischen 1 und "
@@ -79,15 +84,36 @@ public class ShopEditorService {
                 throw new ApiException(409, "Die Adresse einer Pflichtseite kann nicht geändert werden.");
             }
             pageService.requireNotLinked(page);
-            page.segment = pageService.requireFreeSegment(page.shop, segment, page);
+            segment = pageService.requireFreeSegment(page.shop, segment, page);
         }
-        page.menuName = menuName;
-        page.seoTitle = optional(request.seoTitle(), ShopPage.SEO_TITLE_MAX_LENGTH, "Der SEO-Titel");
-        page.seoDescription = optional(request.seoDescription(), ShopPage.SEO_DESCRIPTION_MAX_LENGTH,
+        String seoTitle = optional(request.seoTitle(), ShopPage.SEO_TITLE_MAX_LENGTH, "Der SEO-Titel");
+        String seoDescription = optional(request.seoDescription(), ShopPage.SEO_DESCRIPTION_MAX_LENGTH,
                 "Die SEO-Beschreibung");
-        page.updatedAt = Instant.now();
+        if (!segment.equals(page.segment) || !menuName.equals(page.menuName)
+                || !Objects.equals(seoTitle, page.seoTitle) || !Objects.equals(seoDescription, page.seoDescription)) {
+            page.segment = segment;
+            page.menuName = menuName;
+            page.seoTitle = seoTitle;
+            page.seoDescription = seoDescription;
+            page.updatedAt = Instant.now();
+            ShopPageService.touch(page.shop);
+        }
         flush(PAGE_CONFLICT);
-        return ShopPageDto.from(page);
+        return ShopPageDto.from(page, new ShopDraftRevision(before, page.shop.draftRevision));
+    }
+
+    // Online/offline of a free page in the draft (shop-builder "Page management").
+    @Transactional
+    public ShopPageDto setOnline(Partner partner, long pageId, ShopEditorRequests.Online request) {
+        ShopPage page = designablePage(shopService.findOrCreate(partner), pageId);
+        requireVersion(page.version, request.version(), PAGE_CONFLICT);
+        if (request.online() == null) {
+            throw new ApiException(400, "Bitte angeben, ob die Seite online sein soll.");
+        }
+        long before = page.shop.draftRevision;
+        pageService.setOnline(page, request.online());
+        flush(PAGE_CONFLICT);
+        return ShopPageDto.from(page, new ShopDraftRevision(before, page.shop.draftRevision));
     }
 
     // Autosave target: lenient validation, so half-filled blocks are kept (publish checks all).
@@ -96,74 +122,48 @@ public class ShopEditorService {
         ShopPage page = designablePage(shopService.findOrCreate(partner), pageId);
         requireVersion(page.version, request.version(), PAGE_CONFLICT);
         pageService.validateContent(page, request.content(), false);
+        long before = page.shop.draftRevision;
         // Compared as JSON: jsonb normalises key order, so the stored string differs from the request.
         if (!request.content().equals(pageService.parse(page.draftContent))) {
             page.draftContent = request.content().toString();
             page.updatedAt = Instant.now();
+            ShopPageService.touch(page.shop);
         }
         flush(PAGE_CONFLICT);
-        return ShopPageDto.from(page);
+        return ShopPageDto.from(page, new ShopDraftRevision(before, page.shop.draftRevision));
     }
 
     @Transactional
-    public ShopPageDto publish(Partner partner, long pageId, Long version) {
-        ShopPage page = designablePage(shopService.findOrCreate(partner), pageId);
-        requireVersion(page.version, version, PAGE_CONFLICT);
-        pageService.publish(page);
+    public ShopPageListDto delete(Partner partner, long pageId) {
+        PartnerShop shop = shopService.findOrCreate(partner);
+        long before = shop.draftRevision;
+        pageService.delete(designablePage(shop, pageId));
         flush(PAGE_CONFLICT);
-        return ShopPageDto.from(page);
-    }
-
-    @Transactional
-    public ShopPageDto unpublish(Partner partner, long pageId) {
-        ShopPage page = pageService.unpublish(designablePage(shopService.findOrCreate(partner), pageId));
-        flush(PAGE_CONFLICT);
-        return ShopPageDto.from(page);
-    }
-
-    // The previous published version becomes published version and draft; the replaced
-    // version becomes the new previous one, so a restore can itself be undone once.
-    @Transactional
-    public ShopPageDetailDto restore(Partner partner, long pageId, Long version) {
-        ShopPage page = designablePage(shopService.findOrCreate(partner), pageId);
-        requireVersion(page.version, version, PAGE_CONFLICT);
-        if (!page.online || page.previousPublishedContent == null) {
-            throw new ApiException(409, "Für diese Seite gibt es keine vorherige veröffentlichte Version.");
-        }
-        String previous = page.previousPublishedContent;
-        pageService.validateContent(page, previous);
-        page.previousPublishedContent = page.publishedContent;
-        page.publishedContent = previous;
-        page.draftContent = previous;
-        page.publishedAt = Instant.now();
-        page.updatedAt = page.publishedAt;
-        flush(PAGE_CONFLICT);
-        return detail(page);
-    }
-
-    @Transactional
-    public void delete(Partner partner, long pageId) {
-        pageService.delete(designablePage(shopService.findOrCreate(partner), pageId));
+        return pageList(shop, new ShopDraftRevision(before, shop.draftRevision));
     }
 
     // pageIds = every designable page of the shop in the new navigation order.
     @Transactional
     public ShopPageListDto reorder(Partner partner, ShopEditorRequests.PageOrder request) {
         PartnerShop shop = shopService.findOrCreate(partner);
+        long before = shop.draftRevision;
         List<ShopPage> pages = designablePages(shop);
         List<Long> ids = request.pageIds() == null ? List.of() : request.pageIds();
         if (ids.size() != pages.size() || !new HashSet<>(ids).equals(new HashSet<>(pages.stream().map(page -> page.id).toList()))) {
             throw new ApiException(409, "Die Seitenliste ist nicht mehr aktuell. Bitte neu laden.");
         }
-        for (ShopPage page : pages) {
-            page.position = ids.indexOf(page.id);
+        if (!ids.equals(pages.stream().map(page -> page.id).toList())) {
+            for (ShopPage page : pages) {
+                page.position = ids.indexOf(page.id);
+            }
+            ShopPageService.touch(shop);
         }
         flush(PAGE_CONFLICT);
-        return pageList(shop);
+        return pageList(shop, new ShopDraftRevision(before, shop.draftRevision));
     }
 
     public ShopThemeDto theme(Partner partner) {
-        return themeDto(pageService.theme(shopService.findOrCreate(partner)));
+        return themeDto(pageService.theme(shopService.findOrCreate(partner)), null);
     }
 
     @Transactional
@@ -171,38 +171,34 @@ public class ShopEditorService {
         ShopTheme theme = pageService.theme(shopService.findOrCreate(partner));
         requireVersion(theme.version, request.version(), THEME_CONFLICT);
         ShopThemeValidator.validate(request.theme());
+        long before = theme.shop.draftRevision;
         if (!request.theme().equals(pageService.parse(theme.draftTheme))) {
             theme.draftTheme = request.theme().toString();
             theme.updatedAt = Instant.now();
+            ShopPageService.touch(theme.shop);
         }
         flush(THEME_CONFLICT);
-        return themeDto(theme);
+        return themeDto(theme, new ShopDraftRevision(before, theme.shop.draftRevision));
     }
 
-    @Transactional
-    public ShopThemeDto publishTheme(Partner partner, Long version) {
-        PartnerShop shop = shopService.findOrCreate(partner);
-        requireVersion(pageService.theme(shop).version, version, THEME_CONFLICT);
-        ShopTheme theme = pageService.publishTheme(shop);
-        flush(THEME_CONFLICT);
-        return themeDto(theme);
-    }
-
-    private ShopPageListDto pageList(PartnerShop shop) {
+    ShopPageListDto pageList(PartnerShop shop, ShopDraftRevision revision) {
         return new ShopPageListDto(designablePages(shop).stream().map(ShopPageDto::from).toList(),
                 pageService.onlineCount(shop), ShopPageService.MAX_ONLINE_PAGES,
-                pageService.designableCount(shop), ShopPageService.MAX_PAGES, setupNeeded(shop));
+                pageService.designableCount(shop), ShopPageService.MAX_PAGES, setupNeeded(shop),
+                shop.draftRevision, publicationService.draftChanged(shop), publicationService.restorable(shop),
+                revision);
     }
 
     // First-time setup (shop-templates spec): a style sets the three mandatory pages from its
-    // "<page>-<style>" templates and the design from the Startseite template's theme, published
-    // at once with the replaced version kept for restore. Only possible while setupNeeded.
+    // "<page>-<style>" templates and the design from the Startseite template's theme, in the
+    // draft only; the live shop stays as it is. Only possible while setupNeeded.
     @Transactional
     public ShopPageListDto setup(Partner partner, ShopEditorRequests.Setup request) {
         PartnerShop shop = shopService.findOrCreate(partner);
         if (!setupNeeded(shop)) {
             throw new ApiException(409, "Der Shop ist bereits eingerichtet.");
         }
+        long before = shop.draftRevision;
         String style = request.style();
         if (style != null && !style.isBlank()) {
             Instant now = Instant.now();
@@ -214,25 +210,21 @@ public class ShopEditorService {
             chosen.forEach((page, template) -> {
                 String content = pageService.templateContent(shop, template).toString();
                 pageService.validateContent(page, content);
-                page.previousPublishedContent = page.publishedContent;
                 page.draftContent = content;
-                page.publishedContent = content;
-                page.publishedAt = now;
                 page.updatedAt = now;
             });
             JsonNode suggestion = templateCatalog.find(ShopPageSlot.HOME.segment + "-" + style, ShopPageSlot.HOME)
                     .map(ShopTemplate::theme).orElse(null);
             if (suggestion != null) {
                 ShopTheme theme = pageService.theme(shop);
-                theme.previousPublishedTheme = theme.publishedTheme;
                 theme.draftTheme = suggestion.toString();
-                theme.publishedTheme = theme.draftTheme;
                 theme.updatedAt = now;
             }
+            ShopPageService.touch(shop);
         }
         shop.setupAt = Instant.now();
         flush(PAGE_CONFLICT);
-        return pageList(shop);
+        return pageList(shop, new ShopDraftRevision(before, shop.draftRevision));
     }
 
     // Template as page content of this shop: fresh block ids, sample photos copied into the
@@ -253,20 +245,18 @@ public class ShopEditorService {
                 && ShopTheme.count("shop = ?1 and version > 0", shop) == 0;
     }
 
-    private ShopPageDetailDto detail(ShopPage page) {
-        return new ShopPageDetailDto(ShopPageDto.from(page), pageService.parse(page.draftContent),
-                page.publishedContent == null ? null : pageService.parse(page.publishedContent));
+    private ShopPageDetailDto detail(ShopPage page, ShopDraftRevision revision) {
+        return new ShopPageDetailDto(ShopPageDto.from(page), pageService.parse(page.draftContent), revision);
     }
 
-    private ShopThemeDto themeDto(ShopTheme theme) {
+    private ShopThemeDto themeDto(ShopTheme theme, ShopDraftRevision revision) {
         List<ShopThemeDto.Font> fonts = Arrays.stream(ShopFont.values())
                 .map(font -> new ShopThemeDto.Font(font.id, font.family)).toList();
-        return new ShopThemeDto(pageService.parse(theme.draftTheme), pageService.parse(theme.publishedTheme),
-                !Objects.equals(theme.draftTheme, theme.publishedTheme), theme.version, fonts);
+        return new ShopThemeDto(pageService.parse(theme.draftTheme), theme.version, fonts, revision);
     }
 
     private static List<ShopPage> designablePages(PartnerShop shop) {
-        return ShopPage.list("shop = ?1 and kind <> ?2 order by position, id", shop, ShopPageKind.SYSTEM);
+        return ShopPageService.designablePages(shop);
     }
 
     private static ShopPage designablePage(PartnerShop shop, long pageId) {
@@ -290,7 +280,7 @@ public class ShopEditorService {
 
     // Flushes now so the new version goes into the response, and so a save that raced past
     // requireVersion surfaces as the same 409 instead of a failed commit.
-    private static void flush(String conflictMessage) {
+    static void flush(String conflictMessage) {
         try {
             ShopPage.flush();
         } catch (OptimisticLockException | StaleStateException exception) {

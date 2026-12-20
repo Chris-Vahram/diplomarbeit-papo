@@ -48,7 +48,7 @@ Snapshots reference pages by `pageId`. A free page deleted in the draft remains 
 
 ### 4. Validation at publication
 
-Publication validates the assembled draft as a whole: page limits, unique segments, link consistency (every `buttonPage` points to a page online in the draft), block schema, and the design assistant's blocker rules server-side. Warnings are returned for confirmation by the client as today, now grouped by page.
+Publication validates the assembled draft as a whole: page limits, unique segments, link consistency (every `buttonPage` points to a page online in the draft), block schema, and the design assistant's blocker rules server-side. Warnings are returned for confirmation by the client as today, now grouped by page. Pages marked offline in the draft are not public; they only need a well-formed draft (lenient schema), so an unfinished offline page never blocks publishing the rest of the shop. Strict checks apply as soon as the page is marked online.
 
 ### 5. Change indicator
 

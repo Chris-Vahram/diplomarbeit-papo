@@ -12,8 +12,8 @@ import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 
-// One theme per shop (shop-theme spec), draft and published as JSON
-// {"colors": {...}, "headingFont": "...", "bodyFont": "..."} validated by ShopThemeValidator.
+// Draft theme of a shop (shop-theme spec) as JSON {"colors": {...}, "headingFont": "...",
+// "bodyFont": "..."} validated by ShopThemeValidator; published only inside a ShopSnapshot.
 @Entity
 @Table(name = "shop_theme")
 public class ShopTheme extends PanacheEntity {
@@ -25,13 +25,6 @@ public class ShopTheme extends PanacheEntity {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false)
     public String draftTheme;
-
-    @JdbcTypeCode(SqlTypes.JSON)
-    @Column(nullable = false)
-    public String publishedTheme;
-
-    @JdbcTypeCode(SqlTypes.JSON)
-    public String previousPublishedTheme;
 
     @Column(nullable = false)
     public Instant updatedAt;

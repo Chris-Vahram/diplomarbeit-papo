@@ -148,7 +148,7 @@ public class ShopStatisticsService {
             return false;
         }
         return SYSTEM_PAGES.contains(segment) || LegalText.bySegment(segment).isPresent()
-                || pageService.onlinePage(shop, segment).isPresent();
+                || pageService.live(shop).onlinePage(segment).isPresent();
     }
 
     // Defaults to the current month up to today (Protokoll 12.10.: "Dieses Monat" as default).

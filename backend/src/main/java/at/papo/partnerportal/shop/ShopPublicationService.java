@@ -1,0 +1,186 @@
+package at.papo.partnerportal.shop;
+
+import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.partner.Partner;
+import com.fasterxml.jackson.databind.JsonNode;
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
+import jakarta.transaction.Transactional;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+// Whole-shop publication (shop-publication spec, unify-shop-publication): the shop draft
+// becomes the new immutable live snapshot, the replaced one is kept as previous snapshot, and
+// "Vorherigen Stand laden" copies the previous snapshot back into the draft.
+@ApplicationScoped
+public class ShopPublicationService {
+
+    static final String SHOP_CONFLICT = "Der Shop wurde inzwischen geändert. Bitte neu laden.";
+    static final String NO_CHANGES = "Es gibt keine Änderungen zum Veröffentlichen.";
+    static final String NO_PREVIOUS = "Es gibt keinen vorherigen Stand.";
+
+    @Inject
+    PartnerShopService shopService;
+
+    @Inject
+    ShopPageService pageService;
+
+    @Inject
+    ShopEditorService editorService;
+
+    public boolean draftChanged(PartnerShop shop) {
+        return shopService.draftChanged(shop);
+    }
+
+    public boolean restorable(PartnerShop shop) {
+        return ShopSnapshot.count("shop = ?1 and kind = ?2", shop, ShopSnapshot.Kind.PREVIOUS) > 0;
+    }
+
+    // One transaction: revision check, validation of the whole draft, then PREVIOUS deleted,
+    // LIVE becomes PREVIOUS and the draft is inserted as new LIVE.
+    @Transactional
+    public ShopPageListDto publish(Partner partner, Long draftRevision) {
+        PartnerShop shop = lockedShop(partner);
+        if (draftRevision == null) {
+            throw new ApiException(400, "Die Versionsangabe fehlt. Bitte die Seite neu laden.");
+        }
+        if (draftRevision != shop.draftRevision) {
+            throw new ApiException(409, SHOP_CONFLICT);
+        }
+        validate(shop);
+        ShopState draft = pageService.draftState(shop);
+        ShopSnapshot live = ShopSnapshot.of(shop, ShopSnapshot.Kind.LIVE).orElse(null);
+        if (live != null && draft.sameAs(new ShopState(pageService.parse(live.content)))) {
+            throw new ApiException(409, NO_CHANGES);
+        }
+        ShopSnapshot.delete("shop = ?1 and kind = ?2", shop, ShopSnapshot.Kind.PREVIOUS);
+        ShopSnapshot.flush();
+        if (live != null) {
+            live.kind = ShopSnapshot.Kind.PREVIOUS;
+            ShopSnapshot.flush();
+        }
+        ShopSnapshot snapshot = new ShopSnapshot();
+        snapshot.shop = shop;
+        snapshot.kind = ShopSnapshot.Kind.LIVE;
+        snapshot.content = draft.json().toString();
+        snapshot.createdAt = Instant.now();
+        snapshot.createdBy = "partner:" + partner.id;
+        snapshot.persist();
+        ShopSnapshot.flush();
+        return editorService.pageList(shop, null);
+    }
+
+    // The previous snapshot replaces the whole draft; the live shop stays unchanged. Pages of
+    // the snapshot deleted from the draft since come back as new free pages, draft pages the
+    // snapshot does not know are removed.
+    @Transactional
+    public ShopPageListDto restore(Partner partner) {
+        PartnerShop shop = lockedShop(partner);
+        long before = shop.draftRevision;
+        ShopState previous = pageService.snapshot(shop, ShopSnapshot.Kind.PREVIOUS)
+                .orElseThrow(() -> new ApiException(409, NO_PREVIOUS));
+        Map<Long, ShopPage> draftPages = new HashMap<>();
+        ShopPageService.designablePages(shop).forEach(page -> draftPages.put(page.id, page));
+
+        Map<JsonNode, ShopPage> targets = new LinkedHashMap<>();
+        for (JsonNode node : previous.pages()) {
+            ShopPage page = draftPages.remove(node.path("pageId").asLong());
+            ShopPageSlot slot = ShopState.slot(node);
+            if (page == null && slot != null) {
+                page = ShopPage.<ShopPage>find("shop = ?1 and slot = ?2", shop, slot).firstResult();
+                draftPages.values().remove(page);
+            }
+            targets.put(node, page);
+        }
+        // Mandatory pages always exist, so only free pages are left over here.
+        draftPages.values().forEach(ShopPage::delete);
+        ShopPage.flush();
+        // Segments may swap between pages: free them first to pass the unique constraint.
+        targets.values().stream().filter(page -> page != null && page.kind == ShopPageKind.FREE)
+                .forEach(page -> page.segment = "wiederherstellen-" + page.id);
+        ShopPage.flush();
+
+        Instant now = Instant.now();
+        targets.forEach((node, page) -> {
+            if (page == null) {
+                page = new ShopPage();
+                page.shop = shop;
+                page.kind = ShopPageKind.FREE;
+            }
+            page.segment = node.path("segment").asText();
+            page.menuName = node.path("menuName").asText();
+            page.position = node.path("position").asInt();
+            page.online = node.path("online").asBoolean();
+            page.seoTitle = node.path("seoTitle").isNull() ? null : node.path("seoTitle").asText(null);
+            page.seoDescription = node.path("seoDescription").isNull() ? null : node.path("seoDescription").asText(null);
+            page.draftContent = ShopState.content(node).toString();
+            page.updatedAt = now;
+            if (!page.isPersistent()) {
+                page.persist();
+            }
+        });
+        ShopTheme theme = pageService.theme(shop);
+        theme.draftTheme = previous.theme().toString();
+        theme.updatedAt = now;
+        ShopPageService.touch(shop);
+        ShopEditorService.flush(SHOP_CONFLICT);
+        return editorService.pageList(shop, new ShopDraftRevision(before, shop.draftRevision));
+    }
+
+    // Reloaded under a row lock: a draft save raises draftRevision on the same row, so it
+    // either committed before (and the revision check sees it) or waits until publication ends.
+    private PartnerShop lockedShop(Partner partner) {
+        PartnerShop shop = shopService.findOrCreate(partner);
+        PartnerShop.getEntityManager().refresh(shop, LockModeType.PESSIMISTIC_WRITE);
+        return shop;
+    }
+
+    // Whole draft as it would go live (Decision 4): limits, unique segments, the design, and
+    // every online page strictly (required fields, references, links to online pages,
+    // contrast). Offline pages are not public and only need a well-formed draft.
+    private void validate(PartnerShop shop) {
+        List<ShopPage> pages = ShopPageService.designablePages(shop);
+        if (pages.size() > ShopPageService.MAX_PAGES) {
+            throw new ApiException(409, "Ein Shop kann höchstens " + ShopPageService.MAX_PAGES + " Seiten haben.");
+        }
+        if (pages.stream().filter(page -> page.online).count() > ShopPageService.MAX_ONLINE_PAGES) {
+            throw new ApiException(409, ShopPageService.ONLINE_LIMIT);
+        }
+        Set<String> segments = new HashSet<>();
+        for (ShopPage page : pages) {
+            if (!segments.add(page.segment)) {
+                throw new ApiException(409, "Diese Seitenadresse ist im Shop bereits vergeben.");
+            }
+            if (page.kind == ShopPageKind.MANDATORY && !page.online) {
+                throw new ApiException(409, "Pflichtseiten können nicht entfernt werden.");
+            }
+        }
+        JsonNode theme = pageService.parse(pageService.theme(shop).draftTheme);
+        ShopThemeValidator.validate(theme);
+        List<String> problems = new ArrayList<>(ShopDesignRules.themeBlockers(theme).stream()
+                .map(problem -> "Design, " + problem).toList());
+        for (ShopPage page : pages) {
+            JsonNode content = pageService.parse(page.draftContent);
+            if (!page.online) {
+                pageService.validateContent(page, content, false);
+                continue;
+            }
+            try {
+                pageService.validateContent(page, content, true);
+            } catch (ApiException invalid) {
+                throw new ApiException(invalid.getStatus(), "Seite „" + page.menuName + "“: " + invalid.getMessage());
+            }
+            ShopDesignRules.blockBlockers(content, theme)
+                    .forEach(problem -> problems.add("Seite „" + page.menuName + "“, " + problem));
+        }
+        ShopDesignRules.reject(problems, "der Shop");
+    }
+}

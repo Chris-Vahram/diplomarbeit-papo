@@ -1,10 +1,8 @@
 package at.papo.partnerportal.shop;
 
 import java.time.Instant;
-import java.util.Objects;
 
-// Editor view of one page (no content). draftChanged = draft differs from the published
-// version; restorable = a previous published version exists.
+// Editor view of one draft page (no content). revision: only on the answer to a draft save.
 public record ShopPageDto(
         Long id,
         ShopPageKind kind,
@@ -13,17 +11,18 @@ public record ShopPageDto(
         String menuName,
         int position,
         boolean online,
-        boolean draftChanged,
-        boolean restorable,
         String seoTitle,
         String seoDescription,
         long version,
-        Instant publishedAt
+        Instant updatedAt,
+        ShopDraftRevision revision
 ) {
     static ShopPageDto from(ShopPage page) {
+        return from(page, null);
+    }
+
+    static ShopPageDto from(ShopPage page, ShopDraftRevision revision) {
         return new ShopPageDto(page.id, page.kind, page.slot, page.segment, page.menuName, page.position,
-                page.online, !Objects.equals(page.draftContent, page.publishedContent),
-                page.previousPublishedContent != null, page.seoTitle, page.seoDescription, page.version,
-                page.publishedAt);
+                page.online, page.seoTitle, page.seoDescription, page.version, page.updatedAt, revision);
     }
 }

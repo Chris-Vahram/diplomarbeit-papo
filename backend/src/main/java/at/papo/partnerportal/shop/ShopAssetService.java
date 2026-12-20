@@ -25,6 +25,7 @@ public class ShopAssetService {
 
     public static final long QUOTA_BYTES = 50L * 1024 * 1024;
     static final int FILENAME_MAX_LENGTH = 255;
+    static final String PREVIOUS_STATE = "Vorheriger Stand";
 
     @Inject
     PartnerShopService shopService;
@@ -34,7 +35,7 @@ public class ShopAssetService {
 
     public ShopAssetListDto list(Partner partner) {
         PartnerShop shop = shopService.findOrCreate(partner);
-        // Same rule as delete: drafts and the restore point count as use.
+        // Same rule as delete: the draft and both kept snapshots count as use.
         Map<Long, Set<String>> usage = usage(shop);
         List<ShopAssetDto> assets = ShopAsset.getEntityManager().createQuery(
                         "select new at.papo.partnerportal.shop.ShopAssetDto(a.id, a.filename, a.contentType, "
@@ -107,14 +108,17 @@ public class ShopAssetService {
         return asset.id;
     }
 
-    // Drafts and the restorable previous version count as use too, so no page can ever
-    // reference a missing image.
+    // The draft and the previous snapshot count as use too, so neither publishing nor
+    // "Vorherigen Stand laden" can ever reference a missing image.
     @Transactional
     public void delete(Partner partner, long assetId) {
         PartnerShop shop = shopService.findOrCreate(partner);
         ShopAsset asset = own(shop, assetId);
         Set<String> pages = usage(shop).get(asset.id);
         if (pages != null) {
+            if (pages.equals(Set.of(PREVIOUS_STATE))) {
+                throw new ApiException(409, "Wird im vorherigen Stand verwendet.");
+            }
             throw new ApiException(409, "Das Bild wird noch verwendet auf: " + String.join(", ", pages) + ".");
         }
         asset.delete();
@@ -124,7 +128,7 @@ public class ShopAssetService {
         return own(shopService.findOrCreate(partner), assetId);
     }
 
-    // Public only while a published online page of this shop shows it; drafts stay private.
+    // Public only while an online page of the live snapshot shows it; drafts stay private.
     public Optional<ShopAsset> publicAsset(PartnerShop shop, long assetId) {
         if (!isPublished(shop, assetId)) {
             return Optional.empty();
@@ -144,35 +148,44 @@ public class ShopAssetService {
         return sum == null ? 0 : sum;
     }
 
-    // Asset id -> menu names of the pages using it in any version (draft, published, restore
-    // point), so no page can ever reference a missing image.
+    // Asset id -> menu names of the pages using it in the draft or the live snapshot, or
+    // PREVIOUS_STATE when only the previous snapshot uses it.
     Map<Long, Set<String>> usage(PartnerShop shop) {
         Map<Long, Set<String>> usage = new LinkedHashMap<>();
-        for (ShopPage page : ShopPage.<ShopPage>list("shop = ?1 and kind <> ?2 order by position, id",
-                shop, ShopPageKind.SYSTEM)) {
-            for (String content : new String[] { page.publishedContent, page.draftContent, page.previousPublishedContent }) {
-                if (content == null) {
-                    continue;
-                }
-                ShopBlockContent.values(pageService.parse(content), ShopBlockField.Kind.IMAGE).stream()
-                        .filter(JsonNode::canConvertToExactIntegral)
-                        .forEach(id -> usage.computeIfAbsent(id.asLong(), key -> new LinkedHashSet<>()).add(page.menuName));
-            }
+        for (ShopPage page : ShopPageService.designablePages(shop)) {
+            collect(usage, pageService.parse(page.draftContent), page.menuName);
         }
+        pageService.snapshot(shop, ShopSnapshot.Kind.LIVE).ifPresent(live -> live.pages()
+                .forEach(page -> collect(usage, page, page.path("menuName").asText())));
+        pageService.snapshot(shop, ShopSnapshot.Kind.PREVIOUS).ifPresent(previous -> previous.pages()
+                .forEach(page -> collect(usage, page, null)));
         return usage;
     }
 
-    // Public delivery check in the database (jsonb containment) instead of parsing every
-    // online page on each image request. Image fields are "imageId" and the Hero's "logoId".
+    // label null = previous snapshot: counts only where nothing current uses the image.
+    private static void collect(Map<Long, Set<String>> usage, JsonNode content, String label) {
+        imageIds(content).forEach(id -> {
+            if (label != null) {
+                Set<String> labels = usage.computeIfAbsent(id, key -> new LinkedHashSet<>());
+                labels.remove(PREVIOUS_STATE);
+                labels.add(label);
+            } else {
+                usage.putIfAbsent(id, new LinkedHashSet<>(Set.of(PREVIOUS_STATE)));
+            }
+        });
+    }
+
+    private static List<Long> imageIds(JsonNode content) {
+        return ShopBlockContent.values(content, ShopBlockField.Kind.IMAGE).stream()
+                .filter(JsonNode::canConvertToExactIntegral)
+                .map(JsonNode::asLong)
+                .toList();
+    }
+
     private boolean isPublished(PartnerShop shop, long assetId) {
-        Number count = (Number) ShopAsset.getEntityManager().createNativeQuery(
-                        "select count(*) from shop_page where shop_id = ?1 and online = true and kind <> 'SYSTEM' "
-                                + "and (publishedcontent @> cast(?2 as jsonb) or publishedcontent @> cast(?3 as jsonb))")
-                .setParameter(1, shop.id)
-                .setParameter(2, "{\"blocks\":[{\"config\":{\"imageId\":" + assetId + "}}]}")
-                .setParameter(3, "{\"blocks\":[{\"config\":{\"logoId\":" + assetId + "}}]}")
-                .getSingleResult();
-        return count.longValue() > 0;
+        return pageService.snapshot(shop, ShopSnapshot.Kind.LIVE)
+                .map(live -> live.onlinePages().stream().anyMatch(page -> imageIds(page).contains(assetId)))
+                .orElse(false);
     }
 
     private static String cleanFilename(String filename) {

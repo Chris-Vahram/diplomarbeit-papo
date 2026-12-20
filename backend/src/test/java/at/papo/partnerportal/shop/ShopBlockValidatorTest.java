@@ -127,7 +127,7 @@ class ShopBlockValidatorTest {
                 page(block("hero", "{\"buttonPage\":7}")), ShopPageSlot.HOME, REFS, false));
     }
 
-    // ShopAssetService.isPublished searches published pages for "imageId" and "logoId" in the database.
+    // Image use (ShopAssetService) and the editor's asset lookups rely on these two field names.
     @Test
     void everyImageFieldIsImageIdOrLogoId() {
         for (ShopBlockType type : ShopBlockType.values()) {

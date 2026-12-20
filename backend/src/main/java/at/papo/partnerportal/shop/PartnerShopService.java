@@ -115,7 +115,15 @@ public class PartnerShopService {
 
     public PartnerShopDto toDto(PartnerShop shop) {
         return PartnerShopDto.from(shop, status(shop), publicEnabled,
-                LegalText.missing(shop.partner.company).size(), environment == DeploymentEnvironment.PRODUCTION);
+                LegalText.missing(shop.partner.company).size(), environment == DeploymentEnvironment.PRODUCTION,
+                draftChanged(shop));
+    }
+
+    // Draft differs from the live snapshot (shop-publication "Change indicator"); computed, not stored.
+    boolean draftChanged(PartnerShop shop) {
+        return pageService.snapshot(shop, ShopSnapshot.Kind.LIVE)
+                .map(live -> !pageService.draftState(shop).sameAs(live))
+                .orElse(true);
     }
 
     // Only production deployments enforce the gate; staging releases with placeholders.

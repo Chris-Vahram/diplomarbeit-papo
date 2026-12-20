@@ -39,6 +39,9 @@ public class PartnerShopResource {
     ShopEditorService editorService;
 
     @Inject
+    ShopPublicationService publicationService;
+
+    @Inject
     ShopCatalogService catalogService;
 
     @Inject
@@ -65,11 +68,19 @@ public class PartnerShopResource {
         return editorService.saveThemeDraft(currentPartner.resolve(), ShopEditorRequests.require(request));
     }
 
+    // "Shop veröffentlichen" (shop-publication spec): the whole draft goes live at once.
     @POST
-    @Path("/theme/publish")
+    @Path("/publish")
     @Consumes(MediaType.APPLICATION_JSON)
-    public ShopThemeDto publishTheme(ShopEditorRequests.Version request) {
-        return editorService.publishTheme(currentPartner.resolve(), ShopEditorRequests.require(request).version());
+    public ShopPageListDto publish(ShopEditorRequests.Publish request) {
+        return publicationService.publish(currentPartner.resolve(), ShopEditorRequests.require(request).draftRevision());
+    }
+
+    // "Vorherigen Stand laden": the previous snapshot becomes the draft; nothing goes live.
+    @POST
+    @Path("/restore")
+    public ShopPageListDto restore() {
+        return publicationService.restore(currentPartner.resolve());
     }
 
     // First-time setup "Shop einrichten" (shop-templates spec).
@@ -100,7 +111,9 @@ public class PartnerShopResource {
     public ShopPreviewDto preview() {
         PartnerShop shop = shopService.findOrCreate(currentPartner.resolve());
         Partner partner = shop.partner;
-        return new ShopPreviewDto(PublicShopDto.from(shop, false), PublicNavigationDto.of(shop, pageService),
+        // The editor preview shows the draft, including its navigation.
+        return new ShopPreviewDto(PublicShopDto.from(shop, false),
+                PublicNavigationDto.of(shop, pageService.draftState(shop), pageService),
                 catalogService.articles(partner).stream().map(PublicArticleDto::forPreview).toList(),
                 catalogService.categories(partner));
     }

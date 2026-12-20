@@ -183,7 +183,7 @@ class ShopInquiryResourceTest {
                 .then().statusCode(429);
     }
 
-    // The article detail links to the first online page carrying the form (published content only).
+    // The article detail links to the first online page carrying the form (live snapshot only).
     @Test
     void navigationNamesThePageWithTheForm() {
         String kennung = demoShop();
@@ -202,13 +202,23 @@ class ShopInquiryResourceTest {
         visitor().when().get("/api/shop/" + kennung + "/navigation")
                 .then().statusCode(200).body("inquiryPath", not(is(segment)));
 
-        given().auth().oauth2(token).contentType(ContentType.JSON).body(Map.of("version", version))
-                .when().post("/api/partner/shop/pages/" + pageId + "/publish").then().statusCode(200);
+        int revision = given().auth().oauth2(token).contentType(ContentType.JSON)
+                .body(Map.of("online", true, "version", version))
+                .when().put("/api/partner/shop/pages/" + pageId + "/online")
+                .then().statusCode(200).extract().path("revision.after");
+        visitor().when().get("/api/shop/" + kennung + "/navigation")
+                .then().statusCode(200).body("inquiryPath", not(is(segment)));
+        given().auth().oauth2(token).contentType(ContentType.JSON).body(Map.of("draftRevision", revision))
+                .when().post("/api/partner/shop/publish").then().statusCode(200);
         try {
             visitor().when().get("/api/shop/" + kennung + "/navigation")
                     .then().statusCode(200).body("inquiryPath", is(segment));
         } finally {
-            given().auth().oauth2(token).when().delete("/api/partner/shop/pages/" + pageId).then().statusCode(204);
+            // The shared demo shop goes back to its former live state.
+            int afterDelete = given().auth().oauth2(token).when().delete("/api/partner/shop/pages/" + pageId)
+                    .then().statusCode(200).extract().path("draftRevision");
+            given().auth().oauth2(token).contentType(ContentType.JSON).body(Map.of("draftRevision", afterDelete))
+                    .when().post("/api/partner/shop/publish").then().statusCode(200);
         }
     }
 

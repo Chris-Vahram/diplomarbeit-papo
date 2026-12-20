@@ -5,6 +5,7 @@ import at.papo.partnerportal.common.ApiException;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -21,13 +22,15 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
-// Pages and theme of a shop (shop-pages, shop-theme specs): default creation, limits,
-// per-page publishing and theme publishing. Editor operations live in ShopEditorService.
+// Pages and theme of a shop draft (shop-pages, shop-theme specs): default creation, limits,
+// link rule and assembling the draft into one shop state (unify-shop-publication). Editor
+// operations live in ShopEditorService, publication in ShopPublicationService.
 @ApplicationScoped
 public class ShopPageService {
 
     public static final int MAX_ONLINE_PAGES = 6;
     public static final int MAX_PAGES = 20;
+    static final String ONLINE_LIMIT = "Es können höchstens " + MAX_ONLINE_PAGES + " Seiten gleichzeitig online sein.";
 
     private static final Pattern SEGMENT = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
     // Shop routes outside the page model; a free page may not shadow them.
@@ -45,8 +48,9 @@ public class ShopPageService {
     @Inject
     ShopAssetService assetService;
 
-    // Idempotent: creates the theme and every missing slot page. Mandatory pages start
-    // published from their default catalogue template; system pages only reserve slot and segment.
+    // Idempotent: creates the theme, every missing slot page and the first live snapshot.
+    // Mandatory pages start online from their default catalogue template; system pages only
+    // reserve slot and segment.
     @Transactional
     public void ensureDefaults(PartnerShop shop) {
         Instant now = Instant.now();
@@ -56,7 +60,6 @@ public class ShopPageService {
             ShopTheme entity = new ShopTheme();
             entity.shop = shop;
             entity.draftTheme = theme;
-            entity.publishedTheme = theme;
             entity.updatedAt = now;
             entity.persist();
         }
@@ -78,8 +81,6 @@ public class ShopPageService {
                         .orElseThrow(() -> new IllegalStateException("Shop template missing: " + slot.defaultTemplate)))
                         .toString();
                 page.draftContent = content;
-                page.publishedContent = content;
-                page.publishedAt = now;
                 page.online = true;
                 createdMandatory.add(page);
             }
@@ -89,6 +90,58 @@ public class ShopPageService {
         // pages are left alone: a partner's draft may reference an article disabled since,
         // and that must never break startup or shop creation.
         createdMandatory.forEach(page -> validateContent(page, page.draftContent));
+        if (ShopSnapshot.of(shop, ShopSnapshot.Kind.LIVE).isEmpty()) {
+            ShopPage.flush();
+            ShopSnapshot live = new ShopSnapshot();
+            live.shop = shop;
+            live.kind = ShopSnapshot.Kind.LIVE;
+            live.content = draftState(shop).json().toString();
+            live.createdAt = now;
+            live.createdBy = "system";
+            live.persist();
+        }
+    }
+
+    // The shop draft as one state in snapshot form: design plus every designable page in
+    // navigation order with normalised positions, so a reorder back to the same order is no change.
+    public ShopState draftState(PartnerShop shop) {
+        ObjectNode state = objectMapper.createObjectNode();
+        state.set("theme", parse(theme(shop).draftTheme));
+        ArrayNode pages = state.putArray("pages");
+        int position = 0;
+        for (ShopPage page : designablePages(shop)) {
+            ObjectNode node = pages.addObject();
+            node.put("pageId", page.id);
+            node.put("kind", page.kind.name());
+            node.put("slot", page.slot == null ? null : page.slot.name());
+            node.put("segment", page.segment);
+            node.put("menuName", page.menuName);
+            node.put("position", position++);
+            node.put("online", page.online);
+            node.put("seoTitle", page.seoTitle);
+            node.put("seoDescription", page.seoDescription);
+            node.set("blocks", parse(page.draftContent).path("blocks"));
+        }
+        return new ShopState(state);
+    }
+
+    public Optional<ShopState> snapshot(PartnerShop shop, ShopSnapshot.Kind kind) {
+        return ShopSnapshot.of(shop, kind).map(snapshot -> new ShopState(parse(snapshot.content)));
+    }
+
+    // Every shop has a live state from its creation on (ensureDefaults).
+    public ShopState live(PartnerShop shop) {
+        return snapshot(shop, ShopSnapshot.Kind.LIVE)
+                .orElseThrow(() -> new ApiException(404, PartnerShopService.NOT_REACHABLE));
+    }
+
+    public static List<ShopPage> designablePages(PartnerShop shop) {
+        return ShopPage.list("shop = ?1 and kind <> ?2 order by position, id", shop, ShopPageKind.SYSTEM);
+    }
+
+    // Shop-draft version: every draft change of a page or the design raises it (Decision 3).
+    static void touch(PartnerShop shop) {
+        shop.draftRevision++;
     }
 
     // Free page as an empty draft; the segment is checked like any page URL.
@@ -111,35 +164,28 @@ public class ShopPageService {
         page.draftContent = "{\"blocks\":[]}";
         page.updatedAt = Instant.now();
         page.persist();
+        touch(shop);
         return page;
     }
 
-    // Publishes the draft; keeps the replaced version for one-step restore.
+    // Online/offline in the draft; takes effect with the next publication.
     @Transactional
-    public ShopPage publish(ShopPage page) {
+    public ShopPage setOnline(ShopPage page, boolean online) {
         requireDesignable(page);
-        if (!page.online && onlineCount(page.shop) >= MAX_ONLINE_PAGES) {
-            throw new ApiException(409, "Es können höchstens " + MAX_ONLINE_PAGES + " Seiten gleichzeitig online sein.");
+        if (online == page.online) {
+            return page;
         }
-        validateContent(page, page.draftContent);
-        ShopDesignRules.requireReadablePage(parse(page.draftContent), parse(theme(page.shop).publishedTheme));
-        // Republishing unchanged content must not replace the restore point with itself.
-        if (page.publishedContent == null || !parse(page.publishedContent).equals(parse(page.draftContent))) {
-            page.previousPublishedContent = page.publishedContent;
+        if (online) {
+            if (onlineCount(page.shop) >= MAX_ONLINE_PAGES) {
+                throw new ApiException(409, ONLINE_LIMIT);
+            }
+        } else {
+            requireRemovable(page);
+            requireNotLinked(page);
         }
-        page.publishedContent = page.draftContent;
-        page.publishedAt = Instant.now();
-        page.updatedAt = page.publishedAt;
-        page.online = true;
-        return page;
-    }
-
-    @Transactional
-    public ShopPage unpublish(ShopPage page) {
-        requireRemovable(page);
-        requireNotLinked(page);
-        page.online = false;
+        page.online = online;
         page.updatedAt = Instant.now();
+        touch(page.shop);
         return page;
     }
 
@@ -147,21 +193,8 @@ public class ShopPageService {
     public void delete(ShopPage page) {
         requireRemovable(page);
         requireNotLinked(page);
+        touch(page.shop);
         page.delete();
-    }
-
-    // Publishing the theme restyles every online page at once; block overrides live in the
-    // page snapshots and are therefore untouched.
-    @Transactional
-    public ShopTheme publishTheme(PartnerShop shop) {
-        ShopTheme theme = theme(shop);
-        ShopThemeValidator.validate(parse(theme.draftTheme));
-        ShopDesignRules.requireReadableTheme(parse(theme.draftTheme),
-                ShopPage.list("shop = ?1 and online = true and kind <> ?2", shop, ShopPageKind.SYSTEM), this);
-        theme.previousPublishedTheme = theme.publishedTheme;
-        theme.publishedTheme = theme.draftTheme;
-        theme.updatedAt = Instant.now();
-        return theme;
     }
 
     public ShopTheme theme(PartnerShop shop) {
@@ -170,26 +203,6 @@ public class ShopPageService {
             throw new ApiException(404, PartnerShopService.NOT_REACHABLE);
         }
         return theme;
-    }
-
-    // Navigation order; the article-detail page needs an article and is reached from the catalogue.
-    public List<ShopPage> navigation(PartnerShop shop) {
-        return ShopPage.<ShopPage>list("shop = ?1 and online = true and kind <> ?2 and (slot is null or slot <> ?3) "
-                + "order by position, id", shop, ShopPageKind.SYSTEM, ShopPageSlot.ARTICLE_DETAIL);
-    }
-
-    // Published content only: a form still in a draft is not reachable for visitors yet.
-    public Optional<ShopPage> inquiryPage(PartnerShop shop) {
-        return navigation(shop).stream()
-                .filter(page -> page.publishedContent != null)
-                .filter(page -> parse(page.publishedContent).path("blocks").findValuesAsText("type")
-                        .contains(ShopBlockType.INQUIRY_FORM.id))
-                .findFirst();
-    }
-
-    public Optional<ShopPage> onlinePage(PartnerShop shop, String segment) {
-        return ShopPage.<ShopPage>find("shop = ?1 and segment = ?2 and online = true and kind <> ?3",
-                shop, segment, ShopPageKind.SYSTEM).firstResultOptional();
     }
 
     public List<ShopPage> legalPages(PartnerShop shop) {
@@ -232,7 +245,8 @@ public class ShopPageService {
                 return catalogService.isCatalogueArticle(shop.partner, articleId);
             }
 
-            // Only online designable pages with their own URL; checked again on every publish.
+            // Only designable pages online in the draft with their own URL; checked again on
+            // publication over the whole draft.
             @Override
             public boolean isLinkablePage(String segment) {
                 return ShopPage.count("shop = ?1 and segment = ?2 and online = true and kind <> ?3 "
@@ -242,22 +256,21 @@ public class ShopPageService {
         };
     }
 
-    // A published button on another online page must never point to a page that disappears
-    // or changes its address (shop-pages "Navigation and page URLs").
+    // A button in the draft of another page must never point to a page that disappears or
+    // changes its address (shop-builder "Linked page keeps its address").
     void requireNotLinked(ShopPage page) {
         if (!page.online) {
             return;
         }
-        List<String> linking = ShopPage.<ShopPage>list("shop = ?1 and online = true and kind <> ?2 and id <> ?3 "
-                        + "order by position, id", page.shop, ShopPageKind.SYSTEM, page.id).stream()
-                .filter(other -> other.publishedContent != null && ShopBlockContent
-                        .values(parse(other.publishedContent), ShopBlockField.Kind.SEGMENT).stream()
+        List<String> linking = designablePages(page.shop).stream()
+                .filter(other -> !other.id.equals(page.id) && ShopBlockContent
+                        .values(parse(other.draftContent), ShopBlockField.Kind.SEGMENT).stream()
                         .anyMatch(value -> value.asText().equals(page.segment)))
                 .map(other -> other.menuName)
                 .toList();
         if (!linking.isEmpty()) {
             throw new ApiException(409, "Auf diese Seite verlinkt noch: " + String.join(", ", linking)
-                    + ". Bitte dort zuerst den Link ändern und veröffentlichen.");
+                    + ". Bitte dort zuerst den Link ändern.");
         }
     }
 
