@@ -108,14 +108,16 @@ const COMPANY_HINT = "Weitere Gestaltung legt Ihr Unternehmen fest.";
 
 // Findings the partner cannot fix because the company sets the cause become a Tipp and never
 // block (shop-permissions, mixed locks): theme contrast without own colours, block contrast
-// without own colours or background, any field the partner may not change.
+// without own colours, form, images or background (as the server's publish check), any field
+// the partner may not change.
 function companyFindings(findings, editable, blocks) {
   if (!editable?.hasHidden) return findings;
   const fieldsOf = (blockId) => editable.fields[blocks.find((block) => block.id === blockId)?.type] ?? [];
   const ofCompany = (finding) => {
     if (finding.ruleId === "contrast-theme") return !editable.colors;
     if (finding.ruleId === "contrast-block") {
-      return !editable.colors && !fieldsOf(finding.blockId).some((field) => field === "colors" || field === "background");
+      return !editable.colors && !editable.form && !editable.images
+        && !fieldsOf(finding.blockId).some((field) => field === "colors" || field === "background");
     }
     if (finding.target === "palette") return !editable.structure;
     if (finding.target === "page-settings") return !editable.seo;
