@@ -271,7 +271,11 @@ class PartnerShopResourceTest {
                 .when().get("/api/partner/shop")
                 .then().statusCode(200)
                 .body("kennung", notNullValue())
-                .body("status", notNullValue());
+                .body("status", notNullValue())
+                .body("enabledAt", notNullValue())
+                // Company staff logins stay internal.
+                .body("enabledBy", nullValue())
+                .body("revokedBy", nullValue());
 
         long ownId = Partner.<Partner>find("partnerNumber", "PARTNER-DEMO").firstResult().id;
         given().auth().oauth2(partnerToken)

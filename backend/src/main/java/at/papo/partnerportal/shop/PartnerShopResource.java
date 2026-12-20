@@ -52,7 +52,7 @@ public class PartnerShopResource {
 
     @GET
     public PartnerShopDto get() {
-        return shopService.toDto(shopService.requireEnabled(currentPartner.resolve()));
+        return shopService.toDto(shopService.requireEnabled(currentPartner.resolve())).withoutActors();
     }
 
     @GET

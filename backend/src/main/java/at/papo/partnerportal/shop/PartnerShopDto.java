@@ -9,6 +9,7 @@ import java.time.Instant;
 // partner's shop draft differs from the live shop ("Unveröffentlichte Änderungen").
 // enabledAt/By, revokedAt/By: last enablement and revocation by the company (add-shop-enablement);
 // for a partner without shop record kennung is the suggestion the company would confirm.
+// The partner gets the view withoutActors().
 public record PartnerShopDto(
         String kennung,
         String publicPath,
@@ -29,6 +30,12 @@ public record PartnerShopDto(
         return new PartnerShopDto(shop.kennung, "/shop/" + shop.kennung, status, shop.releasedAt,
                 shop.offlineByCompany ? shop.offlineReason : null, publicEnabled, missingLegalTexts, legalGate,
                 draftChanged, shop.enabledAt, shop.enabledBy, shop.revokedAt, shop.revokedBy);
+    }
+
+    // Partner's own view: the company's staff logins are internal and stay out.
+    public PartnerShopDto withoutActors() {
+        return new PartnerShopDto(kennung, publicPath, status, releasedAt, offlineReason, publicEnabled,
+                missingLegalTexts, legalGate, draftChanged, enabledAt, null, revokedAt, null);
     }
 
     static PartnerShopDto notEnabled(String suggestedKennung, boolean publicEnabled, int missingLegalTexts,
