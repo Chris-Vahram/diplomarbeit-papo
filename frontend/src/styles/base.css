@@ -6519,6 +6519,7 @@ shop-design-panel .assistant-inline { margin: var(--spacing-1) 0 0; padding: var
   background: var(--bg-surface);
 }
 .settings-card h2 { margin-top: 0; }
+.settings-card + .settings-card { margin-top: var(--spacing-6); }
 .settings-card__intro { color: var(--text-secondary); }
 .settings-form { display: grid; gap: var(--spacing-4); margin-top: var(--spacing-4); }
 .settings-form[hidden] { display: none; }
