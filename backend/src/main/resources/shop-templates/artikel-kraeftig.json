@@ -1,6 +1,7 @@
 {
   "blocks": [
     {
+      "key": "einleitung",
       "type": "hero",
       "config": {
         "title": "Sortiment",
@@ -11,6 +12,7 @@
       }
     },
     {
+      "key": "sortiment",
       "type": "article-grid",
       "config": {
         "columns": "4",

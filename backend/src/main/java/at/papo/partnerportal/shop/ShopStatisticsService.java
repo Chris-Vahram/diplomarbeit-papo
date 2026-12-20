@@ -59,6 +59,9 @@ public class ShopStatisticsService {
     ShopPageService pageService;
 
     @Inject
+    ShopResolver resolver;
+
+    @Inject
     ShopCatalogService catalogService;
 
     @Inject
@@ -148,7 +151,7 @@ public class ShopStatisticsService {
             return false;
         }
         return SYSTEM_PAGES.contains(segment) || LegalText.bySegment(segment).isPresent()
-                || pageService.live(shop).onlinePage(segment).isPresent();
+                || resolver.visitorState(shop, pageService.live(shop)).onlinePage(segment).isPresent();
     }
 
     // Defaults to the current month up to today (Protokoll 12.10.: "Dieses Monat" as default).

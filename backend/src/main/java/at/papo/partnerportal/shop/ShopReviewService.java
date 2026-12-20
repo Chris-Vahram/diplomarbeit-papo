@@ -52,6 +52,9 @@ public class ShopReviewService {
     ShopPermissionPolicy policy;
 
     @Inject
+    ShopResolver resolver;
+
+    @Inject
     ObjectMapper objectMapper;
 
     // Never released, or taken offline by the company: only a full review brings it online.
@@ -202,8 +205,10 @@ public class ShopReviewService {
         return openCycle(company, id).shop;
     }
 
+    // Both sides as visitors would see them under the company's current shop settings.
     private ShopReviewDtos.Side side(PartnerShop shop, ShopState state) {
-        return new ShopReviewDtos.Side(state.json(), PublicNavigationDto.of(shop, state, pageService));
+        ShopState effective = resolver.visitorState(shop, state);
+        return new ShopReviewDtos.Side(effective.json(), PublicNavigationDto.of(shop, effective, pageService));
     }
 
     // Approval (Decision 1): PREVIOUS deleted, LIVE becomes PREVIOUS, the submission becomes LIVE;

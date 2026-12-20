@@ -4,8 +4,7 @@ import java.util.List;
 import java.util.Optional;
 
 // Permission point of one diff entry and the company's mode for it (add-shop-change-review
-// Decision 3). The matrix itself comes with endkundenshop-basic-mode; until then
-// UnassignedShopPermissionPolicy assigns no point, so every change needs review.
+// Decision 3); implemented by MatrixShopPermissionPolicy from the company's shop settings.
 public interface ShopPermissionPolicy {
 
     // COMPANY: only the company sets it; REVIEW: partner may change it with approval; FREE: without.

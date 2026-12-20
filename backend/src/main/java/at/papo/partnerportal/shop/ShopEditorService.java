@@ -3,6 +3,9 @@ package at.papo.partnerportal.shop;
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.partner.Partner;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.OptimisticLockException;
@@ -16,12 +19,16 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 // "Mein Webshop" editor (shop-builder spec): page management, whole-page draft saves with
 // version check and the theme draft. Everything here changes only the shop draft and raises
 // its revision; publication lives in ShopPublicationService (unify-shop-publication).
 // Every operation resolves the shop from the authenticated partner; page ids of other shops
-// are answered like unknown ones.
+// are answered like unknown ones. The company's permission matrix applies to every operation
+// (endkundenshop-basic-mode Decisions 3 and 4): reads return the effective shop, writes that
+// change a point set by the company are refused as a whole, editable values are merged into
+// the draft so locked values of the partner survive for a later unlock.
 @ApplicationScoped
 public class ShopEditorService {
 
@@ -40,6 +47,12 @@ public class ShopEditorService {
     @Inject
     ShopPublicationService publicationService;
 
+    @Inject
+    ShopResolver resolver;
+
+    @Inject
+    ShopAssetService assetService;
+
     public ShopPageListDto pages(Partner partner) {
         return pageList(shopService.requireEnabled(partner), null);
     }
@@ -48,9 +61,19 @@ public class ShopEditorService {
         return detail(designablePage(shopService.requireEnabled(partner), pageId), null);
     }
 
+    // What the partner may change, for the builder and "Mein Webshop" (Decision 5).
+    public ShopEditableDto editable(Partner partner) {
+        PartnerShop shop = shopService.requireEnabled(partner);
+        return ShopEditableDto.of(resolver.permissions(shop.partner.company), ShopResolver.placeholders(shop.partner));
+    }
+
     @Transactional
     public ShopPageDetailDto createPage(Partner partner, ShopEditorRequests.CreatePage request) {
         PartnerShop shop = shopService.requireEnabled(partner);
+        ShopPermissions permissions = requireEditable(shop, ShopPermissionPoint.FREE_PAGES);
+        if (permissions.freePagesMax == 0) {
+            throw new ApiException(403, ShopResolver.LOCKED);
+        }
         long before = shop.draftRevision;
         // "leer" (or nothing) is the empty page; anything else must be a free-page catalogue template.
         String templateId = request.template() == null || request.template().isBlank() ? "leer" : request.template();
@@ -72,8 +95,23 @@ public class ShopEditorService {
     public ShopPageDto updateSettings(Partner partner, long pageId, ShopEditorRequests.PageSettings request) {
         ShopPage page = designablePage(shopService.requireEnabled(partner), pageId);
         requireVersion(page.version, request.version(), PAGE_CONFLICT);
+        ShopPermissions permissions = resolver.permissions(page.shop.partner.company);
         long before = page.shop.draftRevision;
         String menuName = request.menuName() == null ? "" : request.menuName().strip();
+        ShopPageDto effective = dto(page, permissions, Set.of(), null);
+        if (permissions.locked(ShopPermissionPoint.NAVIGATION)) {
+            String segment = request.segment() == null ? page.segment : request.segment().strip();
+            if (!menuName.equals(effective.menuName()) || !segment.equals(page.segment)) {
+                throw new ApiException(403, ShopResolver.LOCKED);
+            }
+            menuName = page.menuName;
+        }
+        if (permissions.locked(ShopPermissionPoint.SEO)) {
+            if (!Objects.equals(blankToNull(request.seoTitle()), effective.seoTitle())
+                    || !Objects.equals(blankToNull(request.seoDescription()), effective.seoDescription())) {
+                throw new ApiException(403, ShopResolver.LOCKED);
+            }
+        }
         if (menuName.isEmpty() || menuName.length() > ShopPage.MENU_NAME_MAX_LENGTH) {
             throw new ApiException(400, "Der Menüname muss zwischen 1 und "
                     + ShopPage.MENU_NAME_MAX_LENGTH + " Zeichen lang sein.");
@@ -86,9 +124,11 @@ public class ShopEditorService {
             pageService.requireNotLinked(page);
             segment = pageService.requireFreeSegment(page.shop, segment, page);
         }
-        String seoTitle = optional(request.seoTitle(), ShopPage.SEO_TITLE_MAX_LENGTH, "Der SEO-Titel");
-        String seoDescription = optional(request.seoDescription(), ShopPage.SEO_DESCRIPTION_MAX_LENGTH,
-                "Die SEO-Beschreibung");
+        boolean seoLocked = permissions.locked(ShopPermissionPoint.SEO);
+        String seoTitle = seoLocked ? page.seoTitle
+                : optional(request.seoTitle(), ShopPage.SEO_TITLE_MAX_LENGTH, "Der SEO-Titel");
+        String seoDescription = seoLocked ? page.seoDescription
+                : optional(request.seoDescription(), ShopPage.SEO_DESCRIPTION_MAX_LENGTH, "Die SEO-Beschreibung");
         if (!segment.equals(page.segment) || !menuName.equals(page.menuName)
                 || !Objects.equals(seoTitle, page.seoTitle) || !Objects.equals(seoDescription, page.seoDescription)) {
             page.segment = segment;
@@ -99,7 +139,8 @@ public class ShopEditorService {
             ShopPageService.touch(page.shop);
         }
         flush(PAGE_CONFLICT);
-        return ShopPageDto.from(page, ShopDraftRevision.since(before, page.shop.draftRevision));
+        return dto(page, permissions, resolver.overMaximum(page.shop, permissions),
+                ShopDraftRevision.since(before, page.shop.draftRevision));
     }
 
     // Online/offline of a free page in the draft (shop-builder "Page management").
@@ -110,10 +151,22 @@ public class ShopEditorService {
         if (request.online() == null) {
             throw new ApiException(400, "Bitte angeben, ob die Seite online sein soll.");
         }
+        ShopPermissions permissions = requireEditable(page.shop, ShopPermissionPoint.FREE_PAGES);
         long before = page.shop.draftRevision;
+        Set<Long> over = resolver.overMaximum(page.shop, permissions);
+        if (request.online() && page.kind == ShopPageKind.FREE) {
+            boolean effective = page.online && !over.contains(page.id);
+            long others = ShopPage.count("shop = ?1 and kind = ?2 and online = true", page.shop, ShopPageKind.FREE)
+                    - over.size() - (effective ? 1 : 0);
+            if (!effective && others >= permissions.freePagesMax) {
+                throw new ApiException(409, "Ihr Unternehmen erlaubt höchstens " + permissions.freePagesMax
+                        + (permissions.freePagesMax == 1 ? " eigene Seite" : " eigene Seiten") + " online.");
+            }
+        }
         pageService.setOnline(page, request.online());
         flush(PAGE_CONFLICT);
-        return ShopPageDto.from(page, ShopDraftRevision.since(before, page.shop.draftRevision));
+        return dto(page, permissions, resolver.overMaximum(page.shop, permissions),
+                ShopDraftRevision.since(before, page.shop.draftRevision));
     }
 
     // Autosave target: lenient validation, so half-filled blocks are kept (publish checks all).
@@ -121,11 +174,27 @@ public class ShopEditorService {
     public ShopPageDto saveDraft(Partner partner, long pageId, ShopEditorRequests.Draft request) {
         ShopPage page = designablePage(shopService.requireEnabled(partner), pageId);
         requireVersion(page.version, request.version(), PAGE_CONFLICT);
-        pageService.validateContent(page, request.content(), false);
-        long before = page.shop.draftRevision;
+        JsonNode content = request.content();
+        if (content == null || !content.isObject() || !content.path("blocks").isArray()) {
+            throw new ApiException(400, "Der Seiteninhalt ist ungültig.");
+        }
+        ShopResolver.requireKnownPlaceholders(content.get("blocks"));
+        PartnerShop shop = page.shop;
+        ShopPermissions permissions = resolver.permissions(shop.partner.company);
+        JsonNode stored = pageService.parse(page.draftContent).path("blocks");
+        ArrayNode view = resolver.blocks(shop, permissions, page.slot, stored);
+        requireAllowed(permissions, ShopDiff.compute(pageState(page, view), pageState(page, content.get("blocks"))));
+        Set<String> visible = new HashSet<>();
+        view.forEach(block -> visible.add(block.path("id").asText()));
+        ArrayNode merged = resolver.merge(shop, permissions, page.slot, stored, content.get("blocks"), visible,
+                block -> copyTemplateImages(shop, block));
+        ObjectNode next = JsonNodeFactory.instance.objectNode();
+        next.set("blocks", merged);
+        pageService.validateContent(page, next, false);
+        long before = shop.draftRevision;
         // Compared as JSON: jsonb normalises key order, so the stored string differs from the request.
-        if (!request.content().equals(pageService.parse(page.draftContent))) {
-            page.draftContent = request.content().toString();
+        if (!next.equals(pageService.parse(page.draftContent))) {
+            page.draftContent = next.toString();
             page.updatedAt = Instant.now();
             ShopPageService.touch(page.shop);
         }
@@ -136,6 +205,7 @@ public class ShopEditorService {
     @Transactional
     public ShopPageListDto delete(Partner partner, long pageId) {
         PartnerShop shop = shopService.requireEnabled(partner);
+        requireEditable(shop, ShopPermissionPoint.FREE_PAGES);
         long before = shop.draftRevision;
         pageService.delete(designablePage(shop, pageId));
         flush(PAGE_CONFLICT);
@@ -153,6 +223,7 @@ public class ShopEditorService {
             throw new ApiException(409, "Die Seitenliste ist nicht mehr aktuell. Bitte neu laden.");
         }
         if (!ids.equals(pages.stream().map(page -> page.id).toList())) {
+            requireEditable(shop, ShopPermissionPoint.NAVIGATION);
             for (ShopPage page : pages) {
                 page.position = ids.indexOf(page.id);
             }
@@ -166,14 +237,27 @@ public class ShopEditorService {
         return themeDto(pageService.theme(shopService.requireEnabled(partner)), null);
     }
 
+    private static ShopState themeState(JsonNode theme) {
+        ObjectNode state = JsonNodeFactory.instance.objectNode();
+        state.set("theme", theme);
+        state.putArray("pages");
+        return new ShopState(state);
+    }
+
     @Transactional
     public ShopThemeDto saveThemeDraft(Partner partner, ShopEditorRequests.ThemeDraft request) {
         ShopTheme theme = pageService.theme(shopService.requireEnabled(partner));
         requireVersion(theme.version, request.version(), THEME_CONFLICT);
         ShopThemeValidator.validate(request.theme());
+        ShopPermissions permissions = resolver.permissions(theme.shop.partner.company);
+        JsonNode stored = pageService.parse(theme.draftTheme);
+        requireAllowed(permissions, ShopDiff.compute(themeState(resolver.theme(permissions, stored)),
+                themeState(request.theme())));
+        ObjectNode merged = resolver.mergeTheme(permissions, stored, request.theme());
+        ShopThemeValidator.validate(merged);
         long before = theme.shop.draftRevision;
-        if (!request.theme().equals(pageService.parse(theme.draftTheme))) {
-            theme.draftTheme = request.theme().toString();
+        if (!merged.equals(stored)) {
+            theme.draftTheme = merged.toString();
             theme.updatedAt = Instant.now();
             ShopPageService.touch(theme.shop);
         }
@@ -182,9 +266,17 @@ public class ShopEditorService {
     }
 
     ShopPageListDto pageList(PartnerShop shop, ShopDraftRevision revision) {
-        return new ShopPageListDto(designablePages(shop).stream().map(ShopPageDto::from).toList(),
-                pageService.onlineCount(shop), ShopPageService.MAX_ONLINE_PAGES,
-                pageService.designableCount(shop), ShopPageService.MAX_PAGES, setupNeeded(shop),
+        ShopPermissions permissions = resolver.permissions(shop.partner.company);
+        Set<Long> over = resolver.overMaximum(shop, permissions);
+        List<ShopPageDto> pages = designablePages(shop).stream().map(page -> dto(page, permissions, over, null)).toList();
+        if (permissions.locked(ShopPermissionPoint.NAVIGATION)) {
+            pages = pages.stream().sorted(java.util.Comparator.comparingInt(page -> page.slot() == null
+                    ? Integer.MAX_VALUE : page.slot().ordinal())).toList();
+        }
+        return new ShopPageListDto(pages,
+                pageService.onlineCount(shop) - over.size(), ShopPageService.MAX_ONLINE_PAGES,
+                pageService.designableCount(shop), ShopPageService.MAX_PAGES,
+                setupNeeded(shop) && permissions.editable(ShopPermissionPoint.TEMPLATES),
                 shop.draftRevision, publicationService.draftChanged(shop), publicationService.restorable(shop),
                 revision);
     }
@@ -195,6 +287,7 @@ public class ShopEditorService {
     @Transactional
     public ShopPageListDto setup(Partner partner, ShopEditorRequests.Setup request) {
         PartnerShop shop = shopService.requireEnabled(partner);
+        requireEditable(shop, ShopPermissionPoint.TEMPLATES);
         if (!setupNeeded(shop)) {
             throw new ApiException(409, "Der Shop ist bereits eingerichtet.");
         }
@@ -232,6 +325,7 @@ public class ShopEditorService {
     @Transactional
     public ShopTemplateContentDto templateContent(Partner partner, String templateId) {
         PartnerShop shop = shopService.requireEnabled(partner);
+        requireEditable(shop, ShopPermissionPoint.TEMPLATES);
         ShopTemplate template = templateCatalog.all().stream().filter(candidate -> candidate.id().equals(templateId))
                 .findFirst().orElseThrow(() -> new ApiException(404, "Diese Vorlage gibt es nicht."));
         return new ShopTemplateContentDto(pageService.templateContent(shop, template).get("blocks"), template.theme());
@@ -245,14 +339,82 @@ public class ShopEditorService {
                 && ShopTheme.count("shop = ?1 and version > 0", shop) == 0;
     }
 
+    // The effective page as the builder shows it: locked points with the company's values, in a
+    // locked structure the default template's sections (not yet materialised ones with stable ids).
     private ShopPageDetailDto detail(ShopPage page, ShopDraftRevision revision) {
-        return new ShopPageDetailDto(ShopPageDto.from(page), pageService.parse(page.draftContent), revision);
+        ShopPermissions permissions = resolver.permissions(page.shop.partner.company);
+        ObjectNode draft = JsonNodeFactory.instance.objectNode();
+        draft.set("blocks", resolver.blocks(page.shop, permissions, page.slot,
+                pageService.parse(page.draftContent).path("blocks")));
+        return new ShopPageDetailDto(dto(page, permissions, resolver.overMaximum(page.shop, permissions), null), draft,
+                revision);
     }
 
     private ShopThemeDto themeDto(ShopTheme theme, ShopDraftRevision revision) {
         List<ShopThemeDto.Font> fonts = Arrays.stream(ShopFont.values())
                 .map(font -> new ShopThemeDto.Font(font.id, font.family)).toList();
-        return new ShopThemeDto(pageService.parse(theme.draftTheme), theme.version, fonts, revision);
+        ShopPermissions permissions = resolver.permissions(theme.shop.partner.company);
+        return new ShopThemeDto(resolver.theme(permissions, pageService.parse(theme.draftTheme)), theme.version, fonts,
+                revision);
+    }
+
+    // Effective page settings: fixed menu names of mandatory pages while Navigation is locked,
+    // no SEO fields while SEO is locked, offline over the maximum of free pages.
+    static ShopPageDto dto(ShopPage page, ShopPermissions permissions, Set<Long> overMaximum, ShopDraftRevision revision) {
+        boolean navigation = permissions.locked(ShopPermissionPoint.NAVIGATION) && page.slot != null;
+        boolean seo = permissions.locked(ShopPermissionPoint.SEO);
+        return new ShopPageDto(page.id, page.kind, page.slot, page.segment, navigation ? page.slot.menuName : page.menuName,
+                page.position, page.online && !overMaximum.contains(page.id), seo ? null : page.seoTitle,
+                seo ? null : page.seoDescription, page.version, page.updatedAt, revision);
+    }
+
+    // Single-page state for comparing a draft save with the effective page.
+    private static ShopState pageState(ShopPage page, JsonNode blocks) {
+        ObjectNode state = JsonNodeFactory.instance.objectNode();
+        state.putObject("theme");
+        ObjectNode node = state.putArray("pages").addObject();
+        node.put("pageId", page.id);
+        node.put("slot", page.slot == null ? null : page.slot.name());
+        node.put("segment", page.segment);
+        node.put("menuName", page.menuName);
+        node.set("blocks", blocks);
+        return new ShopState(state);
+    }
+
+    // Server enforcement (shop-permissions "Server enforcement"): one change of a point set by the
+    // company refuses the whole save.
+    static void requireAllowed(ShopPermissions permissions, List<ShopDiff.Entry> entries) {
+        for (ShopDiff.Entry entry : entries) {
+            if (ShopPermissionPoint.of(entry).filter(permissions::locked).isPresent()) {
+                throw new ApiException(403, ShopResolver.LOCKED);
+            }
+        }
+    }
+
+    private ShopPermissions requireEditable(PartnerShop shop, ShopPermissionPoint point) {
+        ShopPermissions permissions = resolver.permissions(shop.partner.company);
+        if (permissions.locked(point)) {
+            throw new ApiException(403, ShopResolver.LOCKED);
+        }
+        return permissions;
+    }
+
+    // Template sample photos ("vorlage:<name>") of a block become the shop's own images.
+    private void copyTemplateImages(PartnerShop shop, ObjectNode block) {
+        JsonNode config = block.path("config");
+        for (String field : List.of("imageId", "logoId")) {
+            JsonNode value = config.get(field);
+            if (value != null && value.isTextual() && value.asText().startsWith(ShopTemplateCatalog.IMAGE_PREFIX)) {
+                String name = value.asText().substring(ShopTemplateCatalog.IMAGE_PREFIX.length());
+                ShopTemplateImage image = templateCatalog.image(name)
+                        .orElseThrow(() -> new ApiException(400, "Das Bild in einem Abschnitt ist nicht verfügbar."));
+                ((ObjectNode) config).put(field, assetService.sampleAsset(shop, image, templateCatalog.imageBytes(image)));
+            }
+        }
+    }
+
+    private static String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.strip();
     }
 
     private static List<ShopPage> designablePages(PartnerShop shop) {

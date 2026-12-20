@@ -1,8 +1,8 @@
 ## 1. Rechte-Modell (essenziell)
 
-- [ ] 1.1 `ShopPermissionPoint` mit Werttypen und Feldzuordnung; Test auf nicht zugeordnete Felder
-- [ ] 1.2 `permissions` in `ShopSettings` mit Validierung, Advanced als Rückfall, Preset-Ableitung
-- [ ] 1.3 Stabile `key`s in Vorlagenblöcken und beim Anwenden von Vorlagen übernehmen
+- [x] 1.1 `ShopPermissionPoint` mit Werttypen und Feldzuordnung; Test auf nicht zugeordnete Felder
+- [x] 1.2 `permissions` in `ShopSettings` mit Validierung, Advanced als Rückfall, Preset-Ableitung
+- [x] 1.3 Stabile `key`s in Vorlagenblöcken und beim Anwenden von Vorlagen übernehmen
 
 ## 2. Auflösung und Durchsetzung (essenziell)
 

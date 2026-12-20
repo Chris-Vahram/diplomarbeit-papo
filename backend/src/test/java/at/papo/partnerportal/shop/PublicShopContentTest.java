@@ -106,7 +106,7 @@ class PublicShopContentTest {
         visitor().when().get("/api/shop/" + kennung + "/pages/startseite")
                 .then().statusCode(200)
                 .body("slot", is("HOME"))
-                .body("blocks.type", contains("hero", "article-grid", "image-text"))
+                .body("blocks.type", contains("hero", "article-grid", "image-text", "contact-person"))
                 .body("blocks[0].config.buttonPage", is("artikel"));
 
         visitor().when().get("/api/shop/" + kennung + "/pages/artikeldetail")
@@ -141,7 +141,7 @@ class PublicShopContentTest {
         visitor().when().get("/api/shop/" + kennung + "/pages/warenkorb").then().statusCode(404);
         visitor().when().get("/api/shop/" + kennung + "/pages/startseite")
                 .then().statusCode(200)
-                .body("blocks.type", contains("hero", "article-grid", "image-text"));
+                .body("blocks.type", contains("hero", "article-grid", "image-text", "contact-person"));
     }
 
     @Test

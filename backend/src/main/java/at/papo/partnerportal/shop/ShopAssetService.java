@@ -33,6 +33,9 @@ public class ShopAssetService {
     @Inject
     ShopPageService pageService;
 
+    @Inject
+    ShopResolver resolver;
+
     public ShopAssetListDto list(Partner partner) {
         PartnerShop shop = shopService.requireEnabled(partner);
         // Same rule as delete: the draft and both kept snapshots count as use.
@@ -192,7 +195,7 @@ public class ShopAssetService {
 
     private boolean isPublished(PartnerShop shop, long assetId) {
         return pageService.snapshot(shop, ShopSnapshot.Kind.LIVE)
-                .map(live -> live.onlinePages().stream().anyMatch(page -> imageIds(page).contains(assetId)))
+                .map(live -> resolver.visitorState(shop, live).onlinePages().stream().anyMatch(page -> imageIds(page).contains(assetId)))
                 .orElse(false);
     }
 

@@ -3,6 +3,8 @@ package at.papo.partnerportal.shop;
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.partner.Partner;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.JsonNodeFactory;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
@@ -35,6 +37,9 @@ public class ShopPublicationService {
 
     @Inject
     ShopEditorService editorService;
+
+    @Inject
+    ShopResolver resolver;
 
     public boolean draftChanged(PartnerShop shop) {
         return shopService.draftChanged(shop);
@@ -176,9 +181,16 @@ public class ShopPublicationService {
                 throw new ApiException(409, "Pflichtseiten können nicht entfernt werden.");
             }
         }
-        JsonNode theme = pageService.parse(pageService.theme(shop).draftTheme);
-        ShopThemeValidator.validate(theme);
-        List<String> problems = new ArrayList<>(ShopDesignRules.themeBlockers(theme).stream()
+        JsonNode stored = pageService.parse(pageService.theme(shop).draftTheme);
+        ShopThemeValidator.validate(stored);
+        // Contrast is checked on the effective shop; findings caused only by company values never
+        // block the partner, who cannot change them (shop-permissions, Decision "mixed locks").
+        ShopPermissions permissions = resolver.permissions(shop.partner.company);
+        JsonNode theme = resolver.theme(permissions, stored);
+        boolean themeOfCompany = permissions.locked(ShopPermissionPoint.COLORS);
+        boolean blocksOfCompany = themeOfCompany && permissions.locked(ShopPermissionPoint.LAYOUT)
+                && permissions.locked(ShopPermissionPoint.BLOCK_COLORS);
+        List<String> problems = new ArrayList<>(themeOfCompany ? List.of() : ShopDesignRules.themeBlockers(theme).stream()
                 .map(problem -> "Design, " + problem).toList());
         for (ShopPage page : pages) {
             JsonNode content = pageService.parse(page.draftContent);
@@ -191,7 +203,12 @@ public class ShopPublicationService {
             } catch (ApiException invalid) {
                 throw new ApiException(invalid.getStatus(), "Seite „" + page.menuName + "“: " + invalid.getMessage());
             }
-            ShopDesignRules.blockBlockers(content, theme)
+            if (blocksOfCompany) {
+                continue;
+            }
+            ObjectNode effective = JsonNodeFactory.instance.objectNode();
+            effective.set("blocks", resolver.blocks(shop, permissions, page.slot, content.path("blocks")));
+            ShopDesignRules.blockBlockers(effective, theme)
                     .forEach(problem -> problems.add("Seite „" + page.menuName + "“, " + problem));
         }
         ShopDesignRules.reject(problems, "der Shop");

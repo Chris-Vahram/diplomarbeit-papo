@@ -56,9 +56,19 @@ public class PartnerShopResource {
     @Inject
     ShopStatisticsService statisticsService;
 
+    @Inject
+    ShopResolver resolver;
+
     @GET
     public PartnerShopDto get() {
         return shopService.toDto(shopService.requireEnabled(currentPartner.resolve())).withoutActors();
+    }
+
+    // What the partner may change (shop-permissions): drives the builder and "Mein Webshop".
+    @GET
+    @Path("/editable")
+    public ShopEditableDto editable() {
+        return editorService.editable(currentPartner.resolve());
     }
 
     @GET
@@ -135,9 +145,9 @@ public class PartnerShopResource {
     public ShopPreviewDto preview() {
         PartnerShop shop = shopService.requireEnabled(currentPartner.resolve());
         Partner partner = shop.partner;
-        // The editor preview shows the draft, including its navigation.
+        // The editor preview shows the effective draft, including its navigation.
         return new ShopPreviewDto(PublicShopDto.from(shop, false),
-                PublicNavigationDto.of(shop, pageService.draftState(shop), pageService),
+                PublicNavigationDto.of(shop, resolver.editorState(shop, pageService.draftState(shop)), pageService),
                 catalogService.articles(partner).stream().map(PublicArticleDto::forPreview).toList(),
                 catalogService.categories(partner));
     }

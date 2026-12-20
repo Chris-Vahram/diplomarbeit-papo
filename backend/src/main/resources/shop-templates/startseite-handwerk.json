@@ -1,6 +1,7 @@
 {
   "blocks": [
     {
+      "key": "einstieg",
       "type": "hero",
       "config": {
         "title": "Gutes Werkzeug, ehrliche Beratung",
@@ -13,6 +14,7 @@
       }
     },
     {
+      "key": "sortiment",
       "type": "article-grid",
       "config": {
         "heading": "Aus unserem Sortiment",
@@ -21,6 +23,7 @@
       }
     },
     {
+      "key": "beratung",
       "type": "image-text",
       "config": {
         "heading": "Aus der Werkstatt",
@@ -30,6 +33,17 @@
         "spacing": "large",
         "imageId": "vorlage:zuschnitt",
         "alt": "Handwerker schneidet ein Holzbrett zu"
+      }
+    },
+    {
+      "key": "ansprechpartner",
+      "type": "contact-person",
+      "config": {
+        "heading": "Ihr Ansprechpartner",
+        "name": "{Partnername}",
+        "text": "Rufen Sie an oder schreiben Sie uns – wir beraten Sie gern persönlich.",
+        "email": "{E-Mail}",
+        "phone": "{Telefon}"
       }
     }
   ],
