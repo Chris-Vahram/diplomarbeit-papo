@@ -4,6 +4,7 @@ import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.mail.OrderEmailService;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -73,6 +74,15 @@ public class ShopSettingsService {
 
     public long revision(CompanyProfile company) {
         return ShopSettings.forCompany(company).revision;
+    }
+
+    // Applies a preset as one ordinary save (same checks and audit); the other settings stay.
+    @Transactional
+    public ShopSettingsDto usePreset(CompanyProfile company, ShopPermissions.Preset preset, String actor) {
+        ShopSettingsDto current = get(company);
+        JsonNode permissions = resolver.permissions(company).withPreset(preset).toJson();
+        return save(company, new ShopSettingsDto.Update(current.reminderEnabled(), current.reminderAfterDays(),
+                current.reminderRepeatDays(), current.recipients(), permissions, current.revision()), actor);
     }
 
     @Transactional
