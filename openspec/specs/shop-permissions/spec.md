@@ -1,7 +1,7 @@
 # shop-permissions Specification
 
 ## Purpose
-TBD - created by archiving change endkundenshop-basic-mode. Update Purpose after archive.
+Die Firma legt fest, was Partner in ihrem Webshop selbst ändern dürfen: 15 Punkte mit den Modi „Firma legt fest“, „Partner mit Freigabe“ und „Partner frei“, die Vorgaben Basic und Advanced, Firmenstandards und Platzhalter. Gesperrte Punkte werden für Besucher, Builder und Prüfung aus den Firmenvorgaben aufgelöst, ohne die Werte der Partner zu löschen, und serverseitig durchgesetzt.
 ## Requirements
 ### Requirement: Permission points with three modes
 „Shop-Einstellungen“ SHALL contain the permission points Gestaltungsstil, Farben, Schriften, Farben je Abschnitt, Vorlagen, Struktur, Layout, Texte, Bilder, Artikelauswahl, Ansprechpartner, Eigene Seiten, Navigation, SEO and Anfrageformular. Each point SHALL have exactly one mode: „Firma legt fest“, „Partner mit Freigabe“ or „Partner frei“. The settings SHALL apply equally to all partner shops of the company. The page SHALL show the modes as a switch „Partner darf ändern“ and a checkbox „Freigabe nötig“ that is only available while the switch is on.
