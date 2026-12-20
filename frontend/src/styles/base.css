@@ -263,7 +263,12 @@ body {
 
 .app-sidebar__brand {
   padding: var(--spacing-6) var(--spacing-5) var(--spacing-5);
-  border-bottom: 0.0625rem solid var(--border-default);
+}
+
+/* Profile entry as the last item of the sidebar. */
+.app-sidebar__user {
+  padding: var(--spacing-3);
+  border-top: 0.0625rem solid color-mix(in srgb, var(--border-default) 50%, transparent);
 }
 
 .app-sidebar__wordmark {
@@ -405,7 +410,7 @@ body {
   border-left: none;
 }
 
-/* ─── Profile menu (topbar, top-right) ─── */
+/* ─── Profile menu (bottom of the sidebar, opens upwards) ─── */
 
 .profile-menu {
   position: relative;
@@ -414,11 +419,17 @@ body {
 .profile-menu__button {
   display: flex;
   align-items: center;
-  gap: var(--spacing-2);
-  padding: 0.25rem 0.625rem 0.25rem 0.25rem;
-  border: 0.0625rem solid var(--border-default);
-  border-radius: var(--radius-full);
-  background: var(--bg-surface);
+  gap: var(--spacing-3);
+  width: 100%;
+  padding: var(--spacing-2);
+  border: 0.0625rem solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  text-align: left;
   cursor: pointer;
   transition: background var(--duration-fast) var(--ease-in-out), border-color var(--duration-fast) var(--ease-in-out);
 }
@@ -429,6 +440,7 @@ body {
 }
 
 .profile-menu__avatar {
+  flex-shrink: 0;
   width: 2rem;
   height: 2rem;
   border-radius: 50%;
@@ -442,7 +454,16 @@ body {
   letter-spacing: var(--letter-spacing-wide);
 }
 
+.profile-menu__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .profile-menu__caret {
+  flex-shrink: 0;
   width: 0.875rem;
   height: 0.875rem;
   color: var(--text-secondary);
@@ -450,9 +471,9 @@ body {
 
 .profile-menu__panel {
   position: absolute;
-  top: calc(100% + var(--spacing-2));
+  bottom: calc(100% + var(--spacing-2));
+  left: 0;
   right: 0;
-  min-width: 13.75rem;
   padding: var(--spacing-2);
   background: var(--bg-surface);
   border: 0.0625rem solid var(--border-default);
@@ -4931,6 +4952,12 @@ partner-order-new-page > .back-link { align-self: flex-start; }
   :root {
     --content-padding: 1rem;
   }
+}
+
+/* Desktop: no topbar, the profile sits in the sidebar; sticky panels start at the top. */
+@media (min-width: 62em) {
+  :root { --topbar-height: 0rem; }
+  .app-topbar { display: none; }
 }
 
 @media (max-width: 47.9375em) {

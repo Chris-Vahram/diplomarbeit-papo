@@ -212,8 +212,9 @@ function renderNav() {
   menu.className = "profile-menu";
   menu.innerHTML = `
     <button type="button" class="profile-menu__button" aria-haspopup="true" aria-expanded="false">
-      <span class="profile-menu__avatar">${escapeHtml(initials(session.username))}</span>
-      <i data-lucide="chevron-down" class="profile-menu__caret"></i>
+      <span class="profile-menu__avatar" aria-hidden="true">${escapeHtml(initials(session.username))}</span>
+      <span class="profile-menu__label">${escapeHtml(session.username)}</span>
+      <i data-lucide="chevrons-up-down" class="profile-menu__caret"></i>
     </button>
     <div class="profile-menu__panel" hidden>
       <div class="profile-menu__identity">
@@ -253,6 +254,7 @@ function renderNav() {
   });
 
   window.lucide?.createIcons();
+  if (session.isCompany) loadCompanyName(renderGeneration);
   refreshOrdersBadge();
   refreshInquiriesBadge();
   refreshShopReviewsBadge();
@@ -260,6 +262,26 @@ function renderNav() {
 
 function setPartnerPortalLabel(name) {
   appRole.textContent = name ? `Partnerportal der Firma ${name}` : "Partnerportal";
+  if (name) setProfileName(name);
+}
+
+// Profile entry at the bottom of the sidebar: initials and company name.
+function setProfileName(name) {
+  const label = appUser.querySelector(".profile-menu__label");
+  const avatar = appUser.querySelector(".profile-menu__avatar");
+  if (label) label.textContent = name;
+  if (avatar) avatar.textContent = initials(name);
+}
+
+async function loadCompanyName(generation) {
+  try {
+    const profile = await apiFetch("/company/profile");
+    if (generation === renderGeneration && getSession()?.isCompany && profile.businessName) {
+      setProfileName(profile.businessName);
+    }
+  } catch {
+    // The login name stays.
+  }
 }
 
 function showPartnerPortalRetry() {
