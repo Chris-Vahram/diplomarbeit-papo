@@ -65,22 +65,24 @@ public class PublicShopResource {
     @GET
     @Path("/theme")
     public JsonNode theme(@PathParam("kennung") String kennung) {
-        return pageService.parse(pageService.theme(onlineShop(kennung)).publishedTheme);
+        return pageService.live(onlineShop(kennung)).theme();
     }
 
     @GET
     @Path("/navigation")
     public PublicNavigationDto navigation(@PathParam("kennung") String kennung) {
-        return PublicNavigationDto.of(onlineShop(kennung), pageService);
+        PartnerShop shop = onlineShop(kennung);
+        return PublicNavigationDto.of(shop, pageService.live(shop), pageService);
     }
 
     @GET
     @Path("/pages/{segment}")
     public PublicPageDto page(@PathParam("kennung") String kennung, @PathParam("segment") String segment) {
-        ShopPage page = pageService.onlinePage(onlineShop(kennung), segment)
+        // Only the live snapshot: draft pages, metadata and design never reach visitors.
+        JsonNode page = pageService.live(onlineShop(kennung)).onlinePage(segment)
                 .orElseThrow(() -> new ApiException(404, "Diese Seite gibt es nicht."));
-        return new PublicPageDto(page.segment, page.menuName, page.slot, page.seoTitle, page.seoDescription,
-                pageService.parse(page.publishedContent).get("blocks"));
+        return new PublicPageDto(page.path("segment").asText(), page.path("menuName").asText(), ShopState.slot(page),
+                textOrNull(page, "seoTitle"), textOrNull(page, "seoDescription"), page.get("blocks"));
     }
 
     // Legal system pages (shop-legal spec): the company's texts, or a marked placeholder.
@@ -134,7 +136,7 @@ public class PublicShopResource {
                 .build();
     }
 
-    // Shop's own uploads, only while a published online page shows them (shop-assets spec).
+    // Shop's own uploads, only while an online page of the live snapshot shows them (shop-assets spec).
     @GET
     @Path("/assets/{id}")
     @Produces(MediaType.WILDCARD)
@@ -189,6 +191,10 @@ public class PublicShopResource {
                            @HeaderParam("Host") String host, String body) {
         statisticsService.record(onlineShop(kennung), body, userAgent, host);
         return Response.noContent().build();
+    }
+
+    private static String textOrNull(JsonNode node, String field) {
+        return node.hasNonNull(field) ? node.get(field).asText() : null;
     }
 
     private PartnerShop onlineShop(String kennung) {

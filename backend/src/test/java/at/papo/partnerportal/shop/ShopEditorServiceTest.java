@@ -8,7 +8,6 @@ import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.partner.Partner;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -21,7 +20,6 @@ import java.util.concurrent.Callable;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,6 +28,9 @@ class ShopEditorServiceTest {
 
     @Inject
     ShopEditorService editorService;
+
+    @Inject
+    ShopPublicationService publicationService;
 
     @Inject
     ObjectMapper json;
@@ -87,7 +88,7 @@ class ShopEditorServiceTest {
     }
 
     @Test
-    void firstSetupPublishesTheChosenStyleOnce() {
+    void firstSetupSetsTheChosenStyleInTheDraftOnly() {
         long partnerId = createPartner();
         assertTrue(tx(() -> editorService.pages(partner(partnerId))).setupNeeded());
         assertEquals("Diesen Stil gibt es nicht.", rejection(() -> editorService.setup(partner(partnerId),
@@ -98,13 +99,17 @@ class ShopEditorServiceTest {
         assertFalse(list.setupNeeded());
         ShopPageDto home = tx(() -> pageBySegment(partnerId, "startseite"));
         ShopPageDetailDto detail = tx(() -> editorService.page(partner(partnerId), home.id()));
-        assertEquals("Gutes Werkzeug, ehrliche Beratung", detail.published().at("/blocks/0/config/title").asText());
-        assertEquals(detail.published(), detail.draft());
-        assertTrue(home.restorable());
+        assertEquals("Gutes Werkzeug, ehrliche Beratung", detail.draft().at("/blocks/0/config/title").asText());
         ShopThemeDto theme = tx(() -> editorService.theme(partner(partnerId)));
-        assertEquals("#2F4A3A", theme.published().at("/colors/primary").asText());
-        assertEquals("handwerk", theme.published().at("/form").asText());
-        assertFalse(theme.draftChanged());
+        assertEquals("#2F4A3A", theme.draft().at("/colors/primary").asText());
+        assertEquals("handwerk", theme.draft().at("/form").asText());
+        // The live shop is unchanged until the partner publishes (shop-templates spec).
+        assertTrue(list.draftChanged());
+        assertFalse(list.restorable());
+        String live = tx(() -> ShopSnapshot.<ShopSnapshot>find("shop.partner.id = ?1 and kind = ?2", partnerId,
+                ShopSnapshot.Kind.LIVE).firstResult().content);
+        assertFalse(live.contains("Gutes Werkzeug"));
+        assertFalse(live.contains("#2F4A3A"));
 
         assertEquals("Der Shop ist bereits eingerichtet.", rejection(() -> editorService.setup(partner(partnerId),
                 new ShopEditorRequests.Setup("kraeftig"))));
@@ -156,14 +161,15 @@ class ShopEditorServiceTest {
         ShopPageDetailDto created = tx(() -> editorService.createPage(partner(partnerId),
                 new ShopEditorRequests.CreatePage("Kontakt", "kontakt", "seite-kontakt")));
         assertFalse(created.page().online());
-        assertNull(created.published());
         assertEquals(2, created.draft().get("blocks").size());
         assertTrue(created.draft().at("/blocks/1/id").asText().matches("[0-9a-f-]{36}"));
+        assertEquals(created.revision().before() + 1, created.revision().after());
 
         // Catalogue templates pass the publish checks as they are (shop-templates "Template quality").
-        ShopPageDto published = tx(() -> editorService.publish(partner(partnerId), created.page().id(),
-                created.page().version()));
-        assertTrue(published.online());
+        ShopPageDto online = tx(() -> editorService.setOnline(partner(partnerId), created.page().id(),
+                new ShopEditorRequests.Online(true, created.page().version())));
+        assertTrue(online.online());
+        ShopPageListDto published = tx(() -> publicationService.publish(partner(partnerId), online.revision().after()));
         assertFalse(published.draftChanged());
 
         assertEquals("Diese Vorlage gibt es nicht.", rejection(() -> editorService.createPage(partner(partnerId),
@@ -174,49 +180,26 @@ class ShopEditorServiceTest {
     }
 
     @Test
-    void staleVersionIsRejectedForDraftsSettingsAndPublish() throws Exception {
+    void staleVersionIsRejectedForDraftsAndSettings() throws Exception {
         long partnerId = createPartner();
         ShopPageDto loaded = tx(() -> pageBySegment(partnerId, "startseite"));
         ShopPageDto first = saveDraft(partnerId, loaded, block("heading-text", "{\"heading\":\"Erster Tab\"}"));
         assertTrue(first.version() > loaded.version());
-        assertTrue(first.draftChanged());
+        assertEquals(first.revision().before() + 1, first.revision().after());
 
         // Second tab still holds the version it loaded.
         assertEquals(ShopEditorService.PAGE_CONFLICT,
                 rejection(() -> saveDraft(partnerId, loaded, block("heading-text", "{\"heading\":\"Zweiter Tab\"}"))));
         assertEquals(ShopEditorService.PAGE_CONFLICT, rejection(() -> editorService.updateSettings(partner(partnerId),
                 loaded.id(), new ShopEditorRequests.PageSettings("Start", null, null, null, loaded.version()))));
-        assertEquals(ShopEditorService.PAGE_CONFLICT,
-                rejection(() -> editorService.publish(partner(partnerId), loaded.id(), loaded.version())));
+        assertEquals(ShopEditorService.PAGE_CONFLICT, rejection(() -> editorService.setOnline(partner(partnerId),
+                loaded.id(), new ShopEditorRequests.Online(true, loaded.version()))));
 
-        // Saving unchanged content does not invalidate other editors.
+        // Saving unchanged content does not invalidate other editors or the shop draft.
         ShopPageDto same = saveDraft(partnerId, first, tx(() ->
                 editorService.page(partner(partnerId), first.id()).draft().get("blocks").get(0).toString()));
         assertEquals(first.version(), same.version());
-    }
-
-    @Test
-    void restoreSwapsInThePreviousPublishedVersion() throws Exception {
-        long partnerId = createPartner();
-        ShopPageDto home = tx(() -> pageBySegment(partnerId, "startseite"));
-        String template = tx(() -> editorService.page(partner(partnerId), home.id()).published().toString());
-        assertFalse(home.restorable());
-
-        ShopPageDto saved = saveDraft(partnerId, home, block("heading-text", "{\"heading\":\"Neu\"}"));
-        ShopPageDto published = tx(() -> editorService.publish(partner(partnerId), saved.id(), saved.version()));
-        assertTrue(published.restorable());
-
-        ShopPageDetailDto restored = tx(() -> editorService.restore(partner(partnerId), home.id(), published.version()));
-        assertEquals(template, restored.published().toString());
-        assertEquals(template, restored.draft().toString());
-        assertTrue(restored.page().restorable());
-        assertTrue(tx(() -> ShopPage.<ShopPage>findById(home.id()).previousPublishedContent.contains("Neu")));
-
-        long freePartner = createPartner();
-        ShopPageDetailDto free = tx(() -> editorService.createPage(partner(freePartner),
-                new ShopEditorRequests.CreatePage("Neu", "neu", null)));
-        assertTrue(rejection(() -> editorService.restore(partner(freePartner), free.page().id(), free.page().version()))
-                .contains("keine vorherige"));
+        assertEquals(same.revision().before(), same.revision().after());
     }
 
     @Test
@@ -260,6 +243,8 @@ class ShopEditorServiceTest {
                 reordered.pages().stream().map(ShopPageDto::segment).toList());
         // Position is excluded from the optimistic lock: an open editor can keep saving.
         assertEquals(free.page().version(), reordered.pages().get(0).version());
+        // ... but it is a draft change of the shop.
+        assertEquals(reordered.revision().before() + 1, reordered.revision().after());
 
         assertTrue(rejection(() -> editorService.reorder(partner(partnerId),
                 new ShopEditorRequests.PageOrder(reversed.subList(0, 2)))).contains("nicht mehr aktuell"));
@@ -291,85 +276,22 @@ class ShopEditorServiceTest {
     }
 
     @Test
-    void themeDraftStaysPrivateUntilPublishedAndOverridesSurvive() throws Exception {
-        long partnerId = createPartner();
-        ShopPageDto home = tx(() -> pageBySegment(partnerId, "startseite"));
-        ShopPageDto saved = saveDraft(partnerId, home,
-                block("heading-text", "{\"heading\":\"Grün\",\"colors\":{\"primary\":\"#0A5C36\"}}"));
-        tx(() -> editorService.publish(partner(partnerId), saved.id(), saved.version()));
-        String publishedPage = tx(() -> ShopPage.<ShopPage>findById(home.id()).publishedContent);
-
-        ShopThemeDto theme = tx(() -> editorService.theme(partner(partnerId)));
-        assertFalse(theme.fonts().isEmpty());
-        ObjectNode draft = theme.draft().deepCopy();
-        ((ObjectNode) draft.get("colors")).put("primary", "#AA0000");
-        ShopThemeDto savedTheme = tx(() -> editorService.saveThemeDraft(partner(partnerId),
-                new ShopEditorRequests.ThemeDraft(draft, theme.version())));
-        assertTrue(savedTheme.draftChanged());
-        assertEquals("#1B3A57", savedTheme.published().at("/colors/primary").asText());
-
-        assertEquals(ShopEditorService.THEME_CONFLICT, rejection(() -> editorService.saveThemeDraft(partner(partnerId),
-                new ShopEditorRequests.ThemeDraft(draft, theme.version()))));
-        assertEquals(ShopEditorService.THEME_CONFLICT,
-                rejection(() -> editorService.publishTheme(partner(partnerId), theme.version())));
-
-        ShopThemeDto published = tx(() -> editorService.publishTheme(partner(partnerId), savedTheme.version()));
-        assertEquals("#AA0000", published.published().at("/colors/primary").asText());
-        assertFalse(published.draftChanged());
-        // Block overrides live in the page snapshot and are untouched by theme publishing.
-        assertEquals(publishedPage, tx(() -> ShopPage.<ShopPage>findById(home.id()).publishedContent));
-        assertTrue(publishedPage.contains("#0A5C36"));
-    }
-
-    // shop-design-assistant "Publish gating": the server re-checks contrast blockers.
-    @Test
-    void unreadableTextStopsPageAndDesignPublishing() throws Exception {
-        long partnerId = createPartner();
-        ShopPageDto home = tx(() -> pageBySegment(partnerId, "startseite"));
-        ShopPageDto grey = saveDraft(partnerId, home,
-                block("heading-text", "{\"heading\":\"Hallo\",\"background\":\"surface\",\"colors\":{\"text\":\"#BBBBBB\"}}"));
-        String pageRejection = rejection(() -> editorService.publish(partner(partnerId), grey.id(), grey.version()));
-        assertTrue(pageRejection.startsWith("Text ist kaum lesbar, deshalb kann diese Seite nicht veröffentlicht werden."),
-                pageRejection);
-        assertFalse(tx(() -> ShopPage.<ShopPage>findById(home.id()).publishedContent).contains("#BBBBBB"));
-
-        ShopThemeDto theme = tx(() -> editorService.theme(partner(partnerId)));
-        ObjectNode draft = theme.draft().deepCopy();
-        ((ObjectNode) draft.get("colors")).put("text", "#DDDDDD");
-        ShopThemeDto savedTheme = tx(() -> editorService.saveThemeDraft(partner(partnerId),
-                new ShopEditorRequests.ThemeDraft(draft, theme.version())));
-        String themeRejection = rejection(() -> editorService.publishTheme(partner(partnerId), savedTheme.version()));
-        assertTrue(themeRejection.contains("Text auf dem Seitenhintergrund: Kontrast"), themeRejection);
-        assertEquals(theme.published(), tx(() -> editorService.theme(partner(partnerId))).published());
-    }
-
-    @Test
-    void republishingUnchangedContentKeepsTheRestorePoint() throws Exception {
-        long partnerId = createPartner();
-        ShopPageDto home = tx(() -> pageBySegment(partnerId, "startseite"));
-        String template = tx(() -> editorService.page(partner(partnerId), home.id()).published().toString());
-        ShopPageDto saved = saveDraft(partnerId, home, block("heading-text", "{\"heading\":\"Neu\"}"));
-        ShopPageDto first = tx(() -> editorService.publish(partner(partnerId), saved.id(), saved.version()));
-        ShopPageDto second = tx(() -> editorService.publish(partner(partnerId), first.id(), first.version()));
-        ShopPageDetailDto restored = tx(() -> editorService.restore(partner(partnerId), home.id(), second.version()));
-        assertEquals(template, restored.published().toString());
-    }
-
-    @Test
     void linkedOnlinePageKeepsItsAddressAndStaysOnline() throws Exception {
         long partnerId = createPartner();
         ShopPageDetailDto team = tx(() -> editorService.createPage(partner(partnerId),
                 new ShopEditorRequests.CreatePage("Team", "team", null)));
-        ShopPageDto online = tx(() -> editorService.publish(partner(partnerId), team.page().id(), team.page().version()));
+        ShopPageDto online = tx(() -> editorService.setOnline(partner(partnerId), team.page().id(),
+                new ShopEditorRequests.Online(true, team.page().version())));
         ShopPageDto home = tx(() -> pageBySegment(partnerId, "startseite"));
-        ShopPageDto linked = saveDraft(partnerId, home,
+        // A link in the draft is enough; nothing has to be published (shop-builder spec).
+        saveDraft(partnerId, home,
                 block("hero", "{\"title\":\"Hallo\",\"buttonLabel\":\"Team\",\"buttonPage\":\"team\"}"));
-        tx(() -> editorService.publish(partner(partnerId), linked.id(), linked.version()));
 
-        String expected = "Auf diese Seite verlinkt noch: Startseite. Bitte dort zuerst den Link ändern und veröffentlichen.";
+        String expected = "Auf diese Seite verlinkt noch: Startseite. Bitte dort zuerst den Link ändern.";
         assertEquals(expected, rejection(() -> editorService.updateSettings(partner(partnerId), online.id(),
                 new ShopEditorRequests.PageSettings("Team", "wir", null, null, online.version()))));
-        assertEquals(expected, rejection(() -> editorService.unpublish(partner(partnerId), online.id())));
+        assertEquals(expected, rejection(() -> editorService.setOnline(partner(partnerId), online.id(),
+                new ShopEditorRequests.Online(false, online.version()))));
         assertEquals(expected, rejection(() -> {
             editorService.delete(partner(partnerId), online.id());
             return null;
@@ -386,16 +308,5 @@ class ShopEditorServiceTest {
         JsonNode draft = content(block("spacer", "{}"));
         assertEquals("Die Versionsangabe fehlt. Bitte die Seite neu laden.", rejection(() ->
                 editorService.saveDraft(partner(partnerId), home.id(), new ShopEditorRequests.Draft(draft, null))));
-    }
-
-    @Test
-    void draftMayLinkAnOfflinePageButPublishMayNot() throws Exception {
-        long partnerId = createPartner();
-        tx(() -> editorService.createPage(partner(partnerId), new ShopEditorRequests.CreatePage("Entwurf", "entwurf", null)));
-        ShopPageDto home = tx(() -> pageBySegment(partnerId, "startseite"));
-        ShopPageDto saved = saveDraft(partnerId, home,
-                block("hero", "{\"title\":\"Hallo\",\"buttonLabel\":\"Los\",\"buttonPage\":\"entwurf\"}"));
-        assertTrue(rejection(() -> editorService.publish(partner(partnerId), saved.id(), saved.version()))
-                .contains("verlinkte Seite"));
     }
 }

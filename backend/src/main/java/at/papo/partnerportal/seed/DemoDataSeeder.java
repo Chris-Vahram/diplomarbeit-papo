@@ -47,6 +47,7 @@ import at.papo.partnerportal.shop.PartnerShop;
 import at.papo.partnerportal.shop.ShopKennung;
 import at.papo.partnerportal.shop.ShopPage;
 import at.papo.partnerportal.shop.ShopPageService;
+import at.papo.partnerportal.shop.ShopPublicationService;
 import at.papo.partnerportal.training.PartnerTraining;
 import at.papo.partnerportal.training.PartnerOwnership;
 import io.quarkus.runtime.LaunchMode;
@@ -128,6 +129,9 @@ public class DemoDataSeeder {
 
     @Inject
     ShopPageService shopPageService;
+
+    @Inject
+    ShopPublicationService shopPublicationService;
 
     // Company 1 of the current seed run (set by seedCompanyProfile).
     private CompanyProfile company;
@@ -611,7 +615,7 @@ public class DemoDataSeeder {
         return new Address(street, postalCode, city, "AT");
     }
 
-    // Released shop of partner-demo with a published "Kontakt" page carrying the inquiry form,
+    // Released shop of partner-demo with a live "Kontakt" page carrying the inquiry form,
     // so the shop-inquiries flow (article link, form, inbox) works after every dev restart.
     private void seedDemoShop() {
         Partner partner = Partner.find("partnerNumber", "PARTNER-DEMO").firstResult();
@@ -632,7 +636,8 @@ public class DemoDataSeeder {
                   {"id": "%s", "type": "inquiry-form", "config": {"heading": "Ihre Anfrage",
                     "text": "Wir melden uns so bald wie möglich bei Ihnen.", "spacing": "large"}}
                 ]}""".formatted(UUID.randomUUID(), UUID.randomUUID());
-        shopPageService.publish(kontakt);
+        shopPageService.setOnline(kontakt, true);
+        shopPublicationService.publish(partner, shop.draftRevision);
     }
 
     // A few trainings of partner-demo on the seeded Fachbereiche (add-partner-training-model 1.6):

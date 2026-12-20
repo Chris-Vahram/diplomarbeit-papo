@@ -25,6 +25,7 @@ class PartnerShopPage extends HTMLElement {
         <dl id="shop-details" class="profile-readonly shop-panel__details" hidden>
           <dt>Kennung</dt><dd id="shop-kennung"></dd>
           <dt>Öffentlicher Link</dt><dd id="shop-link"></dd>
+          <dt>Bearbeitungsstand</dt><dd id="shop-draft-state"></dd>
         </dl>
         <p id="shop-error" class="trade-proof-card__error" role="alert" hidden></p>
         <button type="button" class="button-secondary" id="shop-retry" hidden>Erneut laden</button>
@@ -56,6 +57,10 @@ class PartnerShopPage extends HTMLElement {
 
   render(shop) {
     this.querySelector("#shop-kennung").textContent = shop.kennung;
+    // shop-publication "Change indicator": draft compared with the live shop.
+    this.querySelector("#shop-draft-state").textContent = shop.draftChanged
+      ? "Unveröffentlichte Änderungen – im Editor mit „Shop veröffentlichen“ übernehmen"
+      : "Alles veröffentlicht";
     renderShopStatus(this, shop);
   }
 }

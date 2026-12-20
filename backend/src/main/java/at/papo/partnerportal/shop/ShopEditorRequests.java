@@ -29,7 +29,11 @@ public final class ShopEditorRequests {
     public record Draft(JsonNode content, Long version) {
     }
 
-    public record Version(Long version) {
+    public record Online(Boolean online, Long version) {
+    }
+
+    // draftRevision: the shop-draft version the editor last saw (shop-publication spec).
+    public record Publish(Long draftRevision) {
     }
 
     public record PageOrder(List<Long> pageIds) {

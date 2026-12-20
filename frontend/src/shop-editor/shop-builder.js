@@ -25,6 +25,8 @@ import { countText, findingsHtml, summaryText, worstSeverity } from "./assistant
 // "Seiten", "Design" and "Bilder". Drafts are saved as whole pages with the loaded version
 // (Decision 1); undo/redo is a client-side snapshot stack (Decision 2). The design assistant
 // (shop-design-assistant spec) checks the drafts on every change and gates publishing.
+// Everything edited here is the shop draft; "Shop veröffentlichen" puts the whole draft live
+// at once (shop-publication spec) with the shop-draft version this editor last saw.
 
 const AUTOSAVE_MS = 1500;
 const SMALL_SCREEN = window.matchMedia("(max-width: 767px)");
@@ -78,7 +80,7 @@ function previewMarkers(findings) {
   return markers;
 }
 
-// A publish the server refused (its blocker check, design.md Decision 2), shown like a finding.
+// A publication the server refused (its check of the whole draft), shown like a finding.
 function serverFinding(message) {
   return {
     id: "server",
@@ -89,6 +91,14 @@ function serverFinding(message) {
     why: message,
     fix: "Beheben Sie den genannten Punkt und veröffentlichen Sie dann erneut.",
   };
+}
+
+// Place of a finding on a page with these blocks, e.g. "Abschnitt 2 · Bild".
+function findingPlace(finding, blocks) {
+  if (finding.scope === "theme") return "Design";
+  const index = blocks.findIndex((block) => block.id === finding.blockId);
+  if (index === -1) return "Ganze Seite";
+  return `Abschnitt ${index + 1} · ${BLOCK_TYPES[blocks[index].type]?.label ?? ""}`;
 }
 
 class ShopBuilder extends HTMLElement {
@@ -115,7 +125,11 @@ class ShopBuilder extends HTMLElement {
   // ({ [assetId]: { sizeBytes, width } }) for the image rules.
   #findings = [];
   #imageInfo = {};
-  #publishKind = null;
+  // Shop-draft version as last seen by this editor (unify-shop-publication Decision 3).
+  #revision = null;
+  #ownRevisions = new Map(); // before -> after of own saves not yet joined to #revision
+  // Findings of the last publish check, per page ({ page, blocks, findings }), for "Zum Problem springen".
+  #publishGroups = [];
 
   #saveTimer = null;
   #saving = null;
@@ -129,7 +143,7 @@ class ShopBuilder extends HTMLElement {
   #themeSaving = null;
 
   // PartnerShopDto, for the public link in the small-screen hint; its status also decides
-  // whether published pages are publicly visible (reloaded on every #load).
+  // whether the live shop is publicly visible (reloaded on every #load).
   set shop(value) {
     this.#shop = value;
     if (SMALL_SCREEN.matches) this.#renderSmallScreenHint();
@@ -221,6 +235,11 @@ class ShopBuilder extends HTMLElement {
           <button type="button" data-device="desktop" aria-pressed="true">Computer</button>
           <button type="button" data-device="mobile" aria-pressed="false">Handy</button>
         </div>
+        <div class="builder-publish" role="group" aria-label="Veröffentlichen">
+          <span class="builder-publish__state" id="builder-shop-state" aria-live="polite"></span>
+          <button type="button" class="button-secondary" id="builder-restore" hidden>Vorherigen Stand laden</button>
+          <button type="button" class="button-primary" id="builder-publish">Shop veröffentlichen</button>
+        </div>
       </header>
       <div class="builder" data-tab="edit">
 
@@ -228,16 +247,13 @@ class ShopBuilder extends HTMLElement {
           <label class="builder-pagebar__select">Seite
             <select id="builder-page-select"></select>
           </label>
-          <span class="builder-pagebar__state" id="builder-page-state"></span>
           <span class="builder-save" id="builder-save" aria-live="polite"></span>
           <button type="button" class="button-secondary" id="builder-retry" hidden>Erneut versuchen</button>
           <span class="builder-pagebar__spacer"></span>
           <button type="button" class="button-secondary" id="builder-template">Vorlage wählen</button>
           <button type="button" class="builder-icon" id="builder-undo" title="Rückgängig (Strg+Z)" aria-label="Rückgängig" disabled>↶</button>
           <button type="button" class="builder-icon" id="builder-redo" title="Wiederholen (Strg+Umschalt+Z)" aria-label="Wiederholen" disabled>↷</button>
-          <button type="button" class="button-secondary" id="builder-restore" title="Vorherige veröffentlichte Version wiederherstellen" hidden>Wiederherstellen</button>
           <button type="button" class="assistant-status" id="builder-assistant" title="Hinweise des Gestaltungs-Assistenten anzeigen"></button>
-          <button type="button" class="button-primary" id="builder-publish">Seite veröffentlichen</button>
         </div>
 
         <div class="builder-body">
@@ -282,7 +298,7 @@ class ShopBuilder extends HTMLElement {
           </aside>
         </div>
 
-        <modal-dialog title="Seite wurde geändert" id="builder-conflict">
+        <modal-dialog title="Shop wurde geändert" id="builder-conflict">
           <p id="builder-conflict-text">Diese Seite wurde inzwischen geändert. Bitte neu laden.</p>
           <p class="builder-hint">Wahrscheinlich ist der Shop in einem zweiten Fenster oder von einer Kollegin bzw. einem Kollegen geöffnet. Ihre letzten Änderungen in diesem Fenster gehen beim Neuladen verloren.</p>
           <div class="entity-form__actions">
@@ -290,11 +306,12 @@ class ShopBuilder extends HTMLElement {
           </div>
         </modal-dialog>
 
-        <modal-dialog title="Vorherige Version wiederherstellen" id="builder-restore-dialog">
-          <p>Die zuletzt davor veröffentlichte Version dieser Seite wird wieder öffentlich und ersetzt Ihren Entwurf.</p>
+        <modal-dialog title="Vorherigen Stand laden" id="builder-restore-dialog">
+          <p>Der Stand Ihres Shops vor der letzten Veröffentlichung wird in den Editor geladen. Ihr aktueller Entwurf wird ersetzt.</p>
+          <p class="builder-hint">Der öffentliche Shop bleibt unverändert, bis Sie „Shop veröffentlichen“ wählen.</p>
           <div class="entity-form__actions">
             <button type="button" class="button-secondary" data-close>Abbrechen</button>
-            <button type="button" class="button-primary" id="builder-restore-confirm">Wiederherstellen</button>
+            <button type="button" class="button-primary" id="builder-restore-confirm">Stand laden</button>
           </div>
         </modal-dialog>
 
@@ -347,8 +364,7 @@ class ShopBuilder extends HTMLElement {
       if (event.target.closest("[data-publish-close]")) publishDialog.close();
       if (!event.target.closest("[data-publish-confirm]")) return;
       publishDialog.close();
-      if (this.#publishKind === "theme") this.#publishTheme({ confirmed: true });
-      else this.#publish({ confirmed: true });
+      this.#publish({ confirmed: true });
     });
     this.querySelector("#builder-restore").addEventListener("click", () => this.querySelector("#builder-restore-dialog").open());
     this.querySelector("#builder-restore-confirm").addEventListener("click", () => this.#restore());
@@ -409,7 +425,6 @@ class ShopBuilder extends HTMLElement {
     this.querySelector("shop-page-manager").beforeChange = (pageId) =>
       (pageId === this.#page?.id ? this.#flush() : Promise.resolve(true));
     this.addEventListener("theme-change", (event) => this.#onThemeChange(event.detail.theme));
-    this.addEventListener("theme-publish", () => this.#publishTheme());
   }
 
   async #load() {
@@ -424,6 +439,8 @@ class ShopBuilder extends HTMLElement {
       this.#shop = shop;
       this.querySelector("shop-page-manager").notVisible = shopNotVisibleReason(shop);
       this.#pages = pages;
+      this.#revision = pages.draftRevision;
+      this.#ownRevisions.clear();
       this.#theme = theme;
       this.#themeDraft = theme.draft;
       this.#preview = preview;
@@ -488,7 +505,9 @@ class ShopBuilder extends HTMLElement {
     }
   }
 
-  #onPagesChanged({ list, page }) {
+  // revision: shop-draft version of the change behind this update (from the page manager).
+  #onPagesChanged({ list, page, revision }) {
+    this.#trackRevision(revision ?? list?.revision ?? page?.revision);
     if (list) {
       this.#pages = list;
       const current = list.pages.find((candidate) => candidate.id === this.#page?.id);
@@ -506,108 +525,147 @@ class ShopBuilder extends HTMLElement {
     this.querySelector("shop-page-manager").list = this.#pages;
   }
 
-  async #refreshPages() {
-    this.#pages = await apiFetch("/partner/shop/pages");
-    this.querySelector("shop-page-manager").list = this.#pages;
+  // Follows the shop-draft version along the editor's own saves, which may answer out of order
+  // (page and design save in parallel). A save of another window leaves a gap in the chain,
+  // so the editor keeps its older version and publishing asks for a reload.
+  #trackRevision(revision) {
+    if (!revision) return;
+    this.#ownRevisions.set(revision.before, revision.after);
+    while (this.#ownRevisions.has(this.#revision)) {
+      const next = this.#ownRevisions.get(this.#revision);
+      this.#ownRevisions.delete(this.#revision);
+      if (next === this.#revision) break;
+      this.#revision = next;
+    }
+    if (revision.after !== revision.before && this.#pages) this.#pages = { ...this.#pages, draftChanged: true };
+  }
+
+  #setPages(list) {
+    this.#pages = list;
+    this.querySelector("shop-page-manager").list = list;
     this.#renderPageBar();
   }
 
   #renderPageBar() {
     if (!this.#pages || !this.#page) return;
     this.querySelector("#builder-page-select").innerHTML = this.#pages.pages
-      .map((page) => `<option value="${page.id}"${page.id === this.#page.id ? " selected" : ""}>${escapeHtml(page.menuName)}${page.online ? "" : " (Entwurf)"}</option>`)
+      .map((page) => `<option value="${page.id}"${page.id === this.#page.id ? " selected" : ""}>${escapeHtml(page.menuName)}${page.online ? "" : " (offline)"}</option>`)
       .join("");
     const page = this.#page;
-    const changed = page.draftChanged || this.#saveTimer || this.#saving;
-    // "Online" only when visitors can really see the page; otherwise "Veröffentlicht".
-    const live = page.online ? (shopNotVisibleReason(this.#shop) ? "Veröffentlicht" : "Online") : null;
-    const state = this.querySelector("#builder-page-state");
-    state.textContent = live
-      ? changed ? `${live} · Änderungen offen` : `${live} · aktuell`
-      : "Entwurf · nicht veröffentlicht";
-    state.title = page.online ? shopNotVisibleReason(this.#shop) ?? "" : "";
-    this.querySelector("#builder-restore").hidden = !page.online || !page.restorable;
+    // Change indicator of the whole shop (shop-publication "Change indicator").
+    const changed = this.#pages.draftChanged || this.#saveTimer || this.#saving || this.#themeTimer || this.#themeSaving;
+    const state = this.querySelector("#builder-shop-state");
+    state.textContent = changed ? "Unveröffentlichte Änderungen" : "Alles veröffentlicht";
+    state.dataset.changed = String(Boolean(changed));
+    state.title = shopNotVisibleReason(this.#shop) ?? "";
+    this.querySelector("#builder-restore").hidden = !this.#pages.restorable;
     // Address line of the preview window, as the page will appear publicly.
     const path = page.slot === "HOME" ? "" : page.slot === "ARTICLE_DETAIL" ? "/artikel/…" : `/${page.segment}`;
     this.querySelector("#builder-frame-url").textContent = `${location.host}/shop/${this.#preview?.shop.kennung ?? ""}${path}`;
-    this.querySelector("#builder-publish").textContent = "Veröffentlichen";
     this.querySelector("#builder-undo").disabled = !this.#history.canUndo;
     this.querySelector("#builder-redo").disabled = !this.#history.canRedo;
   }
 
-  // shop-design-assistant spec "Publish gating": Blocker stop, Warnungen need
-  // "Trotzdem veröffentlichen"; the server re-checks the blockers.
+  // shop-design-assistant spec "Publish gating" over the whole shop draft: Blocker stop,
+  // Warnungen need "Trotzdem veröffentlichen", grouped by page; the server re-checks the
+  // blockers. Offline pages are not public and are not checked (design.md Decision 4).
   async #publish({ confirmed = false } = {}) {
-    const { blockers, warnings } = gate(this.#findings, ["page", "block"]);
-    if (blockers.length || (warnings.length && !confirmed)) {
-      this.#openPublishDialog("page", { blockers, warnings });
-      return;
-    }
-    if (!(await this.#flush())) {
-      showToast("Die Seite konnte nicht gespeichert werden und wurde daher nicht veröffentlicht.", "error");
-      return;
-    }
     const button = this.querySelector("#builder-publish");
     button.disabled = true;
     try {
-      const page = await apiFetch(`/partner/shop/pages/${this.#page.id}/publish`, {
+      if (!(await this.#flush())) {
+        showToast("Die Änderungen konnten nicht gespeichert werden; der Shop wurde daher nicht veröffentlicht.", "error");
+        return;
+      }
+      const groups = await this.#checkShop();
+      const blockers = groups.filter((group) => group.blockers.length);
+      const warnings = groups.filter((group) => group.warnings.length);
+      if (blockers.length || (warnings.length && !confirmed)) {
+        this.#openPublishDialog(blockers.length ? { blockers } : { warnings });
+        return;
+      }
+      this.#setPages(await apiFetch("/partner/shop/publish", {
         method: "POST",
-        body: JSON.stringify({ version: this.#page.version }),
-      });
-      this.#replacePage(page);
-      await this.#refreshPages();
+        body: JSON.stringify({ draftRevision: this.#revision }),
+      }));
       const hidden = shopNotVisibleReason(this.#shop);
       showToast(hidden
-        ? `„${page.menuName}“ ist veröffentlicht. ${hidden}`
-        : `„${page.menuName}“ ist veröffentlicht und im Shop zu sehen.`, hidden ? "info" : "success");
+        ? `Der Shop ist veröffentlicht. ${hidden}`
+        : "Der Shop ist veröffentlicht. Alle Änderungen sind jetzt öffentlich zu sehen.", hidden ? "info" : "success");
     } catch (error) {
       if (error.status === 409 && /inzwischen geändert/.test(error.message)) this.#showConflict(error.message);
-      else if (error.status === 400) this.#openPublishDialog("page", { blockers: [serverFinding(error.message)] });
-      else showToast(error.message, "error");
+      else if (error.status === 400) this.#openPublishDialog({ blockers: [{ page: null, blocks: [], blockers: [serverFinding(error.message)], warnings: [] }] });
+      else showToast(error.message, error.status === 409 ? "info" : "error");
     } finally {
       button.disabled = false;
       this.#renderPageBar();
     }
   }
 
-  #openPublishDialog(kind, { blockers = [], warnings = [] }) {
-    this.#publishKind = kind;
+  // Runs the design assistant on every online page of the draft (the open page with its
+  // local blocks) and on the design once.
+  async #checkShop() {
+    const online = this.#pages.pages.filter((page) => page.online);
+    const details = await Promise.all(online.map((page) => (page.id === this.#page.id
+      ? { page: this.#page, draft: { blocks: this.#blocks } }
+      : apiFetch(`/partner/shop/pages/${page.id}`))));
+    const groups = details.map(({ page, draft }) => {
+      const findings = page.id === this.#page.id
+        ? this.#findings
+        : evaluate({ page, blocks: draft.blocks, theme: this.#themeDraft, images: this.#imageInfo });
+      return { page, blocks: draft.blocks, ...gate(findings, ["page", "block"]) };
+    });
+    groups.push({ page: null, blocks: [], ...gate(this.#findings, ["theme"]) });
+    this.#publishGroups = groups;
+    return groups;
+  }
+
+  // One section per page (and one for the design), so the partner sees where each point is.
+  #openPublishDialog({ blockers = null, warnings = null }) {
     const dialog = this.querySelector("#builder-publish-dialog");
-    const subject = kind === "theme" ? "das Design" : "diese Seite";
-    const where = (finding) => this.#findingPlace(finding);
-    dialog.setAttribute("title", blockers.length ? "Noch nicht veröffentlichen" : "Vor dem Veröffentlichen");
-    dialog.querySelector("[data-publish-body]").innerHTML = blockers.length
-      ? `<p>Bevor Sie ${subject} veröffentlichen können, ${blockers.length === 1 ? "muss dieser Punkt" : "müssen diese Punkte"} behoben sein:</p>
-        ${findingsHtml(blockers, { where })}`
-      : `<p>Sie können ${subject} veröffentlichen. ${warnings.length === 1 ? "Dieser Punkt stört" : "Diese Punkte stören"} aber Ihre Kundinnen und Kunden:</p>
-        ${findingsHtml(warnings, { where })}`;
-    dialog.querySelector("[data-publish-actions]").innerHTML = blockers.length
+    const groups = blockers ?? warnings;
+    const key = blockers ? "blockers" : "warnings";
+    const count = groups.reduce((sum, group) => sum + group[key].length, 0);
+    const sections = groups.map((group) => `<section class="publish-check__group">
+        <h3 class="publish-check__page">${escapeHtml(group.page?.menuName ?? "Design")}</h3>
+        ${findingsHtml(group[key], { where: (finding) => findingPlace(finding, group.blocks), jump: group.page?.id === this.#page.id || !group.page })}
+        ${group.page && group.page.id !== this.#page.id ? `<button type="button" class="button-secondary" data-publish-open="${group.page.id}">Seite öffnen</button>` : ""}
+      </section>`).join("");
+    dialog.setAttribute("title", blockers ? "Noch nicht veröffentlichen" : "Vor dem Veröffentlichen");
+    dialog.querySelector("[data-publish-body]").innerHTML = blockers
+      ? `<p>Bevor Sie den Shop veröffentlichen können, ${count === 1 ? "muss dieser Punkt" : "müssen diese Punkte"} behoben sein:</p>${sections}`
+      : `<p>Sie können den Shop veröffentlichen. ${count === 1 ? "Dieser Punkt stört" : "Diese Punkte stören"} aber Ihre Kundinnen und Kunden:</p>${sections}`;
+    dialog.querySelector("[data-publish-actions]").innerHTML = blockers
       ? `<button type="button" class="button-primary" data-publish-close>Verstanden</button>`
       : `<button type="button" class="button-secondary" data-publish-close>Abbrechen</button>
         <button type="button" class="button-primary" data-publish-confirm>Trotzdem veröffentlichen</button>`;
+    dialog.querySelectorAll("[data-publish-open]").forEach((open) => open.addEventListener("click", () => {
+      dialog.close();
+      this.#showTab("edit");
+      this.#openPage(Number(open.dataset.publishOpen));
+    }));
     dialog.open();
     window.lucide?.createIcons();
     dialog.querySelector("[data-publish-actions] button").focus();
   }
 
+  // "Vorherigen Stand laden" (shop-publication spec): the previous snapshot becomes the whole
+  // draft; the editor reloads every page from it. Nothing goes live.
   async #restore() {
     this.querySelector("#builder-restore-dialog").close();
-    if (!(await this.#flush())) return;
+    if (!(await this.#flush())) {
+      showToast("Bitte zuerst die offenen Änderungen speichern.", "error");
+      return;
+    }
+    const buttons = [this.querySelector("#builder-restore"), this.querySelector("#builder-restore-confirm")];
+    buttons.forEach((button) => { button.disabled = true; });
     try {
-      const detail = await apiFetch(`/partner/shop/pages/${this.#page.id}/restore`, {
-        method: "POST",
-        body: JSON.stringify({ version: this.#page.version }),
-      });
-      this.#page = detail.page;
-      this.#blocks = detail.draft.blocks;
-      this.#selectedId = null;
-      this.#history.clear();
-      this.#replacePage(detail.page);
-      this.#renderAll();
-      showToast("Die vorherige Version ist wiederhergestellt.", "success");
+      await apiFetch("/partner/shop/restore", { method: "POST" });
+      showToast("Der vorherige Stand ist geladen. Mit „Shop veröffentlichen“ wird er wieder öffentlich.", "success");
+      this.#mount();
     } catch (error) {
-      if (error.status === 409 && /inzwischen geändert/.test(error.message)) this.#showConflict(error.message);
-      else showToast(error.message, "error");
+      showToast(error.message, "error");
+      buttons.forEach((button) => { button.disabled = false; });
     }
   }
 
@@ -893,13 +951,13 @@ class ShopBuilder extends HTMLElement {
     });
   }
 
-  // First-time setup: the server sets pages and design, then the editor reloads everything.
+  // First-time setup: the server sets pages and design in the draft, then the editor reloads.
   async #setup(style) {
     const dialog = this.querySelector("shop-setup-dialog");
     try {
       await apiFetch("/partner/shop/setup", { method: "POST", body: JSON.stringify({ style }) });
       dialog.close();
-      if (style) showToast("Ihr Shop ist eingerichtet. Passen Sie die Seiten jetzt nach Ihren Wünschen an.", "success");
+      if (style) showToast("Ihr Shop ist eingerichtet. Passen Sie die Seiten an und wählen Sie dann „Shop veröffentlichen“.", "success");
       this.#mount();
     } catch (error) {
       showToast(error.message, "error");
@@ -1030,10 +1088,7 @@ class ShopBuilder extends HTMLElement {
   }
 
   #findingPlace(finding) {
-    if (finding.scope === "theme") return "Design";
-    const index = this.#blocks.findIndex((block) => block.id === finding.blockId);
-    if (index === -1) return "Ganze Seite";
-    return `Abschnitt ${index + 1} · ${BLOCK_TYPES[this.#blocks[index].type]?.label ?? ""}`;
+    return findingPlace(finding, this.#blocks);
   }
 
   // Status button: the page-wide list sits in the inspector while no block is selected.
@@ -1137,6 +1192,7 @@ class ShopBuilder extends HTMLElement {
     })
       .then((saved) => {
         if (generation !== this.#saveGeneration) return;
+        this.#trackRevision(saved.revision);
         this.#replacePage(saved);
         if (count === this.#changeCount && !this.#saveTimer) this.#setStatus("saved");
       })
@@ -1199,7 +1255,6 @@ class ShopBuilder extends HTMLElement {
     this.querySelector("shop-design-panel").data = {
       draft: this.#themeDraft,
       fonts: this.#theme.fonts,
-      draftChanged: this.#theme.draftChanged || JSON.stringify(this.#themeDraft) !== JSON.stringify(this.#theme.draft),
       findings: this.#findings.filter((finding) => finding.scope === "theme"),
     };
   }
@@ -1210,6 +1265,7 @@ class ShopBuilder extends HTMLElement {
     this.#themeTimer = setTimeout(() => this.#saveTheme(), AUTOSAVE_MS);
     if (this.#page) this.#refreshAssistant();
     else this.#renderDesignPanel();
+    this.#renderPageBar();
   }
 
   async #saveTheme() {
@@ -1222,6 +1278,7 @@ class ShopBuilder extends HTMLElement {
       body: JSON.stringify({ theme: draft, version: this.#theme.version }),
     })
       .then((theme) => {
+        this.#trackRevision(theme.revision);
         this.#theme = theme;
         this.#themeFailed = false;
         this.#renderDesignPanel();
@@ -1235,34 +1292,9 @@ class ShopBuilder extends HTMLElement {
       })
       .finally(() => {
         this.#themeSaving = null;
+        this.#renderPageBar();
       });
     return this.#themeSaving;
-  }
-
-  async #publishTheme({ confirmed = false } = {}) {
-    const { blockers, warnings } = gate(this.#findings, ["theme"]);
-    if (blockers.length || (warnings.length && !confirmed)) {
-      this.#openPublishDialog("theme", { blockers, warnings });
-      return;
-    }
-    if (this.#themeTimer && !(await this.#saveTheme())) return;
-    if (this.#themeSaving) await this.#themeSaving;
-    try {
-      this.#theme = await apiFetch("/partner/shop/theme/publish", {
-        method: "POST",
-        body: JSON.stringify({ version: this.#theme.version }),
-      });
-      this.#themeDraft = this.#theme.draft;
-      this.#renderDesignPanel();
-      const hidden = shopNotVisibleReason(this.#shop);
-      showToast(hidden
-        ? `Design veröffentlicht. ${hidden}`
-        : "Design veröffentlicht. Alle Online-Seiten zeigen jetzt die neuen Farben und Schriften.", hidden ? "info" : "success");
-    } catch (error) {
-      if (error.status === 409) this.#showConflict(error.message);
-      else if (error.status === 400) this.#openPublishDialog("theme", { blockers: [serverFinding(error.message)] });
-      else showToast(error.message, "error");
-    }
   }
 
   // ---- Preview -----------------------------------------------------------------------
