@@ -87,7 +87,11 @@ public class ProductImportDefinition implements ImportDefinition {
             new ImportField("category", "Kategorie", false, List.of("kategorie", "warengruppe", "category"),
                     "Name einer aktiven Artikelkategorie der Firma.", "Zubehör"),
             new ImportField("imageUrl", "Bild-URL", false, List.of("bild", "image", "foto"),
-                    "Interner Bildverweis (/product-images/…) oder leer.", "")
+                    "Interner Bildverweis (/product-images/…) oder leer.", ""),
+            new ImportField("qualifiesOwnership", "Besitz qualifiziert", false, List.of("besitz qualifiziert"),
+                    "Offen, Ja oder Nein; leer = Offen. Ja benötigt einen aktiven Fachbereich.", "Offen"),
+            new ImportField("requiresInstruction", "Einschulung erforderlich", false, List.of("einschulung erforderlich"),
+                    "Offen, Ja oder Nein; leer = Offen.", "Offen")
     );
 
     @Override
@@ -148,7 +152,32 @@ public class ProductImportDefinition implements ImportDefinition {
         if (!isBlank(available) && parseBoolean(available) == null) {
             errors.add("Verfügbar muss ja/nein bzw. true/false sein.");
         }
+        Boolean qualifies = validateClassification(mappedValues.get("qualifiesOwnership"), "Besitz qualifiziert", errors);
+        validateClassification(mappedValues.get("requiresInstruction"), "Einschulung erforderlich", errors);
+        if (Boolean.TRUE.equals(qualifies)
+                && isBlank(mappedValues.get("specialistArea"))) {
+            errors.add("Qualifizierende Ware braucht einen Fachbereich.");
+        }
         return errors;
+    }
+
+    private static Boolean validateClassification(String value, String label, List<String> errors) {
+        try {
+            return classification(value);
+        } catch (IllegalArgumentException exception) {
+            errors.add(label + ": Bitte Offen, Ja oder Nein wählen.");
+            return null;
+        }
+    }
+
+    private static Boolean classification(String value) {
+        if (isBlank(value)) return null;
+        return switch (value.strip().toLowerCase(java.util.Locale.ROOT)) {
+            case "offen" -> null;
+            case "ja" -> true;
+            case "nein" -> false;
+            default -> throw new IllegalArgumentException("Invalid article classification");
+        };
     }
 
     @Override
@@ -214,6 +243,8 @@ public class ProductImportDefinition implements ImportDefinition {
         String areaCode = blankToNull(mappedValues.get("specialistArea"));
         product.specialistArea = areaCode == null ? null
                 : specialistAreaService.findActiveByCode(product.company, areaCode);
+        product.qualifiesOwnership = classification(mappedValues.get("qualifiesOwnership"));
+        product.requiresInstruction = classification(mappedValues.get("requiresInstruction"));
         product.description = blankToNull(mappedValues.get("description"));
         Boolean available = parseBoolean(mappedValues.get("available"));
         product.available = available == null || available;

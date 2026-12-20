@@ -211,6 +211,11 @@ class CustomerInstructionServiceTest {
         status(409, () -> service.closeWithoutEligiblePerson(company, open.caseId(), open.revision() + 1, reason,
                 "company-demo"));
 
+        assertTrue(service.result(company, open.caseId()).isEmpty());
+        status(409, () -> service.correctPilot(company, open.caseId(), open.revision(), "Zu früh", "tester"));
+        status(409, () -> service.closeWithoutEligiblePerson(company, open.caseId(), open.revision(), reason,
+                "company-demo"));
+        suspendOwnerships();
         var handoff = service.closeWithoutEligiblePerson(company, open.caseId(), open.revision(), reason, "company-demo");
         assertNull(handoff.performingPartnerId());
         assertEquals(CustomerInstructionService.Outcome.KEINE_BERECHTIGTE_PERSON, handoff.outcome());
@@ -220,6 +225,7 @@ class CustomerInstructionServiceTest {
         // The same request again yields the same single handoff.
         assertEquals(handoff, service.closeWithoutEligiblePerson(company, open.caseId(), open.revision(), reason,
                 "company-demo"));
+        status(409, () -> service.closeWithoutEligiblePerson(company, open.caseId(), open.revision(), reason, "other"));
         long revision = QuarkusTransaction.requiringNew().call(() -> {
             CustomerInstruction stored = CustomerInstruction.findById(open.caseId());
             assertEquals("company-demo", stored.closedBy);
@@ -229,15 +235,32 @@ class CustomerInstructionServiceTest {
         status(409, () -> service.closeWithoutEligiblePerson(company, open.caseId(), revision, "Anderer Grund",
                 "company-demo"));
         status(409, () -> service.replace(company, open.caseId(), revision, other, "company-demo"));
+        var correction = service.correctPilot(company, open.caseId(), revision, "Suche fehlerhaft", "tester");
+        var result = service.result(company, open.caseId()).orElseThrow();
+        assertEquals(handoff, result.original());
+        assertEquals(correction, result.correction());
+        status(409, () -> service.closeWithoutEligiblePerson(company, open.caseId(), open.revision(), reason,
+                "company-demo"));
+        long current = service.startPilot(company, order()).orElseThrow().revision();
+        status(409, () -> service.replace(company, open.caseId(), current, replacement, "tester"));
+    }
+
+    private void suspendOwnerships() {
+        QuarkusTransaction.requiringNew().run(() -> PartnerOwnership.update(
+                "reviewRequiredAt = ?1 where product.id = ?2", java.time.Instant.now(), product));
     }
 
     @Test
-    void closedAssignedCaseRejectsConfirmationAndConfirmedCaseCannotClose() {
+    void assignedSellerMustLoseEligibilityBeforeClosure() {
+        suspendOwnerships();
         QuarkusTransaction.requiringNew().run(() -> qualify(Partner.findById(seller),
                 SpecialistArea.findById(area), Product.findById(product)));
         var assigned = service.startPilot(company, order()).orElseThrow();
         assertEquals(Status.ZUGETEILT, assigned.status());
-        service.closeWithoutEligiblePerson(company, assigned.caseId(), assigned.revision(), "Partner nicht erreichbar",
+        status(409, () -> service.closeWithoutEligiblePerson(company, assigned.caseId(), assigned.revision(),
+                "Partner nicht erreichbar", "company-demo"));
+        suspendOwnerships();
+        service.closeWithoutEligiblePerson(company, assigned.caseId(), assigned.revision(), "Berechtigung entzogen",
                 "company-demo");
         long revision = QuarkusTransaction.requiringNew().call(() ->
                 CustomerInstruction.<CustomerInstruction>findById(assigned.caseId()).revision);
@@ -259,6 +282,62 @@ class CustomerInstructionServiceTest {
                 "company-demo"));
         QuarkusTransaction.requiringNew().run(() -> assertEquals(Status.NACHWEIS_VORHANDEN,
                 CustomerInstruction.<CustomerInstruction>findById(assigned.caseId()).status));
+    }
+
+    @Test
+    void correctionPreservesConfirmationAndBlocksNewRelease() throws Exception {
+        var open = service.startPilot(company, order()).orElseThrow();
+        long id = open.caseId();
+        var assigned = service.replace(company, id, open.revision(), replacement, "tester");
+        var original = service.confirmPilot(company, id, assigned.revision(), replacement, "Person", "Beleg");
+        long revision = service.startPilot(company, order()).orElseThrow().revision();
+        assertNull(service.result(company, id).orElseThrow().correction());
+        status(404, () -> service.result(foreignCompany, id));
+        status(404, () -> service.correctPilot(foreignCompany, id, revision, "Falscher Beleg", "tester"));
+        status(400, () -> service.correctPilot(company, id, revision, " ", "tester"));
+        status(400, () -> service.correctPilot(company, id, revision, "a\0b", "tester"));
+        status(409, () -> service.correctPilot(company, id, assigned.revision(), "Falscher Beleg", "tester"));
+
+        var barrier = new CyclicBarrier(2);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var a = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return correctionStatus(id, revision, "Falscher Beleg");
+            });
+            var b = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return correctionStatus(id, revision, "Falsche Person");
+            });
+            assertEquals(List.of(200, 409), IntStream.of(a.get(20, TimeUnit.SECONDS),
+                    b.get(20, TimeUnit.SECONDS)).sorted().boxed().toList());
+        } finally {
+            executor.shutdownNow();
+        }
+        var result = service.result(company, id).orElseThrow();
+        assertEquals(original, result.original());
+        var correction = result.correction();
+        assertEquals(company, correction.companyId());
+        assertEquals(original.serviceKey(), correction.serviceKey());
+        assertEquals("tester", correction.actor());
+        assertTrue(correction.correctedAt() != null);
+        assertTrue(List.of("Falscher Beleg", "Falsche Person").contains(correction.reason()));
+        assertEquals(correction, service.correctPilot(company, id, revision, correction.reason(), "tester"));
+        status(409, () -> service.correctPilot(company, id, revision, correction.reason(), "other"));
+        status(404, () -> service.confirmPilot(company, id, assigned.revision(), other, "Person", "Beleg"));
+        status(409, () -> service.confirmPilot(company, id, assigned.revision(), replacement, "Person", "Beleg"));
+        long current = service.startPilot(company, order()).orElseThrow().revision();
+        status(409, () -> service.replace(company, id, current, other, "tester"));
+        assertEquals(result, service.result(company, id).orElseThrow());
+    }
+
+    private int correctionStatus(long id, long revision, String reason) {
+        try {
+            service.correctPilot(company, id, revision, reason, "tester");
+            return 200;
+        } catch (ApiException exception) {
+            return exception.getStatus();
+        }
     }
 
     @Test

@@ -105,3 +105,18 @@ Der Auftrag liefert Firma, Auftrag, Position, Verkäufer, Fachbereich, Einschulu
 gegebenenfalls Setkomponente und angewendeten Eigenrabatt. Der Vorgang liefert Firma,
 Leistungskennung, Auftragsbezug, ausführenden Partner, Bestätigungszeit und Nachweisstatus.
 Partnerkonto und Person getrennt behandeln, bis P4 beantwortet ist.
+
+## Übergabe an 4T.1 im Pilot vom 20.12.2026
+
+Der interne Aufruf `CustomerInstructionService.result(companyId, caseId)` liefert bei einem offenen
+Fall kein Ergebnis. Bei Abschluss enthält `original()` entweder die Durchführung mit Partner oder
+`KEINE_BERECHTIGTE_PERSON` mit Grund und Zeitpunkt. Die Firma muss die Suche ausdrücklich beenden.
+Ein berechtigter Ersatzpartner verhindert den Abschluss, auch wenn er gerade nicht erreichbar ist.
+
+1. Dieselbe Meldung zweimal lesen. Der Schlüssel aus Firma, `serviceKey` (Auftrag:Position)
+   und Meldungsart (Original oder Korrektur) bleibt gleich. 4T.1 muss diesen Schlüssel zusammen
+   mit der Buchung atomar speichern und zuvor die Zahlung prüfen.
+2. Nach `correctPilot` bleiben Original und separate `correction()` mit Grund, Zeitpunkt und
+   Bearbeiter abrufbar. Die Korrektur sperrt weitere Freigaben. Wurde schon gebucht, kann 4T.1
+   die ursprüngliche Bewegung über den Leistungsschlüssel finden. Andernfalls entfällt die Freigabe.
+3. Der Pilot bietet einen Abruf. Automatische Zustellung, reale Zahlung und Gegenbuchung sind offen.

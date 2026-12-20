@@ -26,11 +26,11 @@ Erledigt: DOI mit Ermächtigung (Punkt 3), durchsichtiger Dialog (Punkt 2), 0C.1
 | 2C.1 | Partner-Stammdaten (Anrede, Titel, Vor-/Nachname, Straße+Hausnummer in einem Feld) | Punkt 9 | M | Chris | 1C | erledigt (PR #91) |
 | 2C.2 | **Nachweise durch die Firma hochladen und einem Partner zuordnen** (Erweiterung Gewerbenachweis-Modul) | Punkt 12 | S | Chris | 2C.1 | erledigt (PR #93, #94) |
 | 2T | Kunden-Mindestdaten + Kundentyp Privat/Firma; schließt A-02 | §8.3, Punkt 16 | M | Tobias | 1T | 2T.a `add-customer-master-data` umgesetzt (15.12.2026, A-02 geschlossen, neu A-09); 2T.b `snapshot-order-addresses` umgesetzt (15.12.2026, Zone nach Lieferland, Snapshot an der Bestellung; A-04 ergänzt, neu A-10) |
-| 3C.1 | Import-Musterdatei + Datenexport Partner und Artikel | Punkt 13 | S | Chris | 1C, 2C.1 | gemergt (PR #95, `add-import-template-and-export`) |
+| 3C.1 | Import-Musterdatei + Datenexport Partner und Artikel | Punkt 13 | S | Chris | 1C, 2C.1 | gemergt (PR #95, `add-import-template-and-export`); optionale Artikelmerkmale gemergt (#109) |
 | 3C.2 | Datenexport Endkunden | Punkt 13 | XS | Chris | 3C.1, 2T | `add-customer-export` gemergt (#103), live geprüft (17.12.). Excel für bestätigte Portal-Endkunden, Suche und Filter über alle Seiten. |
 | 3T | Endkunden-Übersicht für die Firma | Punkt 4 | M | Tobias | 2T | umgesetzt (15.12.2026, `company-endcustomer-overview`; A-11) |
 | 4C | Datenmodell Schulung und Warenbesitz (Fachbereiche, Einschulungsberechtigung), nur Modell + Firmenpflege | §11, Modul B | L | Chris | 1C | `add-partner-training-model` Teil A (Schulungen) gemergt (PR #97). Doku-Aufgabe 3.2 erledigt (#102, A-12). B1 gemergt (#104). B2 gemergt (#106), CI grün (Pilot). Firmenfreigabe für Q1–Q3, Q5, Q7 und Q10 offen. |
-| 4C.2 | Einschulungsvorgang (Zuteilung, Status, Nachweis, Kundenmail) | §11.4–11.6 | M–L | Chris | 4C, **4T.1**; *Firmenregeln* | lokaler Pilot für interne Zuteilung und synthetische Bestätigung; echte Auftragsanbindung offen (aus 4C herausgelöst) |
+| 4C.2 | Einschulungsvorgang (Zuteilung, Status, Nachweis, Kundenmail) | §11.4–11.6 | M–L | Chris | 4C, **4T.1**; *Firmenregeln* | interner Pilot gemergt (#107), Abschluss mit erneuter Prüfung und separater Korrektur im Pilot. Echte Auftragsanbindung offen (aus 4C herausgelöst) |
 | 4T.1 | Provision neu (PP-Basis, Karrierestufen, Bewegungen, „Vorläufige Werte“) | Punkt 8; §6, §10 | XL | Tobias | 1C; *Firmenregeln* | umgesetzt und archiviert (19.12.2026, PR #110), Annahmen K1–K6 bis zur Firmenantwort |
 | 4T.2 | Eigenbestellung des Partners | Punkt 1; §10.2 | M | Tobias | 4T.1 | erledigt, abgenommen und archiviert 19.12.2026 (`partner-internal-order`) |
 | 4T.3 | Partnerwebsite vereinfachen (Bild, Kontakt, Begrüßung; Freigabe durch Firma) | Punkt 14, 15 | L | Tobias | 3T | offen |
@@ -58,9 +58,9 @@ Abschluss. Die [Fragenliste](../Documentation/Fragen_an_die_Firma.md) und die
 
 | Wer | Was unabhängig vorbereitet werden kann | Was noch fehlt |
 |---|---|---|
-| Tobias · 4T.1 | PP/QP aus Bestellpositionen anzeigen, vorläufige Werte kennzeichnen, versionierte Regeln und positive/negative Bewegungen planen. Verkaufsanteil und Bonus separat abbilden. | Firmenregeln und P1 für verbindliche Beträge. Für den tatsächlichen Bonus zusätzlich bestätigte Durchführung, Zahlungsdaten und P3. |
+| Tobias · 4T.1 | Provisionsmodell gemergt (#110). Bonusübergabe und einmalige Buchung gemeinsam prüfen. | Firmenregeln und P1 für verbindliche Beträge. Für den tatsächlichen Bonus zusätzlich bestätigte Durchführung, Zahlungsdaten und P3. |
 | Chris · 4C Teil B | Zwei getrennte Artikelmerkmale und Testfälle für die Berechtigung spezifizieren. Q4, Q6 und Q9 betreffen bereits umgesetzte Schulungen. | Firmenentscheidungen zu Besitz und Nachweis. Die Berechtigung nach §11.3 braucht keine Provisionsberechnung. |
-| Chris · 4C.2 | Statusfolge nach §11.5, Neuzuteilung, Bestätigung und Nachweis mit Beispieldaten planen. | Artikelmerkmale und Fachbereich zum Bestellzeitpunkt, Berechtigung aus 4C, Q8 und P2. Den Ausschluss beim rabattierten Geräteeigenkauf mit 4T.2 abstimmen. |
+| Chris · 4C.2 | Interner Pilot mit Neuzuteilung, Abschluss und Korrektur. Echte Nachweise und Kundenmail offen. | Artikelmerkmale und Fachbereich zum Bestellzeitpunkt, Berechtigung aus 4C, Q8 und P2. Den Ausschluss beim rabattierten Geräteeigenkauf mit 4T.2 abstimmen. |
 | Tobias · 4T.3 | Partnerwebsite unabhängig von der Provision bearbeiten. 3T ist gemergt. | Öffentliche Schulungssymbole folgen separat in 5T.1. |
 
 **Gemeinsame Schnittstelle vor der Umsetzung abstimmen.** Der Auftrag liefert Firma, Position,
@@ -69,8 +69,7 @@ Verkäufer, Fachbereich, Einschulungspflicht, gegebenenfalls Setkomponente und a
 Person, Bestätigungszeit und Nachweisstatus. 4T.1 verknüpft die Leistung mit der passenden Bewegung
 und prüft doppelte Freigaben. Rückabwicklungen referenzieren die ursprüngliche Bewegung.
 
-**Stand im Code bei db21be9.** OrderItem speichert PP, QP und Produktgruppe. Fachbereich und
-Einschulungspflicht fehlen als Momentaufnahme. CommissionRecord ordnet einer Bestellung genau
-einen Datensatz zu. CommissionService berechnet ihn aus Nettowert und Partnerprozentsatz.
-Ein zweiter Empfänger erfordert getrennte Bewegungen. Die bestehende Zuordnung einfach zu überschreiben
-würde den Verkaufsanteil verfälschen. Die Bonusberechnung bleibt eine spätere eigene Aufgabe.
+**Stand 20.12.2026.** #110 liefert Momentaufnahmen für Fachbereich und Einschulungspflicht.
+#111 ergänzt Eigenbestellungen. 4C.2 liefert im Pilot ein Ergebnis je Firma und Leistung sowie
+gegebenenfalls eine separate Korrektur. [Prüffälle und Abruf](../Documentation/Prueffaelle_Einschulung.md).
+Offen bleiben insbesondere die Anbindung echter Aufträge, Zahlungsprüfung und Buchung des Bonus.

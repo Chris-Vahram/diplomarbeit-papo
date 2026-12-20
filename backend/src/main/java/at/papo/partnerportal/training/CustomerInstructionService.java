@@ -121,6 +121,7 @@ public class CustomerInstructionService {
         }
         CustomerInstruction instruction = find(lockCompany(companyId), caseId);
         requireAssignee(instruction, partnerId);
+        rejectCorrected(instruction);
         if (instruction.confirmedAt != null) {
             if (Objects.equals(instruction.confirmedFromRevision, expectedRevision)
                     && instruction.confirmedBy.equals(syntheticActor)
@@ -145,16 +146,12 @@ public class CustomerInstructionService {
     @Transactional
     public PilotHandoff closeWithoutEligiblePerson(Long companyId, Long caseId, long expectedRevision, String reason,
             String actor) {
-        String text = reason == null ? "" : reason.strip();
-        if (text.length() < 3 || text.length() > 500) {
-            throw new ApiException(400, "Bitte einen Grund angeben.");
-        }
-        if (!validReference(actor)) {
-            throw new ApiException(400, "Partner und Bearbeiter angeben.");
-        }
+        String text = validateReason(reason, actor);
         CustomerInstruction instruction = find(lockCompany(companyId), caseId);
+        rejectCorrected(instruction);
         if (instruction.status == CustomerInstruction.Status.KEINE_BERECHTIGTE_PERSON) {
-            if (Objects.equals(instruction.closedFromRevision, expectedRevision) && instruction.closeReason.equals(text)) {
+            if (Objects.equals(instruction.closedFromRevision, expectedRevision)
+                    && instruction.closeReason.equals(text) && actor.equals(instruction.closedBy)) {
                 return handoff(instruction);
             }
             throw new ApiException(409, "Die Einschulung wurde bereits abgeschlossen.");
@@ -163,6 +160,16 @@ public class CustomerInstructionService {
             throw new ApiException(409, "Die bestätigte Einschulung kann nicht mehr abgeschlossen werden.");
         }
         checkRevision(instruction, expectedRevision);
+        // Ownership changes take the company lock. Training changes take the partner lock.
+        var candidates = Partner.<Partner>find("""
+                company = ?1 and id in (select o.partner.id from PartnerOwnership o
+                    where o.company = ?1 and o.specialistArea = ?2 and o.endedOn is null)
+                order by id
+                """, instruction.company, instruction.specialistArea)
+                .withLock(LockModeType.PESSIMISTIC_WRITE).list();
+        if (candidates.stream().anyMatch(p -> trainingService.eligibleForInstruction(p, instruction.specialistArea))) {
+            throw new ApiException(409, "Es gibt noch einen berechtigten Partner in diesem Fachbereich.");
+        }
         instruction.closedFromRevision = expectedRevision;
         instruction.closedAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         instruction.closedBy = actor;
@@ -170,6 +177,65 @@ public class CustomerInstructionService {
         instruction.status = CustomerInstruction.Status.KEINE_BERECHTIGTE_PERSON;
         entityManager.flush();
         return handoff(instruction);
+    }
+
+    public record PilotCorrection(Long companyId, String serviceKey, Instant correctedAt, String reason, String actor) {
+    }
+
+    public record PilotResult(PilotHandoff original, PilotCorrection correction) {
+    }
+
+    @Transactional
+    public Optional<PilotResult> result(Long companyId, Long caseId) {
+        CustomerInstruction instruction = find(lockCompany(companyId), caseId);
+        if (instruction.confirmedAt == null && instruction.closedAt == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new PilotResult(handoff(instruction),
+                instruction.correctedAt == null ? null : correction(instruction)));
+    }
+
+    @Transactional
+    public PilotCorrection correctPilot(Long companyId, Long caseId, long expectedRevision, String reason, String actor) {
+        String text = validateReason(reason, actor);
+        CustomerInstruction instruction = find(lockCompany(companyId), caseId);
+        if (Objects.equals(instruction.correctedFromRevision, expectedRevision)
+                && actor.equals(instruction.correctedBy) && text.equals(instruction.correctionReason)) {
+            return correction(instruction);
+        }
+        rejectCorrected(instruction);
+        checkRevision(instruction, expectedRevision);
+        if (instruction.confirmedAt == null && instruction.closedAt == null) {
+            throw new ApiException(409, "Es liegt noch kein Ergebnis vor.");
+        }
+        instruction.correctedFromRevision = expectedRevision;
+        instruction.correctedAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+        instruction.correctedBy = actor;
+        instruction.correctionReason = text;
+        entityManager.flush();
+        return correction(instruction);
+    }
+
+    private static PilotCorrection correction(CustomerInstruction instruction) {
+        return new PilotCorrection(instruction.company.id, serviceKey(instruction), instruction.correctedAt,
+                instruction.correctionReason, instruction.correctedBy);
+    }
+
+    private static void rejectCorrected(CustomerInstruction instruction) {
+        if (instruction.correctedAt != null) {
+            throw new ApiException(409, "Das Ergebnis wurde bereits korrigiert.");
+        }
+    }
+
+    private static String validateReason(String reason, String actor) {
+        String text = reason == null ? "" : reason.strip();
+        if (text.length() < 3 || text.length() > 500 || text.indexOf(0) >= 0) {
+            throw new ApiException(400, "Bitte einen Grund angeben.");
+        }
+        if (!validReference(actor)) {
+            throw new ApiException(400, "Partner und Bearbeiter angeben.");
+        }
+        return text;
     }
 
     private static void rejectClosed(CustomerInstruction instruction) {
