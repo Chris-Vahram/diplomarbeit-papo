@@ -22,16 +22,16 @@
 
 ## 4. Frontend (essenziell)
 
-- [ ] 4.1 Builder: Knopf „Zur Prüfung einreichen“/„Shop veröffentlichen“, Änderungslisten-Dialog, Status und Zurückziehen
-- [ ] 4.2 „Mein Webshop“: Status, Einreichungszeitpunkt, Ablehnungsgrund mit Änderungen
-- [ ] 4.3 Seite „Shop-Prüfungen“ mit Liste und Zähler in der Navigation
-- [ ] 4.4 Prüfansicht: Vorher/Nachher-Umschalter mit Positionserhalt, Computer/Handy, Änderungsliste mit Sprung und Markierung, Hinweis auf geänderte Einstellungen
-- [ ] 4.5 Seite „Shop-Einstellungen“ mit Bereich Erinnerungen
-- [ ] 4.6 „Webshop“-Dialog: Freigabe-Aktion durch Verweis auf Prüfung ersetzen, Historie anzeigen
+- [x] 4.1 Builder: Knopf „Zur Prüfung einreichen“/„Shop veröffentlichen“, Änderungslisten-Dialog, Status und Zurückziehen
+- [x] 4.2 „Mein Webshop“: Status, Einreichungszeitpunkt, Ablehnungsgrund mit Änderungen
+- [x] 4.3 Seite „Shop-Prüfungen“ mit Liste und Zähler in der Navigation
+- [x] 4.4 Prüfansicht: Vorher/Nachher-Umschalter mit Positionserhalt, Computer/Handy, Änderungsliste mit Sprung und Markierung, Hinweis auf geänderte Einstellungen
+- [x] 4.5 Seite „Shop-Einstellungen“ mit Bereich Erinnerungen
+- [x] 4.6 „Webshop“-Dialog: Freigabe-Aktion durch Verweis auf Prüfung ersetzen, Historie anzeigen
 
 ## 5. Tests und Abschluss
 
 - [x] 5.1 Backend-Tests: Einstufung, gemischte Änderung, Ersetzen, Zurückziehen, Vollprüfung, Freigabe/Ablehnung, Mandantentrennung, Audit
 - [x] 5.2 Tests Erinnerung: Frist, Feiertag, Wiederholung, Sammelmail, aus/ohne Adresse
-- [ ] 5.3 Playwright: einreichen → prüfen → freigeben; ablehnen → Partner sieht Grund
-- [ ] 5.4 `openspec validate --strict`, `git diff --check`, Qualitätsreview (`partnerportal-quality`)
+- [x] 5.3 Playwright: einreichen → prüfen → freigeben; ablehnen → Partner sieht Grund
+- [x] 5.4 `openspec validate --strict`, `git diff --check`, Qualitätsreview (`partnerportal-quality`)
