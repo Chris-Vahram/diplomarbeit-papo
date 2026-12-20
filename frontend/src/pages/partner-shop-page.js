@@ -7,8 +7,13 @@ import "../shop-editor/page-thumbnails.js";
 // "Mein Webshop" (partner-shop spec): status, public link and the company's offline
 // reason (identifier and release are company decisions), the open submission or the last
 // rejection (shop-change-review spec), then miniatures of the shop's pages and the entry into
-// the full-screen builder (shop-builder spec).
+// the full-screen builder (shop-builder spec). If the company's shop settings leave nothing
+// for the partner to change, there is no builder: submitting or publishing happens here.
 class PartnerShopPage extends HTMLElement {
+  #shop = null;
+  // { editable, list } from the miniatures (GET /partner/shop/editable, /partner/shop/pages).
+  #rights = null;
+
   connectedCallback() {
     this.classList.add("area--partner");
     this.innerHTML = `
@@ -37,6 +42,7 @@ class PartnerShopPage extends HTMLElement {
         </div>
         <div class="shop-panel__actions" id="shop-review-actions" hidden>
           <a class="button-primary" id="shop-submit-link" href="#/partner/shop/editor" hidden>Zur Prüfung einreichen</a>
+          <button type="button" class="button-primary" id="shop-submit" hidden>Zur Prüfung einreichen</button>
           <button type="button" class="button-secondary" id="shop-withdraw" hidden>Einreichung zurückziehen</button>
         </div>
         <div id="shop-withdraw-confirm" class="shop-panel__confirm" role="group" aria-labelledby="shop-withdraw-question" hidden>
@@ -60,6 +66,11 @@ class PartnerShopPage extends HTMLElement {
       this.querySelector("#shop-withdraw-confirm").hidden = true;
     });
     this.querySelector("#shop-withdraw-confirm-btn").addEventListener("click", () => this.withdraw());
+    this.querySelector("#shop-submit").addEventListener("click", () => this.submit());
+    this.addEventListener("shop-editable", (event) => {
+      this.#rights = event.detail;
+      if (this.#shop) this.renderReview(this.#shop);
+    });
     this.load();
   }
 
@@ -83,6 +94,7 @@ class PartnerShopPage extends HTMLElement {
   }
 
   render(shop) {
+    this.#shop = shop;
     this.querySelector("#shop-kennung").textContent = shop.kennung;
     // shop-publication "Change indicator": draft compared with the live shop.
     this.querySelector("#shop-draft-state").textContent = shop.draftChanged
@@ -106,10 +118,45 @@ class PartnerShopPage extends HTMLElement {
     }
     // Going online needs a submission: first release, after a takedown or after a rejection.
     const needsSubmission = !submission && (shop.status === "NOT_RELEASED" || shop.status === "OFFLINE_COMPANY");
-    this.querySelector("#shop-submit-link").hidden = !needsSubmission;
+    // Without a builder the action is here: also for draft changes from before the settings.
+    const noBuilder = this.#rights && !this.#rights.editable.anyEditable;
+    const direct = noBuilder && !submission && (needsSubmission || shop.draftChanged);
+    this.querySelector("#shop-submit-link").hidden = !needsSubmission || noBuilder;
+    this.querySelector("#shop-submit").hidden = !direct;
     this.querySelector("#shop-withdraw").hidden = !submission;
-    this.querySelector("#shop-review-actions").hidden = !needsSubmission && !submission;
+    this.querySelector("#shop-review-actions").hidden = !needsSubmission && !submission && !direct;
+    if (direct) this.#labelSubmit();
     this.querySelector("#shop-withdraw-confirm").hidden = true;
+  }
+
+  // "Zur Prüfung einreichen" or "Shop veröffentlichen", as the server decides (shop-change-review).
+  async #labelSubmit() {
+    try {
+      const preview = await apiFetch("/partner/shop/publish-preview");
+      this.querySelector("#shop-submit").textContent = preview.result === "publish" ? "Shop veröffentlichen" : "Zur Prüfung einreichen";
+    } catch {
+      // The label stays; submitting asks the server again.
+    }
+  }
+
+  async submit() {
+    const button = this.querySelector("#shop-submit");
+    button.disabled = true;
+    try {
+      const list = await apiFetch("/partner/shop/pages");
+      const answer = await apiFetch("/partner/shop/publish", {
+        method: "POST",
+        body: JSON.stringify({ draftRevision: list.draftRevision }),
+      });
+      showToast(answer.result === "submitted"
+        ? "Ihr Shop wurde zur Prüfung eingereicht."
+        : "Der Shop ist veröffentlicht.", "success");
+      await this.load();
+    } catch (error) {
+      showToast(error.message, error.status === 409 ? "info" : "error");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   async withdraw() {

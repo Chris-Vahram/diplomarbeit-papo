@@ -248,7 +248,7 @@ function renderPreview(data) {
   if (data.selectedBlockId) {
     view.querySelector(`[data-block-id="${CSS.escape(data.selectedBlockId)}"]`)?.classList.add("shop-block--selected");
   }
-  previewTools?.afterRender(view, data.selectedBlockId, data.markers);
+  previewTools?.afterRender(view, data.selectedBlockId, data.markers, data.editable);
   if (reviewMode) afterReviewRender(view, data);
 }
 

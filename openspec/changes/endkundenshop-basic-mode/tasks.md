@@ -11,23 +11,23 @@
 - [x] 2.3 Entwurfsspeichern über Diff prüfen und gesperrte Änderungen ganz ablehnen; fehlende Vorlagenblöcke materialisieren
 - [x] 2.4 `ShopPermissionPolicy` mit Matrix statt Zwischenlösung
 - [x] 2.5 Platzhalter validieren (unbekannte ablehnen) und aus Stammdaten füllen
-- [ ] 2.6 Design-Assistent: Befunde nur aus Firmenwerten als Tipp, nicht blockierend
+- [x] 2.6 Design-Assistent: Befunde nur aus Firmenwerten als Tipp, nicht blockierend
 
 ## 3. Einstellungsseite (essenziell)
 
 - [x] 3.1 Endpunkte lesen/speichern mit Kontrastprüfung, Revision, Audit, Anzahl betroffener Shops
-- [ ] 3.2 Bereich „Anpassungen durch Partner“: Presets mit Bestätigung, Tabelle Schalter/Freigabe/Standard, Spalten-Schalter, „Angepasst“
+- [x] 3.2 Bereich „Anpassungen durch Partner“: Presets mit Bestätigung, Tabelle Schalter/Freigabe/Standard, Spalten-Schalter, „Angepasst“
 
 ## 4. Builder (essenziell)
 
-- [ ] 4.1 Editierbare Punkte und Feldlisten mit dem Shop laden
-- [ ] 4.2 Palette/Toolbar, Eigenschaftsfelder, In-Place-Bearbeitung, Design-Tab, Seitenverwaltung, Vorlagen und Einrichtung nur bei Recht anzeigen
-- [ ] 4.3 Hinweissatz bei ausgeblendeten Elementen; Miniaturen ohne Editierbares ausblenden
-- [ ] 4.4 „Mein Webshop“ ohne Builder, mit Vorschau und Einreichen, wenn nichts editierbar ist
+- [x] 4.1 Editierbare Punkte und Feldlisten mit dem Shop laden
+- [x] 4.2 Palette/Toolbar, Eigenschaftsfelder, In-Place-Bearbeitung, Design-Tab, Seitenverwaltung, Vorlagen und Einrichtung nur bei Recht anzeigen
+- [x] 4.3 Hinweissatz bei ausgeblendeten Elementen; Miniaturen ohne Editierbares ausblenden
+- [x] 4.4 „Mein Webshop“ ohne Builder, mit Vorschau und Einreichen, wenn nichts editierbar ist
 
 ## 5. Tests und Abschluss
 
 - [x] 5.1 Backend-Tests: Presets/Ableitung, Durchsetzung (manipulierte Anfrage), Sperren/Entsperren ohne Verlust, Platzhalter, Seitenmaximum, Einstufung für Prüfung, Mandantentrennung
-- [ ] 5.2 Playwright: Basic-Builder zeigt nur Texte/Artikel/Ansprechpartner; Advanced unverändert
-- [ ] 5.3 Seed: je eine Demo-Firma Basic und Advanced
+- [x] 5.2 Playwright: Basic-Builder zeigt nur Texte/Artikel/Ansprechpartner; Advanced unverändert
+- [x] 5.3 Seed: je eine Demo-Firma Basic und Advanced
 - [ ] 5.4 `openspec validate --strict`, `git diff --check`, Qualitätsreview (`partnerportal-quality`)

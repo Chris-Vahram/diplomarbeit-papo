@@ -5,7 +5,7 @@ import { showToast } from "../components/toast-notice.js";
 import { BLOCK_TYPES, newBlock } from "./block-schema.js";
 import { EditorHistory } from "./editor-history.js";
 import { assetObjectUrl } from "./asset-library.js";
-import { articleImageUrls, imageIds, postPreview, previewPayload } from "./preview-payload.js";
+import { articleImageUrls, fillPlaceholders, imageIds, postPreview, previewPayload } from "./preview-payload.js";
 import "./asset-library.js";
 import { BLOCK_DRAG_TYPE } from "./block-palette.js";
 import "./block-properties.js";
@@ -103,8 +103,34 @@ function findingPlace(finding, blocks) {
   return `Abschnitt ${index + 1} · ${BLOCK_TYPES[blocks[index].type]?.label ?? ""}`;
 }
 
+// shop-builder "Hint about company settings".
+const COMPANY_HINT = "Weitere Gestaltung legt Ihr Unternehmen fest.";
+
+// Findings the partner cannot fix because the company sets the cause become a Tipp and never
+// block (shop-permissions, mixed locks): theme contrast without own colours, block contrast
+// without own colours or background, any field the partner may not change.
+function companyFindings(findings, editable, blocks) {
+  if (!editable?.hasHidden) return findings;
+  const fieldsOf = (blockId) => editable.fields[blocks.find((block) => block.id === blockId)?.type] ?? [];
+  const ofCompany = (finding) => {
+    if (finding.ruleId === "contrast-theme") return !editable.colors;
+    if (finding.ruleId === "contrast-block") {
+      return !editable.colors && !fieldsOf(finding.blockId).some((field) => field === "colors" || field === "background");
+    }
+    if (finding.target === "palette") return !editable.structure;
+    if (finding.target === "page-settings") return !editable.seo;
+    if (finding.blockId && finding.field) return !fieldsOf(finding.blockId).includes(finding.field);
+    return false;
+  };
+  return findings.map((finding) => (finding.severity !== "tip" && ofCompany(finding)
+    ? { ...finding, severity: "tip", order: [2, ...finding.order.slice(1)], fix: `${finding.fix} Das legt Ihr Unternehmen fest.` }
+    : finding));
+}
+
 class ShopBuilder extends HTMLElement {
   #shop = null;
+  // GET /partner/shop/editable: what the company lets the partner change (shop-permissions).
+  #editable = null;
   // GET /partner/shop/publish-preview: button label and change list (shop-change-review).
   #publishPreview = null;
   #previewTimer = null;
@@ -265,6 +291,7 @@ class ShopBuilder extends HTMLElement {
         <div class="builder-body">
           <aside class="builder-left" aria-label="Seitenleiste">
             <button type="button" class="builder-collapse" data-collapse="left"></button>
+            <p class="builder-company-hint" id="builder-company-hint" hidden>${COMPANY_HINT}</p>
             <div data-panel="edit">
               <div class="side-tabs" role="tablist" aria-label="Abschnitte">
                 <button type="button" role="tab" data-side="add" aria-selected="true">Hinzufügen</button>
@@ -459,14 +486,17 @@ class ShopBuilder extends HTMLElement {
 
   async #load() {
     try {
-      const [pages, theme, preview, templates, shop] = await Promise.all([
+      const [pages, theme, preview, templates, shop, editable] = await Promise.all([
         apiFetch("/partner/shop/pages"),
         apiFetch("/partner/shop/theme"),
         apiFetch("/partner/shop/preview"),
         apiFetch("/partner/shop/templates"),
         apiFetch("/partner/shop"),
+        apiFetch("/partner/shop/editable"),
       ]);
       this.#shop = shop;
+      this.#editable = editable;
+      this.#applyPermissions();
       this.querySelector("shop-page-manager").notVisible = shopNotVisibleReason(shop);
       this.#pages = pages;
       this.#revision = pages.draftRevision;
@@ -476,7 +506,7 @@ class ShopBuilder extends HTMLElement {
       this.#preview = preview;
       this.#loadPublishPreview();
       this.querySelector("shop-page-manager").list = pages;
-      this.querySelector("shop-page-manager").templates = templates;
+      this.querySelector("shop-page-manager").templates = editable.templates ? templates : [];
       this.querySelector("shop-template-picker").templates = templates;
       this.#templates = templates;
       this.#renderDesignPanel();
@@ -484,7 +514,7 @@ class ShopBuilder extends HTMLElement {
       await this.#openPage(start.id, { skipFlush: true });
       this.#resolveArticleImages();
       this.#loadImageSizes();
-      if (pages.setupNeeded) this.querySelector("shop-setup-dialog").open(templates);
+      if (pages.setupNeeded && editable.templates) this.querySelector("shop-setup-dialog").open(templates);
     } catch (error) {
       const body = this.querySelector(".builder-body");
       body.innerHTML = stateHtml("error", "Der Editor konnte nicht geladen werden.", {
@@ -494,6 +524,24 @@ class ShopBuilder extends HTMLElement {
       body.querySelector("[data-builder-retry]").addEventListener("click", () => location.reload());
       window.lucide?.createIcons();
     }
+  }
+
+  // shop-builder "Builder shows only permitted options": what the company sets is left out,
+  // never shown disabled; one sentence says that something is hidden.
+  #applyPermissions() {
+    const editable = this.#editable;
+    const tab = (name, visible) => {
+      this.querySelector(`.builder-tabs [data-tab="${name}"]`).hidden = !visible;
+    };
+    tab("pages", editable.freePages || editable.navigation || editable.seo);
+    tab("design", editable.form || editable.colors || editable.fonts);
+    tab("images", editable.images);
+    this.querySelector("#builder-company-hint").hidden = !editable.hasHidden;
+    this.querySelector("#builder-template").hidden = !editable.templates;
+    this.querySelector('.side-tabs [data-side="add"]').hidden = !editable.structure;
+    if (!editable.structure) this.#showSideTab("blocks");
+    this.querySelector("shop-block-palette").allowed = { inquiryForm: editable.inquiryForm };
+    this.querySelector("shop-page-manager").allowed = editable;
   }
 
   async #resolveArticleImages() {
@@ -680,7 +728,8 @@ class ShopBuilder extends HTMLElement {
     const groups = details.map(({ page, draft }) => {
       const findings = page.id === this.#page.id
         ? this.#findings
-        : evaluate({ page, blocks: draft.blocks, theme: this.#themeDraft, images: this.#imageInfo });
+        : companyFindings(evaluate({ page, blocks: draft.blocks, theme: this.#themeDraft, images: this.#imageInfo }),
+          this.#editable, draft.blocks);
       return { page, blocks: draft.blocks, ...gate(findings, ["page", "block"]) };
     });
     groups.push({ page: null, blocks: [], ...gate(this.#findings, ["theme"]) });
@@ -891,7 +940,9 @@ class ShopBuilder extends HTMLElement {
     const list = this.querySelector("#builder-blocks");
     this.querySelector("#builder-block-count").textContent = `(${this.#blocks.length})`;
     if (!this.#blocks.length) {
-      list.innerHTML = `<li class="builder-empty">Diese Seite ist noch leer. Fügen Sie oben einen Abschnitt hinzu.</li>`;
+      list.innerHTML = `<li class="builder-empty">${this.#editable?.structure === false
+        ? "Diese Seite hat keine Abschnitte."
+        : "Diese Seite ist noch leer. Fügen Sie oben einen Abschnitt hinzu."}</li>`;
       return;
     }
     list.innerHTML = this.#blocks
@@ -901,18 +952,19 @@ class ShopBuilder extends HTMLElement {
         const summary = blockSummary(block);
         const selected = block.id === this.#selectedId;
         const own = this.#findings.filter((finding) => finding.blockId === block.id && finding.severity !== "tip");
-        return `<li class="block-row${selected ? " is-selected" : ""}" draggable="true" data-block-id="${escapeHtml(block.id)}">
+        const structure = this.#editable?.structure !== false;
+        return `<li class="block-row${selected ? " is-selected" : ""}" draggable="${structure}" data-block-id="${escapeHtml(block.id)}">
           <button type="button" class="block-row__select" data-action="select" aria-pressed="${selected}">
-            <span class="block-row__handle" aria-hidden="true">⠿</span>
+            ${structure ? `<span class="block-row__handle" aria-hidden="true">⠿</span>` : ""}
             <span class="block-row__label">${escapeHtml(type?.label ?? block.type)}${flagHtml(own)}</span>
             ${summary ? `<span class="block-row__summary">${escapeHtml(summary)}</span>` : ""}
           </button>
-          <span class="block-row__actions">
+          ${structure ? `<span class="block-row__actions">
             <button type="button" class="builder-icon" data-action="up" aria-label="nach oben"${index === 0 ? " disabled" : ""}>↑</button>
             <button type="button" class="builder-icon" data-action="down" aria-label="nach unten"${index === this.#blocks.length - 1 ? " disabled" : ""}>↓</button>
             ${fixed ? "" : `<button type="button" class="builder-icon" data-action="duplicate" aria-label="Duplizieren" title="Duplizieren">⧉</button>
             <button type="button" class="builder-icon" data-action="delete" aria-label="Löschen" title="Löschen">🗑</button>`}
-          </span>
+          </span>` : ""}
         </li>`;
       })
       .join("");
@@ -934,6 +986,8 @@ class ShopBuilder extends HTMLElement {
     if (index === -1) return;
     const block = this.#blocks[index];
     const fixed = BLOCK_TYPES[block.type]?.fixed;
+    // Struktur and Layout set by the company: the actions are not offered; refused here as well.
+    if (action === "size" ? !this.#mayEdit(block, field) : this.#editable?.structure === false) return;
     switch (action) {
       case "up":
         if (index > 0) this.#applyBlocks(move(this.#blocks, index, index - 1));
@@ -957,7 +1011,9 @@ class ShopBuilder extends HTMLElement {
         break;
       case "duplicate": {
         if (fixed) break;
+        // A copy is a new section, not the template's one: it gets no template key.
         const copy = { ...structuredClone(block), id: crypto.randomUUID() };
+        delete copy.key;
         const blocks = [...this.#blocks];
         blocks.splice(index + 1, 0, copy);
         this.#selectedId = copy.id;
@@ -978,10 +1034,14 @@ class ShopBuilder extends HTMLElement {
   #inlineEdit(id, field, value) {
     const block = this.#blocks.find((candidate) => candidate.id === id);
     const schema = BLOCK_TYPES[block?.type]?.fields.find((candidate) => candidate.name === field);
-    if (!schema || schema.kind !== "text" || typeof value !== "string") return;
+    if (!schema || schema.kind !== "text" || typeof value !== "string" || !this.#mayEdit(block, field)) return;
     this.#updateBlock(id, { ...block.config, [field]: value.slice(0, schema.maxLength) }, `${id}:${field}`);
   }
 
+
+  #mayEdit(block, field) {
+    return !this.#editable || (this.#editable.fields[block.type] ?? []).includes(field);
+  }
 
   #bindBlockDragAndDrop(list) {
     let dragged = null;
@@ -1006,7 +1066,7 @@ class ShopBuilder extends HTMLElement {
     });
     list.addEventListener("drop", (event) => {
       const row = event.target.closest("[data-block-id]");
-      if (!row || !dragged) return;
+      if (!row || !dragged || this.#editable?.structure === false) return;
       event.preventDefault();
       const from = this.#blocks.findIndex((block) => block.id === dragged);
       const to = this.#blocks.findIndex((block) => block.id === row.dataset.blockId);
@@ -1017,6 +1077,7 @@ class ShopBuilder extends HTMLElement {
 
   // index: from a drop into the preview; a click inserts after the selected block.
   #addBlock(type, index = null) {
+    if (this.#editable?.structure === false || (type === "inquiry-form" && this.#editable?.inquiryForm === false)) return;
     const block = newBlock(type);
     const blocks = [...this.#blocks];
     const selected = this.#blocks.findIndex((candidate) => candidate.id === this.#selectedId);
@@ -1198,7 +1259,8 @@ class ShopBuilder extends HTMLElement {
   // Synchronous on every draft change (spec "Live feedback"); nothing leaves the browser.
   #runAssistant() {
     if (!this.#page || !this.#themeDraft) return;
-    this.#findings = evaluate({ page: this.#page, blocks: this.#blocks, theme: this.#themeDraft, images: this.#imageInfo });
+    this.#findings = companyFindings(evaluate({ page: this.#page, blocks: this.#blocks, theme: this.#themeDraft,
+      images: this.#imageInfo }), this.#editable, this.#blocks);
     const status = this.querySelector("#builder-assistant");
     const worst = worstSeverity(this.#findings);
     status.dataset.severity = worst ?? "none";
@@ -1235,6 +1297,10 @@ class ShopBuilder extends HTMLElement {
     const finding = this.#findings.find((candidate) => candidate.id === id);
     if (!finding) return;
     this.querySelector("#builder-publish-dialog").close();
+    // A place the company sets is not shown: the finding (a Tipp) has nothing to jump to.
+    const hidden = { theme: "design", "page-settings": "pages" }[finding.target];
+    if ((hidden && this.querySelector(`.builder-tabs [data-tab="${hidden}"]`).hidden)
+      || (finding.target === "palette" && this.#editable?.structure === false)) return;
     switch (finding.target) {
       case "theme":
         this.#showTab("design");
@@ -1288,6 +1354,7 @@ class ShopBuilder extends HTMLElement {
       categories: this.#preview.categories,
       findings: this.#findings,
       where: (finding) => this.#findingPlace(finding),
+      editable: this.#editable,
     };
   }
 
@@ -1332,7 +1399,7 @@ class ShopBuilder extends HTMLElement {
         } else {
           // Local changes stay in the editor; "Erneut versuchen" sends them again.
           this.#setStatus("error");
-          if (error.status === 400) showToast(error.message, "error");
+          if (error.status === 400 || error.status === 403) showToast(error.message, "error");
         }
       })
       .finally(() => {
@@ -1384,6 +1451,7 @@ class ShopBuilder extends HTMLElement {
       draft: this.#themeDraft,
       fonts: this.#theme.fonts,
       findings: this.#findings.filter((finding) => finding.scope === "theme"),
+      allowed: this.#editable ? { form: this.#editable.form, colors: this.#editable.colors, fonts: this.#editable.fonts } : null,
     };
   }
 
@@ -1455,9 +1523,11 @@ class ShopBuilder extends HTMLElement {
       theme: this.#themeDraft,
       pages: this.#pages.pages,
       page: this.#page,
-      blocks: this.#blocks,
+      // Texts the partner cannot edit in place show the master data instead of the placeholder.
+      blocks: fillPlaceholders(this.#blocks, this.#editable?.placeholders, this.#editable?.fields),
       assetUrls: this.#assetUrls,
       imageUrls: this.#imageUrls,
+      editable: this.#editable ? { structure: this.#editable.structure, fields: this.#editable.fields } : null,
       // Selection, block toolbar and assistant markers belong to "Seite bearbeiten" only.
       selectedBlockId: this.#tab === "edit" ? this.#selectedId : null,
       markers: this.#tab === "edit" ? previewMarkers(this.#findings) : {},

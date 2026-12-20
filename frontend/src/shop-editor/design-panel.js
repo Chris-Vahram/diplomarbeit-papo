@@ -20,13 +20,18 @@ class ShopDesignPanel extends HTMLElement {
   #theme = null;
   #fonts = [];
   #findings = [];
+  // Parts the company lets the partner change ({ form, colors, fonts }); the others are left out.
+  #allowed = { form: true, colors: true, fonts: true };
 
   // dto = ShopThemeDto from the server; draft = the editor's current theme draft.
-  set data({ draft, fonts, findings = [] }) {
+  set data({ draft, fonts, findings = [], allowed = null }) {
     const first = this.#theme === null;
+    const changed = allowed && JSON.stringify(allowed) !== JSON.stringify(this.#allowed);
     this.#theme = draft;
     this.#fonts = fonts;
     this.#findings = findings;
+    if (allowed) this.#allowed = allowed;
+    if (changed) this.#render();
     if (first || !this.contains(document.activeElement)) this.#render();
     this.#renderFindings();
   }
@@ -74,11 +79,11 @@ class ShopDesignPanel extends HTMLElement {
       <h3 class="builder-panel__title">Design</h3>
       <p class="builder-hint">Form, Farben und Schriften gelten für alle Seiten. Einzelne Abschnitte können eigene Farben haben; die bleiben erhalten. Änderungen sehen Sie sofort in der Vorschau; öffentlich werden sie mit „Shop veröffentlichen“.</p>
       <div class="builder-props">
-        <h4 class="builder-props__group">Form</h4>
+        ${this.#allowed.form ? `<h4 class="builder-props__group">Form</h4>
         <div class="builder-field"><label for="theme-form">Gestaltung von Kopfbereich, Karten und Knöpfen</label>
           <select id="theme-form" data-form>${FORMS.map((form) => `<option value="${form.id}"${form.id === (this.#theme.form ?? "klar") ? " selected" : ""}>${form.label}</option>`).join("")}</select></div>
-        <p class="builder-hint" id="theme-form-hint">${escapeHtml(FORMS.find((form) => form.id === (this.#theme.form ?? "klar"))?.hint ?? "")}</p>
-        <h4 class="builder-props__group">Farben</h4>
+        <p class="builder-hint" id="theme-form-hint">${escapeHtml(FORMS.find((form) => form.id === (this.#theme.form ?? "klar"))?.hint ?? "")}</p>` : ""}
+        ${this.#allowed.colors ? `<h4 class="builder-props__group">Farben</h4>
         ${COLOR_ROLES.map(({ role, label }) => {
           const value = this.#theme.colors[role];
           return `<div class="builder-color is-overridden">
@@ -86,14 +91,14 @@ class ShopDesignPanel extends HTMLElement {
             <input type="color" id="theme-color-${role}" data-color="${role}" value="${escapeHtml(value.toLowerCase())}" />
             <input type="text" data-color-hex="${role}" value="${escapeHtml(value.toUpperCase())}" maxlength="7" aria-label="${escapeHtml(label)} als Hex-Wert" />
           </div>`;
-        }).join("")}
+        }).join("")}` : ""}
         <div class="assistant-inline" data-findings hidden></div>
-        <h4 class="builder-props__group">Schriften</h4>
+        ${this.#allowed.fonts ? `<h4 class="builder-props__group">Schriften</h4>
         <div class="builder-field"><label for="theme-heading-font">Überschriften</label>
           <select id="theme-heading-font" data-font="headingFont">${fontOptions(this.#theme.headingFont)}</select></div>
         <div class="builder-field"><label for="theme-body-font">Fließtext</label>
           <select id="theme-body-font" data-font="bodyFont">${fontOptions(this.#theme.bodyFont)}</select></div>
-        <p class="builder-hint">Alle Schriften liegen auf dem PAPO-Server; Ihr Shop lädt nichts von fremden Anbietern nach.</p>
+        <p class="builder-hint">Alle Schriften liegen auf dem PAPO-Server; Ihr Shop lädt nichts von fremden Anbietern nach.</p>` : ""}
       </div>`;
   }
 
@@ -104,7 +109,9 @@ class ShopDesignPanel extends HTMLElement {
 
   #setColor(role, value) {
     this.#emit({ ...this.#theme, colors: { ...this.#theme.colors, [role]: value.toUpperCase() } }, `theme:${role}`);
-    this.querySelector(`[data-color="${role}"]`).value = value.toLowerCase();
+    const picker = this.querySelector(`[data-color="${role}"]`);
+    if (!picker) return;
+    picker.value = value.toLowerCase();
     const hex = this.querySelector(`[data-color-hex="${role}"]`);
     if (document.activeElement !== hex) hex.value = value.toUpperCase();
   }
