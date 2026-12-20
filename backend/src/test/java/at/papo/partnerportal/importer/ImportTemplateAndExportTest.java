@@ -92,6 +92,9 @@ class ImportTemplateAndExportTest {
         commit("products", "vorlage.xlsx", filled, mapping, "NET").then().statusCode(200)
                 .body("acceptedCount", is(1)).body("rejectedCount", is(0));
         assertEquals(1, QuarkusTransaction.requiringNew().call(() -> Product.count("articleNumber", number)));
+        Product stored = QuarkusTransaction.requiringNew().call(() -> Product.<Product>find("articleNumber", number).firstResult());
+        org.junit.jupiter.api.Assertions.assertNull(stored.qualifiesOwnership);
+        org.junit.jupiter.api.Assertions.assertNull(stored.requiresInstruction);
     }
 
     @Test
@@ -138,6 +141,8 @@ class ImportTemplateAndExportTest {
             assertEquals("Nettopreis AT", header.getCell(2).getStringCellValue());
             Row row = findRow(workbook.getSheetAt(0), number);
             assertEquals("10,1234", row.getCell(2).getStringCellValue());
+            assertEquals("Offen", row.getCell(header.getLastCellNum() - 2).getStringCellValue());
+            assertEquals("Offen", row.getCell(header.getLastCellNum() - 1).getStringCellValue());
             // Formula-like text stays a plain string cell.
             assertEquals(org.apache.poi.ss.usermodel.CellType.STRING, row.getCell(1).getCellType());
         }
@@ -153,6 +158,34 @@ class ImportTemplateAndExportTest {
         assertEquals(new BigDecimal("10.1234"), stored.netPriceAt);
         assertEquals(new BigDecimal("11.5678"), stored.netPriceDe);
         assertEquals("=SUMME(1;2)", stored.name);
+        org.junit.jupiter.api.Assertions.assertNull(stored.qualifiesOwnership);
+        org.junit.jupiter.api.Assertions.assertNull(stored.requiresInstruction);
+    }
+
+    @Test
+    void classificationColumnsSurviveExcelExportAndReimport() throws Exception {
+        String number = "FLAGRT-" + System.nanoTime();
+        byte[] source = workbook(List.of("Artikelnummer", "Name", "Preis AT", "Produktgruppe",
+                        "Fachbereich (Kürzel)", "Besitz qualifiziert", "Einschulung erforderlich"),
+                List.of(number, "Einstufung", "10", "A", "EL", "Ja", "Nein"));
+        importFile("products", source, productImport, "NET");
+        byte[] export = given().auth().oauth2(company()).get("/api/company/products/export")
+                .then().statusCode(200).extract().asByteArray();
+        try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(export))) {
+            Row header = workbook.getSheetAt(0).getRow(0);
+            Row row = findRow(workbook.getSheetAt(0), number);
+            int end = header.getLastCellNum();
+            assertEquals("Besitz qualifiziert", header.getCell(end - 2).getStringCellValue());
+            assertEquals("Einschulung erforderlich", header.getCell(end - 1).getStringCellValue());
+            assertEquals("Ja", row.getCell(end - 2).getStringCellValue());
+            assertEquals("Nein", row.getCell(end - 1).getStringCellValue());
+        }
+        String copy = number + "1";
+        importFile("products", onlyRow(export, number, copy), productImport, "NET");
+        Product stored = QuarkusTransaction.requiringNew()
+                .call(() -> Product.<Product>find("articleNumber", copy).firstResult());
+        assertEquals(Boolean.TRUE, stored.qualifiesOwnership);
+        assertEquals(Boolean.FALSE, stored.requiresInstruction);
     }
 
     @Test
