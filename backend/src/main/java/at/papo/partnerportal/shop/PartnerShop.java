@@ -41,8 +41,9 @@ public class PartnerShop extends PanacheEntity {
     @Column(nullable = false)
     public Instant createdAt;
 
-    // Enablement by the company (add-shop-enablement Decision 1). Enabled = record exists and
-    // revokedAt is null; rows from before the enablement step have no enabledAt and count as enabled.
+    // Enablement by the company (add-shop-enablement Decision 1). Enabled = enabledAt set and
+    // revokedAt null; rows from before the enablement step get enabledAt only if they were
+    // released (ShopEnablementMigrationService), the others count as not enabled.
     public Instant enabledAt;
 
     @Column(length = 255)
@@ -64,6 +65,6 @@ public class PartnerShop extends PanacheEntity {
     public long draftRevision;
 
     public boolean enabled() {
-        return revokedAt == null;
+        return enabledAt != null && revokedAt == null;
     }
 }
