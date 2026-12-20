@@ -17,6 +17,9 @@ const routes = {
   "/company/import": { tag: "company-import-page", role: "company", title: "Datenimport" },
   "/company/career": { tag: "company-career-page", role: "company", title: "Karrierestufen" },
   "/company/commission": { tag: "company-commission-page", role: "company", title: "Provision" },
+  "/company/shop-reviews": { tag: "company-shop-review-list-page", role: "company", title: "Shop-Prüfungen" },
+  "/company/shop-review": { tag: "company-shop-review-page", role: "company", title: "Shop-Prüfung", fullscreen: true },
+  "/company/shop-settings": { tag: "company-shop-settings-page", role: "company", title: "Shop-Einstellungen" },
   "/partner/dashboard": { tag: "partner-dashboard-page", role: "partner", title: "Partner-Dashboard" },
   "/partner/products": { tag: "partner-product-list-page", role: "partner", title: "Meine Artikel" },
   "/partner/orders": { tag: "partner-order-list-page", role: "partner", title: "Meine Bestellungen" },
@@ -41,6 +44,8 @@ const NAV_ICONS = {
   "/company/import": "upload",
   "/company/career": "trending-up",
   "/company/commission": "coins",
+  "/company/shop-reviews": "clipboard-check",
+  "/company/shop-settings": "settings",
   "/partner/dashboard": "layout-dashboard",
   "/partner/products": "package",
   "/partner/orders": "shopping-cart",
@@ -162,6 +167,9 @@ function renderNav() {
         ["/company/profile", "Firmenprofil"],
         ["/company/orders", "Bestellungen"],
         ["/company/partners", "Partnerverwaltung"],
+        // Partner shops (shop-change-review, shop-settings), indented under the partners.
+        ["/company/shop-reviews", "Shop-Prüfungen", "nav-sub"],
+        ["/company/shop-settings", "Shop-Einstellungen", "nav-sub"],
         ["/company/customers", "Endkunden"],
         ["/company/products", "Artikelverwaltung"],
         ["/company/career", "Karrierestufen"],
@@ -237,6 +245,7 @@ function renderNav() {
   window.lucide?.createIcons();
   refreshOrdersBadge();
   refreshInquiriesBadge();
+  refreshShopReviewsBadge();
 }
 
 function setPartnerPortalLabel(name) {
@@ -285,6 +294,13 @@ export async function refreshOrdersBadge() {
   const session = getSession();
   if (!session?.isCompany) return;
   await refreshNavBadge("#/company/orders", "/company/orders/unseen-count", "neue Bestellungen");
+}
+
+// Open shop reviews on "Shop-Prüfungen" (shop-change-review "Review queue and counters").
+export async function refreshShopReviewsBadge() {
+  const session = getSession();
+  if (!session?.isCompany) return;
+  await refreshNavBadge("#/company/shop-reviews", "/company/shop-reviews/count", "offene Shop-Prüfungen");
 }
 
 // Unread shop inquiries on "Anfragen" (shop-inquiries spec), same pattern as above.
@@ -396,6 +412,9 @@ window.addEventListener("DOMContentLoaded", async () => {
   import("../pages/company-import-page.js");
   import("../pages/company-career-page.js");
   import("../pages/company-commission-page.js");
+  import("../pages/company-shop-review-list-page.js");
+  import("../pages/company-shop-review-page.js");
+  import("../pages/company-shop-settings-page.js");
   import("../pages/partner-commission-page.js");
   import("../pages/partner-dashboard-page.js");
   import("../pages/partner-product-list-page.js");

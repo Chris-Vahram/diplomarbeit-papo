@@ -181,9 +181,16 @@ const PREVIEW_DATA = "papo-shop-preview";
 // Editing tools inside the preview (shop-preview-tools.js), never loaded by the public shop.
 let previewTools = null;
 
+// shop.html?preview&review: read-only preview of the company's review view (shop-change-review
+// "Review view"): no editing tools; the payload names the section to mark (markBlockId) or the
+// relative scroll position to restore (scrollRatio), and every render is reported back.
+const reviewMode = new URLSearchParams(location.search).has("review");
+
 async function startPreview() {
-  const { installPreviewTools } = await import("./shop-preview-tools.js");
-  previewTools = installPreviewTools(root, (message) => window.parent.postMessage(message, location.origin));
+  if (!reviewMode) {
+    const { installPreviewTools } = await import("./shop-preview-tools.js");
+    previewTools = installPreviewTools(root, (message) => window.parent.postMessage(message, location.origin));
+  }
   window.addEventListener("message", (event) => {
     if (event.origin !== location.origin || event.source !== window.parent) return;
     if (event.data?.type === PREVIEW_DATA) renderPreview(event.data.payload);
@@ -193,7 +200,7 @@ async function startPreview() {
   root.addEventListener("click", (event) => {
     if (event.target.closest("a")) event.preventDefault();
     const block = event.target.closest("[data-block-id]");
-    if (block) window.parent.postMessage({ type: "papo-shop-select", blockId: block.dataset.blockId }, location.origin);
+    if (block && !reviewMode) window.parent.postMessage({ type: "papo-shop-select", blockId: block.dataset.blockId }, location.origin);
   });
   window.parent.postMessage({ type: "papo-shop-preview-ready" }, location.origin);
 }
@@ -225,6 +232,7 @@ function renderPreview(data) {
     const scrollY = window.scrollY;
     const main = renderLayout(api, data.shop, data.navigation, data.page.path);
     root.classList.add("shop-root--preview");
+    root.classList.toggle("shop-root--review", reviewMode);
     const view = document.createElement("shop-page-view");
     main.append(view);
     previewState = { layoutKey, contextKey: null, context: null, view };
@@ -241,6 +249,25 @@ function renderPreview(data) {
     view.querySelector(`[data-block-id="${CSS.escape(data.selectedBlockId)}"]`)?.classList.add("shop-block--selected");
   }
   previewTools?.afterRender(view, data.selectedBlockId, data.markers);
+  if (reviewMode) afterReviewRender(view, data);
+}
+
+function afterReviewRender(view, data) {
+  view.querySelectorAll(".shop-block--review-mark").forEach((element) => element.classList.remove("shop-block--review-mark"));
+  const marked = data.markBlockId ? view.querySelector(`[data-block-id="${CSS.escape(data.markBlockId)}"]`) : null;
+  // Images may still change the height: position once now and once after they had time to load.
+  const position = () => {
+    if (marked) {
+      marked.scrollIntoView({ block: "center", behavior: "auto" });
+    } else if (data.scrollRatio != null) {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      window.scrollTo(0, Math.max(0, max) * data.scrollRatio);
+    }
+  };
+  marked?.classList.add("shop-block--review-mark");
+  position();
+  setTimeout(position, 250);
+  window.parent.postMessage({ type: "papo-shop-rendered" }, location.origin);
 }
 
 async function start() {

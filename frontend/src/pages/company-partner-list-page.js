@@ -8,6 +8,8 @@ import { taxIdentifierFieldsHtml, readTaxIdentifier, fillTaxIdentifier } from ".
 import { createFormSteps } from "../lib/form-steps.js";
 import { tradeRegisterIdentifierFieldsHtml, readTradeRegisterIdentifier, fillTradeRegisterIdentifier } from "../lib/trade-register-fields.js";
 import { renderShopStatus, shopActionButton } from "../lib/shop-status.js";
+import { eventLabel, REVIEW_KIND, submittedText } from "../lib/shop-review.js";
+import { formatDateTime } from "../lib/format.js";
 import { formatInstantDate } from "../lib/doi.js";
 
 // Level change causes (career-levels spec), as shown in the history.
@@ -42,6 +44,9 @@ class CompanyPartnerListPage extends HTMLElement {
           <button type="button" class="button-primary" id="new-partner-btn">Neuer Partner</button>
         </div>
       </div>
+      <p class="review-counter" id="shop-review-counter" hidden>
+        <a href="#/company/shop-reviews" id="shop-review-counter-link"></a>
+      </p>
       <div class="selection-bar" id="partner-selection" role="group" aria-label="Mehrfachauswahl">
         <span class="selection-bar__count" id="selection-count" aria-live="polite">Keine Partner ausgewählt</span>
         <button type="button" class="button-ghost" id="select-filtered">Alle auswählen</button>
@@ -261,7 +266,7 @@ class CompanyPartnerListPage extends HTMLElement {
               <button type="button" id="shop-revoke-open" class="button-danger" hidden>Freischaltung zurücknehmen</button>
             </div>
             <div id="shop-revoke-confirm" class="shop-panel__confirm" role="group" aria-labelledby="shop-revoke-question" hidden>
-              <p id="shop-revoke-question"><strong>Freischaltung wirklich zurücknehmen?</strong> Der Shop geht sofort offline und der Partner sieht „Mein Webshop“, „Anfragen“ und „Statistik“ nicht mehr. Alle Shop-Daten bleiben erhalten; nach erneuter Freischaltung muss der Shop wieder freigegeben werden.</p>
+              <p id="shop-revoke-question"><strong>Freischaltung wirklich zurücknehmen?</strong> Der Shop geht sofort offline und der Partner sieht „Mein Webshop“, „Anfragen“ und „Statistik“ nicht mehr. Alle Shop-Daten bleiben erhalten; nach erneuter Freischaltung muss der Partner den Shop wieder zur Prüfung einreichen.</p>
               <div class="shop-panel__actions">
                 <button type="button" id="shop-revoke-confirm-btn" class="button-danger">Freischaltung zurücknehmen</button>
                 <button type="button" id="shop-revoke-cancel" class="row-actions__secondary">Abbrechen</button>
@@ -270,9 +275,10 @@ class CompanyPartnerListPage extends HTMLElement {
           </section>
 
           <section id="shop-release-section" class="shop-panel__section" hidden>
-            <h4>Freigabe</h4>
+            <h4>Prüfung und Freigabe</h4>
+            <p id="shop-review-state" class="shop-panel__review"></p>
             <div class="shop-panel__actions">
-              <button type="button" id="shop-release" hidden>Freigeben</button>
+              <a id="shop-review-link" class="button-primary" hidden>Einreichung prüfen</a>
               <button type="button" id="shop-takedown-open" class="button-danger" hidden>Offline nehmen</button>
             </div>
             <p id="shop-legal-hint" class="shop-panel__legal" hidden></p>
@@ -295,6 +301,11 @@ class CompanyPartnerListPage extends HTMLElement {
             </form>
             <p class="partner-form__hint">3–40 Zeichen: Kleinbuchstaben a–z, Ziffern und einzelne Bindestriche.</p>
             <p class="shop-panel__warning" id="shop-kennung-warning" hidden>Bisherige Links funktionieren dann nicht mehr.</p>
+          </section>
+
+          <section id="shop-history-section" class="shop-panel__section" hidden>
+            <h4>Verlauf</h4>
+            <ol class="shop-history" id="shop-history"></ol>
           </section>
         </div>
       </modal-dialog>
@@ -465,7 +476,6 @@ class CompanyPartnerListPage extends HTMLElement {
     this.querySelector("#shop-bulk-confirm").addEventListener("click", () => this.bulkEnableShops());
     this.querySelector("#shop-bulk-cancel").addEventListener("click", () => this.shopBulkModal.close());
     this.shopTakedownForm.addEventListener("submit", (event) => this.takeShopOffline(event));
-    this.querySelector("#shop-release").addEventListener("click", () => this.releaseShop());
     this.querySelector("#shop-takedown-open").addEventListener("click", () => {
       this.querySelector("#shop-takedown-open").hidden = true;
       this.shopTakedownForm.hidden = false;
@@ -636,6 +646,8 @@ class CompanyPartnerListPage extends HTMLElement {
       this.levels = levels;
       this.partners = partners;
       const shopStatusByPartner = new Map((shops ?? []).map((shop) => [shop.partnerId, shop.status]));
+      const pendingByPartner = new Set((shops ?? []).filter((shop) => shop.pendingReview).map((shop) => shop.partnerId));
+      this.renderReviewCounter(shops ? pendingByPartner.size : 0);
       // The overview has one entry per partner; a missing one means "not enabled".
       const shopStatusOf = (partnerId) => (shops ? shopStatusByPartner.get(partnerId) ?? "NOT_ENABLED" : null);
       // Selection only keeps partners that still exist after the reload.
@@ -660,7 +672,7 @@ class CompanyPartnerListPage extends HTMLElement {
           <button type="button" class="row-actions__secondary" data-manage-id="${p.id}">Artikel</button>
           <button type="button" class="row-actions__secondary" data-logins-id="${p.id}">Logins</button>
           <button type="button" class="row-actions__secondary" data-level-id="${p.id}">Stufe &amp; Eigenrabatt</button>
-          ${shopActionButton(p.id, shopStatusOf(p.id))}
+          ${shopActionButton(p.id, shopStatusOf(p.id), pendingByPartner.has(p.id))}
         </div>`,
       }));
       const requestedPartnerId = new URLSearchParams(location.hash.split("?")[1] ?? "").get("enablement");
@@ -1019,7 +1031,7 @@ class CompanyPartnerListPage extends HTMLElement {
     this.querySelector("#shop-badge").innerHTML = "";
     this.querySelector("#shop-loading").hidden = false;
     for (const id of ["#shop-hint", "#shop-details", "#shop-reason", "#shop-enable-section", "#shop-release-section",
-      "#shop-kennung-section"]) {
+      "#shop-kennung-section", "#shop-history-section"]) {
       this.querySelector(id).hidden = true;
     }
     this.shopModal.open();
@@ -1062,13 +1074,27 @@ class CompanyPartnerListPage extends HTMLElement {
       for (const id of ["#shop-details", "#shop-reason", "#shop-release-section", "#shop-kennung-section"]) {
         this.querySelector(id).hidden = true;
       }
+      this.renderShopHistory(shop);
       return;
     }
 
-    const release = this.querySelector("#shop-release");
-    release.hidden = shop.status !== "NOT_RELEASED" && shop.status !== "OFFLINE_COMPANY";
-    release.textContent = shop.status === "OFFLINE_COMPANY" ? "Erneut freigeben" : "Freigeben";
-    this.querySelector("#shop-takedown-open").hidden = shop.status === "NOT_RELEASED" || shop.status === "OFFLINE_COMPANY";
+    // Release only by approving a submission (shop-change-review): the dialog leads to the review.
+    const reviewState = this.querySelector("#shop-review-state");
+    const reviewLink = this.querySelector("#shop-review-link");
+    if (shop.submission) {
+      reviewState.textContent = `${REVIEW_KIND[shop.submission.fullReview]} wartet auf Prüfung – ${submittedText(shop.submission)}.`;
+      reviewLink.href = `#/company/shop-review?id=${encodeURIComponent(shop.submission.id)}`;
+      reviewLink.hidden = false;
+    } else {
+      reviewState.textContent = shop.status === "NOT_RELEASED"
+        ? "Noch nichts zur Prüfung eingereicht."
+        : shop.status === "OFFLINE_COMPANY"
+          ? "Der Shop geht erst wieder online, wenn der Partner ihn erneut einreicht und Sie ihn freigeben."
+          : "Keine offene Einreichung.";
+      reviewLink.hidden = true;
+    }
+    this.querySelector("#shop-takedown-open").hidden = !shop.releasedAt || shop.status === "OFFLINE_COMPANY"
+      || shop.status === "IN_REVIEW";
     this.shopTakedownForm.hidden = true;
     this.shopTakedownForm.reset();
     this.querySelector("#shop-release-section").hidden = false;
@@ -1077,6 +1103,40 @@ class CompanyPartnerListPage extends HTMLElement {
     this.shopKennungForm.elements.kennung.value = shop.kennung;
     this.querySelector("#shop-kennung-warning").hidden = true;
     this.querySelector("#shop-kennung-section").hidden = false;
+    this.renderShopHistory(shop);
+  }
+
+  // Review audit log of the shop (shop-change-review "Review audit log"), newest first.
+  async renderShopHistory(shop) {
+    const section = this.querySelector("#shop-history-section");
+    const list = this.querySelector("#shop-history");
+    const session = this.shopSession;
+    if (!shop.enabledAt && !shop.revokedAt) {
+      section.hidden = true;
+      return;
+    }
+    try {
+      const events = await apiFetch(`/company/partners/${this.shopPartnerId}/shop/history`);
+      if (session !== this.shopSession) return;
+      list.innerHTML = events.length
+        ? events.map((event) => `<li>
+            <span class="shop-history__what">${escapeHtml(eventLabel(event.type))}</span>
+            <span class="shop-history__when">${escapeHtml(formatDateTime(event.createdAt))} · ${escapeHtml(event.actor)}</span>
+            ${event.reason ? `<span class="shop-history__reason">${escapeHtml(event.reason)}</span>` : ""}
+          </li>`).join("")
+        : `<li class="shop-history__empty">Noch keine Einreichung.</li>`;
+      section.hidden = false;
+    } catch {
+      if (session === this.shopSession) section.hidden = true;
+    }
+  }
+
+  // "N offene Shop-Prüfungen" above the table (shop-change-review "Review queue and counters").
+  renderReviewCounter(count) {
+    const counter = this.querySelector("#shop-review-counter");
+    counter.hidden = count === 0;
+    this.querySelector("#shop-review-counter-link").textContent = count === 1
+      ? "1 offene Shop-Prüfung" : `${count} offene Shop-Prüfungen`;
   }
 
   // "Freischaltung": confirm the suggested identifier and enable, or revoke with confirmation.
@@ -1179,13 +1239,12 @@ class CompanyPartnerListPage extends HTMLElement {
     this.querySelector("#shop-bulk-note").hidden = true;
   }
 
-  // Release gate (shop-legal spec): production refuses release while legal texts are missing;
+  // Release gate (shop-legal spec): production refuses approval while legal texts are missing;
   // staging releases with marked placeholders, which the dialog says plainly.
   renderLegalHint(shop) {
     const hint = this.querySelector("#shop-legal-hint");
     const missing = shop.missingLegalTexts ?? 0;
     hint.hidden = missing === 0;
-    this.querySelector("#shop-release").disabled = Boolean(shop.legalGate) && missing > 0;
     if (!missing) return;
     const count = missing === 1 ? "1 Rechtstext fehlt" : `${missing} Rechtstexte fehlen`;
     hint.innerHTML = shop.legalGate
@@ -1200,11 +1259,6 @@ class CompanyPartnerListPage extends HTMLElement {
       method: "PUT",
       body: JSON.stringify({ kennung }),
     }), "Kennung gespeichert.");
-  }
-
-  releaseShop() {
-    this.shopAction(() => apiFetch(`/company/partners/${this.shopPartnerId}/shop/release`, { method: "POST" }),
-      "Webshop freigegeben.");
   }
 
   takeShopOffline(event) {
