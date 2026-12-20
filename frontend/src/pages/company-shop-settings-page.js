@@ -19,24 +19,29 @@ class CompanyShopSettingsPage extends HTMLElement {
         <h2 id="reminder-heading">Erinnerungen an offene Shop-Prüfungen</h2>
         <p class="settings-card__intro">Wartet eine Einreichung zu lange, erhalten die eingetragenen Adressen am Morgen eine E-Mail mit allen fälligen Prüfungen. Gezählt werden Arbeitstage (Montag bis Freitag ohne österreichische Feiertage) ab der ersten Einreichung.</p>
         <p id="settings-loading">Einstellungen werden geladen …</p>
-        <form id="reminder-form" class="entity-form settings-form" novalidate hidden>
-          <label class="checkbox-field"><input type="checkbox" name="reminderEnabled" /> Erinnerungen senden</label>
-          <label class="settings-form__inline">Erinnern nach
-            <input type="number" name="reminderAfterDays" min="1" max="20" required aria-describedby="after-hint" />
-            Arbeitstagen
-          </label>
-          <p class="partner-form__hint" id="after-hint">1 bis 20 Arbeitstage.</p>
-          <label class="checkbox-field"><input type="checkbox" name="repeat" /> Erinnerung wiederholen</label>
-          <label class="settings-form__inline" id="repeat-days-field">alle
-            <input type="number" name="reminderRepeatDays" min="1" max="20" />
-            Arbeitstage, bis die Prüfung abgeschlossen ist
-          </label>
-          <fieldset class="settings-form__recipients">
-            <legend>Empfänger (höchstens ${MAX_RECIPIENTS} E-Mail-Adressen)</legend>
-            <div id="recipient-list"></div>
-            <button type="button" class="button-secondary" id="add-recipient">Adresse hinzufügen</button>
-          </fieldset>
-          <p class="settings-form__notice" id="no-recipient" role="status" hidden>Ohne E-Mail-Adresse werden keine Erinnerungen gesendet.</p>
+        <form id="reminder-form" class="settings-form" novalidate hidden>
+          <div class="settings-form__columns">
+            <fieldset class="settings-form__group">
+              <legend>Zeitpunkt</legend>
+              <label class="checkbox-field"><input type="checkbox" name="reminderEnabled" /> Erinnerungen senden</label>
+              <label class="settings-form__inline">Erinnern nach
+                <input type="number" name="reminderAfterDays" min="1" max="20" required aria-describedby="after-hint" />
+                Arbeitstagen
+              </label>
+              <p class="partner-form__hint" id="after-hint">1 bis 20 Arbeitstage.</p>
+              <label class="checkbox-field"><input type="checkbox" name="repeat" /> Erinnerung wiederholen</label>
+              <label class="settings-form__inline" id="repeat-days-field">alle
+                <input type="number" name="reminderRepeatDays" min="1" max="20" />
+                Arbeitstage, bis die Prüfung abgeschlossen ist
+              </label>
+            </fieldset>
+            <fieldset class="settings-form__group">
+              <legend>Empfänger (höchstens ${MAX_RECIPIENTS} E-Mail-Adressen)</legend>
+              <div id="recipient-list" class="settings-form__recipient-list"></div>
+              <button type="button" class="button-secondary" id="add-recipient">Adresse hinzufügen</button>
+              <p class="settings-form__notice" id="no-recipient" role="status" hidden>Ohne E-Mail-Adresse werden keine Erinnerungen gesendet.</p>
+            </fieldset>
+          </div>
           <p class="trade-proof-card__error" id="settings-error" role="alert" hidden></p>
           <div class="entity-form__actions">
             <button type="submit">Speichern</button>

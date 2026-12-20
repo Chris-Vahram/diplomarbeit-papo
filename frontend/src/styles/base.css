@@ -6511,16 +6511,40 @@ shop-design-panel .assistant-inline { margin: var(--spacing-1) 0 0; padding: var
 }
 .settings-card h2 { margin-top: 0; }
 .settings-card__intro { color: var(--text-secondary); }
-.settings-form { display: grid; gap: var(--spacing-3); }
+.settings-form { display: grid; gap: var(--spacing-4); margin-top: var(--spacing-4); }
 .settings-form[hidden] { display: none; }
+/* Two groups side by side on wide screens: when to remind, and whom. */
+.settings-form__columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--spacing-4); }
+.settings-form__group {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--spacing-4);
+  border: 0.0625rem solid var(--border-default);
+  border-radius: var(--radius-md);
+}
+.settings-form__group legend { padding: 0 var(--spacing-1); font-weight: var(--font-weight-semibold); }
+.settings-form__group .partner-form__hint { margin: calc(-1 * var(--spacing-2)) 0 0; }
 .settings-form__inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2); }
 .settings-form__inline[hidden] { display: none; }
-.settings-form__inline input { width: 5rem; }
-.settings-form__recipients { max-width: 32rem; display: grid; gap: var(--spacing-2); margin: 0; padding: var(--spacing-3); border: 0.0625rem solid var(--border-default); border-radius: var(--radius-md); }
-.settings-form__recipients .button-secondary[hidden] { display: none; }
+.settings-form__inline input {
+  width: 4.5rem;
+  padding: var(--spacing-2) var(--spacing-3);
+  border: 0.0625rem solid var(--border-default);
+  border-radius: var(--radius-md);
+  background: var(--bg-surface);
+  font: inherit;
+  color: var(--text-primary);
+}
+.settings-form__group .button-secondary[hidden] { display: none; }
+.settings-form__recipient-list { display: grid; gap: var(--spacing-2); align-self: stretch; }
 .settings-form__recipient { display: flex; align-items: flex-end; gap: var(--spacing-2); }
 .settings-form__recipient .form-field { flex: 1; }
 .settings-form__notice { margin: 0; color: var(--color-warning-800); }
+.settings-form .entity-form__actions { display: flex; }
 .settings-form__audit { margin: 0; font-size: var(--font-size-sm); color: var(--text-secondary); }
 .builder-review {
   display: flex;
