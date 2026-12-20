@@ -56,3 +56,21 @@ The system SHALL require the assigned eligible instructor's confirmation with on
 #### Scenario: Customer does not respond
 - **WHEN** the instructor has confirmed with valid proof and the customer never acknowledges the email
 - **THEN** the absence of customer acknowledgement does not block the handoff
+
+### Requirement: Check eligibility before unsuccessful closure
+The pilot SHALL reject explicit closure while any partner in the company qualifies for the area.
+
+#### Scenario: An eligible substitute exists
+- **WHEN** the seller is unavailable and another partner qualifies
+- **THEN** closure fails with 409 and produces no outcome
+
+### Requirement: Preserve a single result and correction
+The pilot SHALL expose one durable original per company and service key, with at most one separate correction recording actor, reason and time. Only identical retries of the same action and actor may return the same event.
+
+#### Scenario: Correction after either terminal outcome
+- **WHEN** the company corrects a confirmed or unsuccessfully closed service at its current revision
+- **THEN** the original remains visible alongside the correction and no new assignment or release is possible
+
+#### Scenario: Concurrent corrections
+- **WHEN** two different corrections race
+- **THEN** one succeeds and the other returns 409

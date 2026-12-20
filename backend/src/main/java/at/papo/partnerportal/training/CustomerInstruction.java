@@ -63,6 +63,12 @@ public class CustomerInstruction extends PanacheEntity {
     public String closeReason;
     public Long closedFromRevision;
 
+    public Instant correctedAt;
+    public String correctedBy;
+    @Column(name = "correction_reason", length = 500)
+    public String correctionReason;
+    public Long correctedFromRevision;
+
     @Version
     public long revision;
 
