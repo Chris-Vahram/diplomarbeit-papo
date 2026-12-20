@@ -18,9 +18,13 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -117,6 +121,42 @@ class ShopPublicationServiceTest {
 
     private ShopState live(long partnerId) {
         return tx(() -> pageService.live(shopService.findOrCreate(partner(partnerId))));
+    }
+
+    // Two saves that both started from the same revision must end on different values, and
+    // the later one must not claim to follow the start value (Decision 3).
+    @Test
+    void parallelDraftSavesRaiseTheRevisionTwice() throws Exception {
+        long partnerId = createPartner();
+        ShopPageDto home = pageBySegment(partnerId, "startseite");
+        ShopThemeDto theme = tx(() -> editorService.theme(partner(partnerId)));
+        long start = revision(partnerId);
+        JsonNode draft = json.readTree("{\"blocks\":[" + block("heading-text", "{\"heading\":\"Parallel\"}") + "]}");
+        ObjectNode themeDraft = theme.draft().deepCopy();
+        ((ObjectNode) themeDraft.get("colors")).put("primary", "#2A2A6A");
+        CyclicBarrier bothRead = new CyclicBarrier(2);
+
+        CompletableFuture<ShopDraftRevision> pageSave = CompletableFuture.supplyAsync(() -> tx(() -> {
+            shopService.findOrCreate(partner(partnerId));
+            bothRead.await(10, TimeUnit.SECONDS);
+            return editorService.saveDraft(partner(partnerId), home.id(),
+                    new ShopEditorRequests.Draft(draft, home.version())).revision();
+        }));
+        CompletableFuture<ShopDraftRevision> themeSave = CompletableFuture.supplyAsync(() -> tx(() -> {
+            shopService.findOrCreate(partner(partnerId));
+            bothRead.await(10, TimeUnit.SECONDS);
+            return editorService.saveThemeDraft(partner(partnerId),
+                    new ShopEditorRequests.ThemeDraft(themeDraft, theme.version())).revision();
+        }));
+        ShopDraftRevision first = pageSave.get(30, TimeUnit.SECONDS);
+        ShopDraftRevision second = themeSave.get(30, TimeUnit.SECONDS);
+
+        assertEquals(start + 2, revision(partnerId));
+        assertNotEquals(first.after(), second.after());
+        assertEquals(1, first.after() - first.before());
+        assertEquals(1, second.after() - second.before());
+        // Exactly one of them starts at the value both had read.
+        assertTrue(first.before() == start ^ second.before() == start);
     }
 
     @Test

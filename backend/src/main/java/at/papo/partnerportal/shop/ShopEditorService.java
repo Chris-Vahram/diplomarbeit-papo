@@ -63,7 +63,7 @@ public class ShopEditorService {
             page.draftContent = content.toString();
         }
         flush(PAGE_CONFLICT);
-        return detail(page, new ShopDraftRevision(before, shop.draftRevision));
+        return detail(page, ShopDraftRevision.since(before, shop.draftRevision));
     }
 
     // Mandatory pages keep their fixed address (the public routes rely on it); their menu
@@ -99,7 +99,7 @@ public class ShopEditorService {
             ShopPageService.touch(page.shop);
         }
         flush(PAGE_CONFLICT);
-        return ShopPageDto.from(page, new ShopDraftRevision(before, page.shop.draftRevision));
+        return ShopPageDto.from(page, ShopDraftRevision.since(before, page.shop.draftRevision));
     }
 
     // Online/offline of a free page in the draft (shop-builder "Page management").
@@ -113,7 +113,7 @@ public class ShopEditorService {
         long before = page.shop.draftRevision;
         pageService.setOnline(page, request.online());
         flush(PAGE_CONFLICT);
-        return ShopPageDto.from(page, new ShopDraftRevision(before, page.shop.draftRevision));
+        return ShopPageDto.from(page, ShopDraftRevision.since(before, page.shop.draftRevision));
     }
 
     // Autosave target: lenient validation, so half-filled blocks are kept (publish checks all).
@@ -130,7 +130,7 @@ public class ShopEditorService {
             ShopPageService.touch(page.shop);
         }
         flush(PAGE_CONFLICT);
-        return ShopPageDto.from(page, new ShopDraftRevision(before, page.shop.draftRevision));
+        return ShopPageDto.from(page, ShopDraftRevision.since(before, page.shop.draftRevision));
     }
 
     @Transactional
@@ -139,7 +139,7 @@ public class ShopEditorService {
         long before = shop.draftRevision;
         pageService.delete(designablePage(shop, pageId));
         flush(PAGE_CONFLICT);
-        return pageList(shop, new ShopDraftRevision(before, shop.draftRevision));
+        return pageList(shop, ShopDraftRevision.since(before, shop.draftRevision));
     }
 
     // pageIds = every designable page of the shop in the new navigation order.
@@ -159,7 +159,7 @@ public class ShopEditorService {
             ShopPageService.touch(shop);
         }
         flush(PAGE_CONFLICT);
-        return pageList(shop, new ShopDraftRevision(before, shop.draftRevision));
+        return pageList(shop, ShopDraftRevision.since(before, shop.draftRevision));
     }
 
     public ShopThemeDto theme(Partner partner) {
@@ -178,7 +178,7 @@ public class ShopEditorService {
             ShopPageService.touch(theme.shop);
         }
         flush(THEME_CONFLICT);
-        return themeDto(theme, new ShopDraftRevision(before, theme.shop.draftRevision));
+        return themeDto(theme, ShopDraftRevision.since(before, theme.shop.draftRevision));
     }
 
     ShopPageListDto pageList(PartnerShop shop, ShopDraftRevision revision) {
@@ -224,7 +224,7 @@ public class ShopEditorService {
         }
         shop.setupAt = Instant.now();
         flush(PAGE_CONFLICT);
-        return pageList(shop, new ShopDraftRevision(before, shop.draftRevision));
+        return pageList(shop, ShopDraftRevision.since(before, shop.draftRevision));
     }
 
     // Template as page content of this shop: fresh block ids, sample photos copied into the

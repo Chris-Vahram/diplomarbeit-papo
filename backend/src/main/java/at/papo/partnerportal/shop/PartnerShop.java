@@ -45,6 +45,7 @@ public class PartnerShop extends PanacheEntity {
 
     // Shop-draft version (unify-shop-publication Decision 3): raised by every draft change of
     // any page or the design; publication must name the value the editor last saw.
-    @Column(nullable = false, columnDefinition = "bigint default 0 not null")
+    // Never written by Hibernate: ShopPageService.touch raises it atomically in SQL.
+    @Column(nullable = false, updatable = false, columnDefinition = "bigint default 0 not null")
     public long draftRevision;
 }

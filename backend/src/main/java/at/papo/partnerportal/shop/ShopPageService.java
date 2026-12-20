@@ -140,8 +140,14 @@ public class ShopPageService {
     }
 
     // Shop-draft version: every draft change of a page or the design raises it (Decision 3).
+    // Raised in one SQL statement: two parallel saves must never both end on the same value,
+    // otherwise each editor would take the other's change for one it has seen.
     static void touch(PartnerShop shop) {
-        shop.draftRevision++;
+        Number raised = (Number) PartnerShop.getEntityManager()
+                .createNativeQuery("update partner_shop set draftRevision = draftRevision + 1 where id = ?1 returning draftRevision")
+                .setParameter(1, shop.id)
+                .getSingleResult();
+        shop.draftRevision = raised.longValue();
     }
 
     // Free page as an empty draft; the segment is checked like any page URL.

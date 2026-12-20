@@ -132,7 +132,7 @@ public class ShopPublicationService {
         theme.updatedAt = now;
         ShopPageService.touch(shop);
         ShopEditorService.flush(SHOP_CONFLICT);
-        return editorService.pageList(shop, new ShopDraftRevision(before, shop.draftRevision));
+        return editorService.pageList(shop, ShopDraftRevision.since(before, shop.draftRevision));
     }
 
     // Reloaded under a row lock: a draft save raises draftRevision on the same row, so it
