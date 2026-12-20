@@ -161,49 +161,43 @@ function renderNav() {
   appShell.classList.add(session.isCompany ? "context-company" : "context-partner");
   appRole.textContent = "Partnerportal";
 
-  // Sidebar in sections: the first without a heading, the others with a small one.
+  // Sidebar in unnamed sections, separated by space and a thin line.
   const sections = session.isCompany
     ? [
-        [null, [["/company/dashboard", "Dashboard"], ["/company/orders", "Bestellungen"]]],
-        ["Partner & Kunden", [
+        [["/company/dashboard", "Dashboard"], ["/company/orders", "Bestellungen"]],
+        [
           ["/company/partners", "Partnerverwaltung"],
           ["/company/shop-reviews", "Shop-Prüfungen"],
           ["/company/shop-settings", "Shop-Einstellungen"],
           ["/company/customers", "Endkunden"],
-        ]],
-        ["Stammdaten", [
+        ],
+        [
           ["/company/products", "Artikelverwaltung"],
           ["/company/import", "Datenimport"],
           ["/company/profile", "Firmenprofil"],
-        ]],
-        ["Vergütung", [["/company/career", "Karrierestufen"], ["/company/commission", "Provision"]]],
+        ],
+        [["/company/career", "Karrierestufen"], ["/company/commission", "Provision"]],
       ]
     : [
-        [null, [
+        [
           ["/partner/dashboard", "Dashboard"],
           ["/partner/orders", "Meine Bestellungen"],
           ["/partner/commission", "Meine Provision"],
-        ]],
-        ["Kunden & Artikel", [["/partner/customers", "Meine Endkunden"], ["/partner/products", "Meine Artikel"]]],
+        ],
+        [["/partner/customers", "Meine Endkunden"], ["/partner/products", "Meine Artikel"]],
         // Shop items only once the company enabled the partner's webshop.
-        ["Webshop", [
+        [
           ["/partner/shop", "Mein Webshop"],
           ["/partner/shop/inquiries", "Anfragen"],
           ["/partner/shop/statistics", "Statistik"],
-        ].filter(([href]) => partnerShopEnabled === true || !SHOP_PATHS.has(href))],
+        ].filter(([href]) => partnerShopEnabled === true || !SHOP_PATHS.has(href)),
       ];
 
   const path = currentPath();
-  sections.forEach(([heading, links], index) => {
-    if (!links.length) return;
+  for (const links of sections) {
+    if (!links.length) continue;
     const section = document.createElement("div");
     section.className = "nav-section";
-    if (heading) {
-      const id = `nav-section-${index}`;
-      section.setAttribute("role", "group");
-      section.setAttribute("aria-labelledby", id);
-      section.innerHTML = `<p class="nav-section__label" id="${id}">${escapeHtml(heading)}</p>`;
-    }
     for (const [href, label] of links) {
       const link = document.createElement("a");
       link.href = `#${href}`;
@@ -212,7 +206,7 @@ function renderNav() {
       section.appendChild(link);
     }
     appNav.appendChild(section);
-  });
+  }
 
   const menu = document.createElement("div");
   menu.className = "profile-menu";
