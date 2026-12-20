@@ -1,8 +1,8 @@
 ## 1. Diff und Einstufung (essenziell)
 
-- [ ] 1.1 `ShopDiff` über normalisierte Snapshots (Seiten, Metadaten, Blöcke per UUID, Felder, Theme) mit deutschen Beschriftungen
-- [ ] 1.2 `ShopPermissionPolicy` mit Zwischenlösung „kein Punkt → Prüfung nötig“
-- [ ] 1.3 Unit-Tests Diff: hinzugefügt/entfernt/verschoben/geändert, Seiten-Metadaten, Theme
+- [x] 1.1 `ShopDiff` über normalisierte Snapshots (Seiten, Metadaten, Blöcke per UUID, Felder, Theme) mit deutschen Beschriftungen
+- [x] 1.2 `ShopPermissionPolicy` mit Zwischenlösung „kein Punkt → Prüfung nötig“
+- [x] 1.3 Unit-Tests Diff: hinzugefügt/entfernt/verschoben/geändert, Seiten-Metadaten, Theme
 
 ## 2. Einreichung und Prüfung im Backend (essenziell)
 
