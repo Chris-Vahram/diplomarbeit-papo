@@ -309,7 +309,7 @@ body {
   display: flex;
   align-items: center;
   gap: var(--spacing-3);
-  height: 2.75rem;
+  height: 2.25rem;
   padding: 0 var(--spacing-3);
   border-radius: var(--radius-md);
   font-size: var(--font-size-sm);
@@ -337,6 +337,11 @@ body {
 .app-sidebar__nav a:hover {
   background: var(--bg-subtle);
   color: var(--text-primary);
+}
+
+/* Drawer on small screens: full touch height. */
+@media (max-width: 61.9375em) {
+  .app-sidebar__nav a { height: 2.75rem; }
 }
 
 .app-sidebar__nav a.is-active {
