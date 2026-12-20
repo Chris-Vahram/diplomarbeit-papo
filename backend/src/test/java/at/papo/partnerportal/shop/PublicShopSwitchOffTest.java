@@ -35,8 +35,9 @@ class PublicShopSwitchOffTest {
         String shopPath = "/api/company/partners/" + partnerId + "/shop";
         TestShops.ensureEnabled(companyToken, partnerId);
 
+        TestShops.release(partnerId);
         String kennung = given().auth().oauth2(companyToken)
-                .when().post(shopPath + "/release")
+                .when().get(shopPath)
                 .then().statusCode(200)
                 .body("status", is("ONLINE"))
                 .body("publicEnabled", is(false))

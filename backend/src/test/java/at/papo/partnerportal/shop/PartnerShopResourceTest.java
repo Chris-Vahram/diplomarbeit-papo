@@ -70,9 +70,7 @@ class PartnerShopResourceTest {
 
     private void release(long partnerId) {
         enable(partnerId);
-        given().auth().oauth2(companyToken())
-                .when().post(shopPath(partnerId) + "/release")
-                .then().statusCode(200);
+        TestShops.release(partnerId);
     }
 
     @Test
@@ -104,9 +102,7 @@ class PartnerShopResourceTest {
                 .header("X-Robots-Tag", "noindex")
                 .body("message", is("Dieser Shop ist derzeit nicht erreichbar."));
 
-        given().auth().oauth2(companyToken())
-                .when().post(shopPath(partnerId) + "/release")
-                .then().statusCode(200);
+        TestShops.release(partnerId);
 
         given().when().get("/api/shop/huemer-elektro-gmbh")
                 .then().statusCode(200)
@@ -203,8 +199,14 @@ class PartnerShopResourceTest {
 
         given().when().get("/api/shop/takedown-test-og").then().statusCode(404);
 
-        given().auth().oauth2(companyToken())
-                .when().post(shopPath(partnerId) + "/release")
+        // Online again only by approving a full review of the partner's submission.
+        TestShops.submit(partnerId);
+        given().auth().oauth2(companyToken()).when().get(shopPath(partnerId))
+                .then().statusCode(200)
+                .body("status", is("IN_REVIEW"))
+                .body("submission.fullReview", is(true));
+        TestShops.approveOpen(partnerId);
+        given().auth().oauth2(companyToken()).when().get(shopPath(partnerId))
                 .then().statusCode(200)
                 .body("status", is("ONLINE"))
                 .body("offlineReason", nullValue());
@@ -282,8 +284,8 @@ class PartnerShopResourceTest {
                 .contentType(ContentType.JSON).body(Map.of("kennung", "partner-eigene"))
                 .when().put(shopPath(ownId) + "/kennung")
                 .then().statusCode(403);
-        given().auth().oauth2(partnerToken)
-                .when().post(shopPath(ownId) + "/release")
+        given().auth().oauth2(partnerToken).contentType(ContentType.JSON).body("{}")
+                .when().post("/api/company/shop-reviews/1/approve")
                 .then().statusCode(403);
         given().auth().oauth2(partnerToken).contentType(ContentType.JSON).body("{}")
                 .when().post(shopPath(ownId) + "/enable")
@@ -346,7 +348,9 @@ class PartnerShopResourceTest {
                 QuarkusTransaction.requiringNew().call(() -> PartnerShop.count("partner.id", partnerId)));
 
         // Company actions on a not enabled shop are refused.
-        given().auth().oauth2(companyZwei).when().post(shopPath(partnerId) + "/release")
+        given().auth().oauth2(companyZwei).contentType(ContentType.JSON)
+                .body(Map.of("reason", "Bitte die Startseite überarbeiten."))
+                .when().post(shopPath(partnerId) + "/takedown")
                 .then().statusCode(409).body("message", is("Der Webshop ist für diesen Partner nicht freigeschaltet."));
     }
 

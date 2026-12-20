@@ -97,8 +97,7 @@ class ShopCustomerAccountTest {
                 () -> Partner.<Partner>find("partnerNumber", "PARTNER-DEMO").firstResult().id);
         String company = tokens.tokenFor("company-demo", "company-demo");
         TestShops.ensureEnabled(company, partnerId);
-        given().auth().oauth2(company).when().post("/api/company/partners/" + partnerId + "/shop/release")
-                .then().statusCode(200);
+        TestShops.release(partnerId);
         return given().auth().oauth2(company).when().get("/api/company/partners/" + partnerId + "/shop")
                 .then().statusCode(200).extract().path("kennung");
     }

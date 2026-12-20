@@ -18,13 +18,14 @@ import java.util.Optional;
 // Immutable state of a whole shop (shop-publication spec, unify-shop-publication Decision 1):
 // {"theme": {...}, "pages": [{"pageId", "kind", "slot", "segment", "menuName", "position",
 // "online", "seoTitle", "seoDescription", "blocks"}]}. At most one row per shop and kind;
-// a row is only ever inserted or deleted, never updated.
+// a row's content is never updated. SUBMITTED: the frozen submission under review
+// (add-shop-change-review Decision 1); approval turns it into LIVE.
 @Entity
 @Table(name = "shop_snapshot", uniqueConstraints =
         @UniqueConstraint(name = "uk_shop_snapshot_kind", columnNames = { "shop_id", "kind" }))
 public class ShopSnapshot extends PanacheEntity {
 
-    public enum Kind { LIVE, PREVIOUS }
+    public enum Kind { LIVE, PREVIOUS, SUBMITTED }
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "shop_id", nullable = false)
@@ -41,7 +42,7 @@ public class ShopSnapshot extends PanacheEntity {
     @Column(nullable = false)
     public Instant createdAt;
 
-    // "partner:<id>" for a publication, "system" for the initial state.
+    // "partner:<id>" for a publication or submission, "system" for the initial state.
     @Column(nullable = false, length = 100)
     public String createdBy;
 

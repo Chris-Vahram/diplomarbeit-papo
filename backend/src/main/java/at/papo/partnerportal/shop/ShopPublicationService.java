@@ -46,8 +46,21 @@ public class ShopPublicationService {
 
     // One transaction: revision check, validation of the whole draft, then PREVIOUS deleted,
     // LIVE becomes PREVIOUS and the draft is inserted as new LIVE.
+    // Goes live directly, without the review decision of ShopReviewService (initial states and
+    // tests of the publication mechanics); the partner's publish action goes through ShopReviewService.
     @Transactional
     public ShopPageListDto publish(Partner partner, Long draftRevision) {
+        PartnerShop shop = checkedShop(partner, draftRevision);
+        ShopState draft = pageService.draftState(shop);
+        if (pageService.snapshot(shop, ShopSnapshot.Kind.LIVE).filter(draft::sameAs).isPresent()) {
+            throw new ApiException(409, NO_CHANGES);
+        }
+        goLive(shop, draft.json().toString(), "partner:" + partner.id);
+        return editorService.pageList(shop, null);
+    }
+
+    // Locked shop after the revision check and the validation of the whole draft.
+    PartnerShop checkedShop(Partner partner, Long draftRevision) {
         PartnerShop shop = lockedShop(partner);
         if (draftRevision == null) {
             throw new ApiException(400, "Die Versionsangabe fehlt. Bitte die Seite neu laden.");
@@ -56,11 +69,12 @@ public class ShopPublicationService {
             throw new ApiException(409, SHOP_CONFLICT);
         }
         validate(shop);
-        ShopState draft = pageService.draftState(shop);
+        return shop;
+    }
+
+    // PREVIOUS deleted, LIVE becomes PREVIOUS and the content is inserted as new LIVE.
+    void goLive(PartnerShop shop, String content, String createdBy) {
         ShopSnapshot live = ShopSnapshot.of(shop, ShopSnapshot.Kind.LIVE).orElse(null);
-        if (live != null && draft.sameAs(new ShopState(pageService.parse(live.content)))) {
-            throw new ApiException(409, NO_CHANGES);
-        }
         ShopSnapshot.delete("shop = ?1 and kind = ?2", shop, ShopSnapshot.Kind.PREVIOUS);
         ShopSnapshot.flush();
         if (live != null) {
@@ -70,12 +84,11 @@ public class ShopPublicationService {
         ShopSnapshot snapshot = new ShopSnapshot();
         snapshot.shop = shop;
         snapshot.kind = ShopSnapshot.Kind.LIVE;
-        snapshot.content = draft.json().toString();
+        snapshot.content = content;
         snapshot.createdAt = Instant.now();
-        snapshot.createdBy = "partner:" + partner.id;
+        snapshot.createdBy = createdBy;
         snapshot.persist();
         ShopSnapshot.flush();
-        return editorService.pageList(shop, null);
     }
 
     // The previous snapshot replaces the whole draft; the live shop stays unchanged. Pages of
@@ -137,7 +150,7 @@ public class ShopPublicationService {
 
     // Reloaded under a row lock: a draft save raises draftRevision on the same row, so it
     // either committed before (and the revision check sees it) or waits until publication ends.
-    private PartnerShop lockedShop(Partner partner) {
+    PartnerShop lockedShop(Partner partner) {
         PartnerShop shop = shopService.requireEnabled(partner);
         PartnerShop.getEntityManager().refresh(shop, LockModeType.PESSIMISTIC_WRITE);
         return shop;

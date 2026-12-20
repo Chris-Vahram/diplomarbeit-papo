@@ -210,8 +210,7 @@ class ShopAssetServiceTest {
         String otherKennung = null;
         for (long id : new long[] { partnerId, otherId }) {
             TestShops.ensureEnabled(companyToken, id);
-            given().auth().oauth2(companyToken).when().post("/api/company/partners/" + id + "/shop/release")
-                    .then().statusCode(200);
+            TestShops.release(id);
             String value = given().auth().oauth2(companyToken).when().get("/api/company/partners/" + id + "/shop")
                     .then().statusCode(200).extract().path("kennung");
             if (id == partnerId) {
@@ -262,8 +261,7 @@ class ShopAssetServiceTest {
         long partnerId = createPartner("Kabeltrommel 25m");
         String companyToken = tokens.tokenFor("company-demo", "company-demo");
         TestShops.ensureEnabled(companyToken, partnerId);
-        given().auth().oauth2(companyToken).when().post("/api/company/partners/" + partnerId + "/shop/release")
-                .then().statusCode(200);
+        TestShops.release(partnerId);
         String kennung = given().auth().oauth2(companyToken).when().get("/api/company/partners/" + partnerId + "/shop")
                 .then().statusCode(200).extract().path("kennung");
         long assetId = upload(partnerId);

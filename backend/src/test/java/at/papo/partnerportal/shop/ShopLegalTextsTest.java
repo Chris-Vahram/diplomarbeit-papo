@@ -79,8 +79,9 @@ class ShopLegalTextsTest {
 
             // Staging: release works with placeholders, the dialog learns what is missing.
             TestShops.ensureEnabled(company, partnerId);
+            TestShops.release(partnerId);
             String kennung = given().auth().oauth2(company)
-                    .when().post("/api/company/partners/" + partnerId + "/shop/release")
+                    .when().get("/api/company/partners/" + partnerId + "/shop")
                     .then().statusCode(200)
                     .body("status", is("ONLINE"))
                     .body("missingLegalTexts", is(3))
