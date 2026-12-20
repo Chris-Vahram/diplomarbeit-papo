@@ -162,6 +162,9 @@ class CompanyShopSettingsPage extends HTMLElement {
   async savePermissions(permissions) {
     const settings = this.#settings;
     const section = this.querySelector("shop-permissions-settings");
+    if (this.savingPermissions) return;
+    this.savingPermissions = true;
+    section.querySelector("[data-action=save]").disabled = true;
     try {
       this.fill(await apiFetch("/company/shop-settings", {
         method: "PUT",
@@ -177,6 +180,9 @@ class CompanyShopSettingsPage extends HTMLElement {
       showToast("Anpassungen durch Partner gespeichert. Sie gelten ab sofort in allen Shops.", "success");
     } catch (error) {
       section.showError(error.message);
+      section.querySelector("[data-action=save]").disabled = false;
+    } finally {
+      this.savingPermissions = false;
     }
   }
 

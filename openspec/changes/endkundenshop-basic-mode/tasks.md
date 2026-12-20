@@ -30,4 +30,4 @@
 - [x] 5.1 Backend-Tests: Presets/Ableitung, Durchsetzung (manipulierte Anfrage), Sperren/Entsperren ohne Verlust, Platzhalter, Seitenmaximum, Einstufung für Prüfung, Mandantentrennung
 - [x] 5.2 Playwright: Basic-Builder zeigt nur Texte/Artikel/Ansprechpartner; Advanced unverändert
 - [x] 5.3 Seed: je eine Demo-Firma Basic und Advanced
-- [ ] 5.4 `openspec validate --strict`, `git diff --check`, Qualitätsreview (`partnerportal-quality`)
+- [x] 5.4 `openspec validate --strict`, `git diff --check`, Qualitätsreview (`partnerportal-quality`)
