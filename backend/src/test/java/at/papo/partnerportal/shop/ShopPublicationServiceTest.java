@@ -117,7 +117,7 @@ class ShopPublicationServiceTest {
         return tx(() -> publicationService.publish(partner(partnerId), revision));
     }
 
-    // The shop and its first live state are created on first access.
+    // The shop and its first live state are created on enablement.
     private String snapshot(long partnerId, ShopSnapshot.Kind kind) {
         tx(() -> TestShops.enabled(shopService, partner(partnerId)));
         return tx(() -> ShopSnapshot.<ShopSnapshot>find("shop.partner.id = ?1 and kind = ?2", partnerId, kind)
