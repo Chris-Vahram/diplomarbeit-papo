@@ -3,6 +3,8 @@ import { escapeHtml } from "./html.js";
 // Shared by the partner page "Mein Webshop", the company "Webshop" dialog and the
 // "Webshop" row action of the partner table.
 const STATUS = {
+  NOT_ENABLED: { badge: "Nicht freigeschaltet", tone: "neutral",
+    hint: "Die Webshop-Funktion ist für diesen Partner nicht freigeschaltet." },
   NOT_RELEASED: { badge: "Nicht freigegeben", tone: "warning",
     hint: "Der Shop wurde vom Unternehmen noch nicht freigegeben." },
   ONLINE: { badge: "Online", tone: "online",

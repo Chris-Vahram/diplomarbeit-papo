@@ -102,7 +102,10 @@ Caddy (Produktion) und `tools/dev_frontend_server.py` (lokal) beantworten jeden 
 `/shop/<kennung>` damit; der Link sieht lokal und live gleich aus.
 
 1. Als `company-demo` anmelden → Partnerverwaltung → beim Partner **Webshop** →
-   **Freigeben**. Der Partner braucht mindestens einen freigeschalteten, verfügbaren Artikel.
+   Kennung prüfen → **Webshop freischalten** → **Freigeben**. Erst nach der Freischaltung
+   sieht der Partner „Mein Webshop“; mehrere Partner lassen sich in der Tabelle auswählen
+   und gemeinsam freischalten. Der Partner braucht mindestens einen freigeschalteten,
+   verfügbaren Artikel. Im Dev-Seed ist nur `partner-demo` bereits freigeschaltet.
 2. Den angezeigten Link öffnen, lokal `http://localhost:3000/shop/<kennung>`.
 
 Als Partner zeigt **Mein Webshop** denselben Link und den Status. Unbekannte oder

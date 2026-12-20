@@ -11,6 +11,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -36,6 +37,11 @@ class PartnerShopEditorResourceTest {
 
     private String partnerToken() {
         return tokens.tokenFor("partner-demo", "partner-demo");
+    }
+
+    @BeforeEach
+    void enableDemoShop() {
+        TestShops.ensureDemoEnabled(tokens.tokenFor("company-demo", "company-demo"));
     }
 
     @Test
@@ -86,7 +92,7 @@ class PartnerShopEditorResourceTest {
             return partner.id;
         });
         long foreignPage = QuarkusTransaction.requiringNew().call(() -> ShopPage.<ShopPage>find("shop = ?1 and slot = ?2",
-                shopService.findOrCreate(Partner.findById(foreignPartner)), ShopPageSlot.HOME).firstResult().id);
+                TestShops.enabled(shopService, Partner.findById(foreignPartner)), ShopPageSlot.HOME).firstResult().id);
         given().auth().oauth2(token).when().get("/api/partner/shop/pages/" + foreignPage).then().statusCode(404);
 
         given().auth().oauth2(token).when().delete("/api/partner/shop/pages/" + pageId).then().statusCode(200);

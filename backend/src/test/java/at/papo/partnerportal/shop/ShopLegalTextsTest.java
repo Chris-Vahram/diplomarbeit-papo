@@ -78,6 +78,7 @@ class ShopLegalTextsTest {
                     .body("missing", contains("IMPRESSUM", "DATENSCHUTZ", "WIDERRUF"));
 
             // Staging: release works with placeholders, the dialog learns what is missing.
+            TestShops.ensureEnabled(company, partnerId);
             String kennung = given().auth().oauth2(company)
                     .when().post("/api/company/partners/" + partnerId + "/shop/release")
                     .then().statusCode(200)

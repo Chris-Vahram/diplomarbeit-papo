@@ -15,8 +15,12 @@ import org.hibernate.exception.ConstraintViolationException;
 import org.jboss.logging.Logger;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -45,40 +49,158 @@ public class PartnerShopService {
     public static final String NOT_REACHABLE = "Dieser Shop ist derzeit nicht erreichbar.";
     public static final String LEGAL_MISSING = "Bitte zuerst alle Rechtstexte im Firmenprofil hinterlegen.";
 
-    // The record is created lazily from plain GETs, so company and partner may race on the
-    // first visit, and two equally named partners may race on the same identifier. The insert
-    // therefore runs in its own transaction; a unique-constraint loser re-reads (and, on an
-    // identifier clash, retries with the next suffix) instead of surfacing a 500.
-    public PartnerShop findOrCreate(Partner partner) {
-        for (int attempt = 0; attempt < CREATE_ATTEMPTS; attempt++) {
-            PartnerShop existing = PartnerShop.find("partner", partner).firstResult();
-            if (existing != null) {
-                return existing;
-            }
-            try {
-                QuarkusTransaction.requiringNew().run(() -> create(partner.id));
-            } catch (RuntimeException exception) {
-                if (!isUniqueViolation(exception)) {
-                    throw exception;
-                }
-                LOG.debugf("Concurrent shop creation for partner %d, re-reading", partner.id);
-            }
-        }
-        PartnerShop created = PartnerShop.find("partner", partner).firstResult();
-        if (created == null) {
-            throw new ApiException(409, "Der Webshop konnte gerade nicht angelegt werden. Bitte erneut versuchen.");
-        }
-        return created;
+    public static final String NOT_ENABLED_PARTNER = "Der Webshop ist für Sie nicht freigeschaltet.";
+    public static final String NOT_ENABLED_COMPANY = "Der Webshop ist für diesen Partner nicht freigeschaltet.";
+    public static final String ALREADY_ENABLED = "bereits freigeschaltet";
+    static final String KENNUNG_TAKEN = "Diese Kennung ist bereits vergeben.";
+
+    @Inject
+    at.papo.partnerportal.security.CurrentActor currentActor;
+
+    public Optional<PartnerShop> find(Partner partner) {
+        return PartnerShop.<PartnerShop>find("partner", partner).firstResultOptional();
     }
 
-    private void create(Long partnerId) {
+    public boolean isEnabled(Partner partner) {
+        return find(partner).filter(PartnerShop::enabled).isPresent();
+    }
+
+    // Every partner shop endpoint: no record is ever created here (add-shop-enablement).
+    public PartnerShop requireEnabled(Partner partner) {
+        return find(partner).filter(PartnerShop::enabled)
+                .orElseThrow(() -> new ApiException(403, NOT_ENABLED_PARTNER));
+    }
+
+    // Company actions that need an enabled shop (identifier, release, takedown).
+    private PartnerShop requireEnabledForCompany(Partner partner) {
+        return find(partner).filter(PartnerShop::enabled)
+                .orElseThrow(() -> new ApiException(409, NOT_ENABLED_COMPANY));
+    }
+
+    // "Webshop" dialog: the existing shop, or for a partner without one the not-enabled view
+    // with the identifier the company would get as suggestion.
+    public PartnerShopDto companyView(Partner partner) {
+        return find(partner).map(this::toDto).orElseGet(() -> PartnerShopDto.notEnabled(
+                ShopKennung.suggest(partner.displayName(), this::isTaken), publicEnabled,
+                LegalText.missing(partner.company).size(), environment == DeploymentEnvironment.PRODUCTION));
+    }
+
+    // Single enablement with the identifier the company confirmed (null = keep / suggest).
+    // Runs in its own transaction so a concurrent enablement or identifier clash becomes a 409.
+    public PartnerShopDto enable(Partner partner, String kennung) {
+        String actor = currentActor.name();
+        Long partnerId = partner.id;
+        if (kennung == null || kennung.isBlank()) {
+            String skipped = enableSuggested(partnerId, actor);
+            if (skipped != null) {
+                throw new ApiException(409, ALREADY_ENABLED.equals(skipped)
+                        ? "Der Webshop ist bereits freigeschaltet."
+                        : "Die Kennung konnte nicht vergeben werden. Bitte erneut versuchen.");
+            }
+            return toDto(find(partner).orElseThrow());
+        }
+        try {
+            QuarkusTransaction.requiringNew().run(() -> enableInTransaction(partnerId, kennung, actor));
+        } catch (RuntimeException exception) {
+            if (!isUniqueViolation(exception)) {
+                throw exception;
+            }
+            throw new ApiException(409, find(partner).isPresent()
+                    ? "Der Webshop ist bereits freigeschaltet." : KENNUNG_TAKEN);
+        }
+        return toDto(find(partner).orElseThrow());
+    }
+
+    void enableInTransaction(Long partnerId, String input, String actor) {
         Partner partner = Partner.findById(partnerId);
-        PartnerShop shop = new PartnerShop();
-        shop.partner = partner;
-        shop.kennung = ShopKennung.suggest(partner.displayName(), this::isTaken);
-        shop.createdAt = Instant.now();
-        shop.persist();
-        pageService.ensureDefaults(shop);
+        String kennung = input == null || input.isBlank() ? null : ShopKennung.requireValid(input);
+        PartnerShop shop = find(partner).orElse(null);
+        if (shop != null && shop.enabled()) {
+            throw new ApiException(409, "Der Webshop ist bereits freigeschaltet.");
+        }
+        if (shop == null) {
+            shop = new PartnerShop();
+            shop.partner = partner;
+            shop.createdAt = Instant.now();
+        }
+        if (kennung != null && !kennung.equals(shop.kennung)) {
+            if (isTaken(kennung)) {
+                throw new ApiException(409, KENNUNG_TAKEN);
+            }
+            shop.kennung = kennung;
+        } else if (shop.kennung == null) {
+            shop.kennung = ShopKennung.suggest(partner.displayName(), this::isTaken);
+        }
+        // Re-enabling restores all data, but going online again needs a new release (Decision 3).
+        shop.enabledAt = Instant.now();
+        shop.enabledBy = actor;
+        shop.revokedAt = null;
+        shop.revokedBy = null;
+        shop.releasedAt = null;
+        if (!shop.isPersistent()) {
+            shop.persist();
+            pageService.ensureDefaults(shop);
+        }
+        PartnerShop.flush();
+    }
+
+    // Bulk enablement (Decision 4): one transaction per partner, identifiers suggested
+    // automatically; a later partner sees the identifiers the earlier ones just got.
+    public BulkEnableResult enableAll(List<Long> partnerIds) {
+        var company = currentCompany.resolve();
+        String actor = currentActor.name();
+        List<BulkEnableResult.Enabled> enabled = new ArrayList<>();
+        List<BulkEnableResult.Skipped> skipped = new ArrayList<>();
+        for (Long partnerId : new LinkedHashSet<>(partnerIds)) {
+            Partner partner = partnerId == null ? null
+                    : Partner.<Partner>find("id = ?1 and company = ?2", partnerId, company).firstResult();
+            if (partner == null) {
+                skipped.add(new BulkEnableResult.Skipped(partnerId, null, "Partner nicht gefunden"));
+                continue;
+            }
+            String name = partner.displayName();
+            String outcome = enableSuggested(partnerId, actor);
+            if (outcome == null) {
+                enabled.add(new BulkEnableResult.Enabled(partnerId, name,
+                        find(partner).map(shop -> shop.kennung).orElse(null)));
+            } else {
+                skipped.add(new BulkEnableResult.Skipped(partnerId, name, outcome));
+            }
+        }
+        return new BulkEnableResult(enabled, skipped);
+    }
+
+    // null = enabled; otherwise the German skip reason.
+    private String enableSuggested(Long partnerId, String actor) {
+        for (int attempt = 0; attempt < CREATE_ATTEMPTS; attempt++) {
+            Boolean alreadyEnabled = QuarkusTransaction.requiringNew().call(
+                    () -> find(Partner.findById(partnerId)).filter(PartnerShop::enabled).isPresent());
+            if (alreadyEnabled) {
+                return ALREADY_ENABLED;
+            }
+            try {
+                QuarkusTransaction.requiringNew().run(() -> enableInTransaction(partnerId, null, actor));
+                return null;
+            } catch (RuntimeException exception) {
+                if (!isUniqueViolation(exception)) {
+                    if (exception instanceof ApiException api && api.getStatus() == 409) {
+                        return ALREADY_ENABLED;
+                    }
+                    throw exception;
+                }
+                LOG.debugf("Concurrent shop enablement for partner %d, retrying", partnerId);
+            }
+        }
+        return "Kennung konnte nicht vergeben werden";
+    }
+
+    // "Freischaltung zurücknehmen": offline for everyone, all data kept (Decision 1).
+    @Transactional
+    public PartnerShopDto revoke(Partner partner) {
+        PartnerShop shop = requireEnabledForCompany(partner);
+        shop.revokedAt = Instant.now();
+        shop.revokedBy = currentActor.name();
+        return toDto(shop);
     }
 
     private static boolean isUniqueViolation(Throwable exception) {
@@ -95,6 +217,9 @@ public class PartnerShopService {
     }
 
     private ShopStatus status(PartnerShop shop, boolean hasAvailableArticles, boolean legalBlocked) {
+        if (!shop.enabled()) {
+            return ShopStatus.NOT_ENABLED;
+        }
         if (shop.releasedAt == null) {
             return ShopStatus.NOT_RELEASED;
         }
@@ -133,11 +258,11 @@ public class PartnerShopService {
 
     @Transactional
     public PartnerShopDto changeKennung(Partner partner, String input) {
-        PartnerShop shop = findOrCreate(partner);
+        PartnerShop shop = requireEnabledForCompany(partner);
         String kennung = ShopKennung.requireValid(input);
         if (!kennung.equals(shop.kennung)) {
             if (isTaken(kennung)) {
-                throw new ApiException(409, "Diese Kennung ist bereits vergeben.");
+                throw new ApiException(409, KENNUNG_TAKEN);
             }
             shop.kennung = kennung;
         }
@@ -147,7 +272,7 @@ public class PartnerShopService {
     // First release and re-release after a takedown; re-release clears the reason.
     @Transactional
     public PartnerShopDto release(Partner partner) {
-        PartnerShop shop = findOrCreate(partner);
+        PartnerShop shop = requireEnabledForCompany(partner);
         if (legalBlocked(partner.company)) {
             throw new ApiException(409, LEGAL_MISSING);
         }
@@ -161,7 +286,7 @@ public class PartnerShopService {
 
     @Transactional
     public PartnerShopDto takeOffline(Partner partner, String reason) {
-        PartnerShop shop = findOrCreate(partner);
+        PartnerShop shop = requireEnabledForCompany(partner);
         if (shop.releasedAt == null) {
             throw new ApiException(409, "Der Shop ist noch nicht freigegeben.");
         }
@@ -170,8 +295,8 @@ public class PartnerShopService {
         return toDto(shop);
     }
 
-    // Company partner table: one row per existing shop, status computed with two queries
-    // instead of one enablement count per partner. Partners without a record have no shop yet.
+    // Company partner table: one row per partner of the company, status computed with three
+    // queries instead of one lookup per partner. Partners without a record are not enabled.
     public List<CompanyShopOverviewDto> overview() {
         var company = currentCompany.resolve();
         boolean legalBlocked = legalBlocked(company);
@@ -180,11 +305,20 @@ public class PartnerShopService {
                         + " and e.partner.company = ?1", Long.class)
                 .setParameter(1, company)
                 .getResultList());
-        return PartnerShop.<PartnerShop>find("select s from PartnerShop s join fetch s.partner where s.partner.company = ?1",
-                        company).list().stream()
-                .map(shop -> new CompanyShopOverviewDto(shop.partner.id, shop.kennung,
-                        status(shop, withArticles.contains(shop.partner.id), legalBlocked)))
-                .toList();
+        Map<Long, PartnerShop> shops = new HashMap<>();
+        PartnerShop.<PartnerShop>find("select s from PartnerShop s join fetch s.partner where s.partner.company = ?1",
+                company).list().forEach(shop -> shops.put(shop.partner.id, shop));
+        List<Long> partnerIds = Partner.getEntityManager()
+                .createQuery("select p.id from Partner p where p.company = ?1 order by p.id", Long.class)
+                .setParameter(1, company)
+                .getResultList();
+        return partnerIds.stream().map(partnerId -> {
+            PartnerShop shop = shops.get(partnerId);
+            return shop == null
+                    ? new CompanyShopOverviewDto(partnerId, null, ShopStatus.NOT_ENABLED)
+                    : new CompanyShopOverviewDto(partnerId, shop.kennung,
+                            status(shop, withArticles.contains(partnerId), legalBlocked));
+        }).toList();
     }
 
     // Public lookup: present only for released shops that are currently online, and only

@@ -52,7 +52,7 @@ public class PartnerShopResource {
 
     @GET
     public PartnerShopDto get() {
-        return shopService.toDto(shopService.findOrCreate(currentPartner.resolve()));
+        return shopService.toDto(shopService.requireEnabled(currentPartner.resolve())).withoutActors();
     }
 
     @GET
@@ -95,7 +95,7 @@ public class PartnerShopResource {
     @GET
     @Path("/templates")
     public List<ShopTemplate> templates() {
-        currentPartner.resolve();
+        shopService.requireEnabled(currentPartner.resolve());
         return templateCatalog.all();
     }
 
@@ -109,7 +109,7 @@ public class PartnerShopResource {
     @GET
     @Path("/preview")
     public ShopPreviewDto preview() {
-        PartnerShop shop = shopService.findOrCreate(currentPartner.resolve());
+        PartnerShop shop = shopService.requireEnabled(currentPartner.resolve());
         Partner partner = shop.partner;
         // The editor preview shows the draft, including its navigation.
         return new ShopPreviewDto(PublicShopDto.from(shop, false),
@@ -123,7 +123,7 @@ public class PartnerShopResource {
     @GET
     @Path("/statistics")
     public ShopStatisticsDto statistics(@QueryParam("from") String from, @QueryParam("to") String to) {
-        return statisticsService.statistics(shopService.findOrCreate(currentPartner.resolve()), date(from), date(to));
+        return statisticsService.statistics(shopService.requireEnabled(currentPartner.resolve()), date(from), date(to));
     }
 
     private static LocalDate date(String value) {

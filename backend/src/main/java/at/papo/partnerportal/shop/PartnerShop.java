@@ -11,7 +11,8 @@ import org.hibernate.annotations.DynamicUpdate;
 
 import java.time.Instant;
 
-// One public shop per partner (partner-shop spec). The effective status is computed
+// One public shop per partner (partner-shop spec), created only by the company's enablement
+// (add-shop-enablement). The effective status is computed
 // by PartnerShopService, never stored, so partner deactivation or article changes
 // take effect without touching this row.
 // DynamicUpdate: company actions (release, takedown) and draft saves change different
@@ -40,6 +41,20 @@ public class PartnerShop extends PanacheEntity {
     @Column(nullable = false)
     public Instant createdAt;
 
+    // Enablement by the company (add-shop-enablement Decision 1). Enabled = enabledAt set and
+    // revokedAt null; rows from before the enablement step get enabledAt only if they were
+    // released (ShopEnablementMigrationService), the others count as not enabled.
+    public Instant enabledAt;
+
+    @Column(length = 255)
+    public String enabledBy;
+
+    // Revoked enablement: shop hidden for the partner and the public, all data kept.
+    public Instant revokedAt;
+
+    @Column(length = 255)
+    public String revokedBy;
+
     // First-time setup answered ("Shop einrichten", shop-templates spec); null = not yet.
     public Instant setupAt;
 
@@ -48,4 +63,8 @@ public class PartnerShop extends PanacheEntity {
     // Never written by Hibernate: ShopPageService.touch raises it atomically in SQL.
     @Column(nullable = false, updatable = false, columnDefinition = "bigint default 0 not null")
     public long draftRevision;
+
+    public boolean enabled() {
+        return enabledAt != null && revokedAt == null;
+    }
 }

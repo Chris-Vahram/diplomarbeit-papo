@@ -72,6 +72,7 @@ class PublicShopContentTest {
     // Creates and releases the shop, returns its kennung.
     private String releasedShop(long partnerId) {
         String token = tokens.tokenFor("company-demo", "company-demo");
+        TestShops.ensureEnabled(token, partnerId);
         given().auth().oauth2(token).when().post("/api/company/partners/" + partnerId + "/shop/release")
                 .then().statusCode(200);
         return given().auth().oauth2(token).when().get("/api/company/partners/" + partnerId + "/shop")

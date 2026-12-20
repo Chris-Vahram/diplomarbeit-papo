@@ -18,7 +18,7 @@
 
 ### 1. Enablement fields on `PartnerShop`
 
-`enabledAt`, `enabledBy`, `revokedAt`, `revokedBy`. Enabled ⇔ record exists and `revokedAt == null`. Re-enabling clears `revokedAt/revokedBy`, sets new `enabledAt/enabledBy` and resets `releasedAt` to null. *Alternative:* a separate enablement history table — not needed while only the current state and last actor are shown; the audit of `add-shop-change-review` adds a general shop event log that can absorb this later.
+`enabledAt`, `enabledBy`, `revokedAt`, `revokedBy`. Enabled ⇔ record exists, `enabledAt != null` and `revokedAt == null`. Re-enabling clears `revokedAt/revokedBy`, sets new `enabledAt/enabledBy` and resets `releasedAt` to null. *Alternative:* a separate enablement history table — not needed while only the current state and last actor are shown; the audit of `add-shop-change-review` adds a general shop event log that can absorb this later.
 
 ### 2. Status order
 
@@ -44,7 +44,9 @@ A revoked shop starts again as not released. This follows the decision that a sh
 
 ## Migration Plan
 
-Demo data only: the seed creates enabled shops for the demo partners and leaves at least one partner not enabled. No migration of existing rows.
+The seed creates an enabled shop for the demo partner and leaves the other demo partners not enabled.
+
+Existing rows (VM, Hibernate `update`) were created by plain page visits before this change, not by a company decision. Enabled is therefore `enabledAt != null && revokedAt == null`, and a start-up migration (`ShopEnablementMigrationService`) sets `enabledAt = createdAt`, `enabledBy = "Umstellung"` only for rows with `releasedAt`: shops the company released stay online. Unreleased legacy rows stay not enabled with all data; a later enablement reuses the record. The migration is idempotent.
 
 ## Open Questions
 

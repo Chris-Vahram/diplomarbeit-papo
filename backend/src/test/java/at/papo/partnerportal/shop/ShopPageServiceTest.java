@@ -46,7 +46,7 @@ class ShopPageServiceTest {
     }
 
     private PartnerShop shop(long partnerId) {
-        return shopService.findOrCreate(Partner.findById(partnerId));
+        return TestShops.enabled(shopService, Partner.findById(partnerId));
     }
 
     private ShopPage page(long partnerId, ShopPageSlot slot) {

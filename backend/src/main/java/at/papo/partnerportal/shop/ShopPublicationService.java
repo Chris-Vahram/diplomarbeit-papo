@@ -138,7 +138,7 @@ public class ShopPublicationService {
     // Reloaded under a row lock: a draft save raises draftRevision on the same row, so it
     // either committed before (and the revision check sees it) or waits until publication ends.
     private PartnerShop lockedShop(Partner partner) {
-        PartnerShop shop = shopService.findOrCreate(partner);
+        PartnerShop shop = shopService.requireEnabled(partner);
         PartnerShop.getEntityManager().refresh(shop, LockModeType.PESSIMISTIC_WRITE);
         return shop;
     }

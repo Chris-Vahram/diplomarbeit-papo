@@ -8,6 +8,7 @@ import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -47,6 +48,7 @@ class ShopInquiryResourceTest {
         long partnerId = QuarkusTransaction.requiringNew().call(
                 () -> Partner.<Partner>find("partnerNumber", "PARTNER-DEMO").firstResult().id);
         String company = tokens.tokenFor("company-demo", "company-demo");
+        TestShops.ensureEnabled(company, partnerId);
         given().auth().oauth2(company).when().post("/api/company/partners/" + partnerId + "/shop/release")
                 .then().statusCode(200);
         return given().auth().oauth2(company).when().get("/api/company/partners/" + partnerId + "/shop")
@@ -71,6 +73,11 @@ class ShopInquiryResourceTest {
     private static long count(String marker) {
         return QuarkusTransaction.requiringNew().call(
                 () -> ShopInquiry.count("message like ?1", "%" + marker));
+    }
+
+    @BeforeEach
+    void enableDemoShop() {
+        TestShops.ensureDemoEnabled(tokens.tokenFor("company-demo", "company-demo"));
     }
 
     @Test
@@ -153,6 +160,7 @@ class ShopInquiryResourceTest {
         long id = QuarkusTransaction.requiringNew().call(
                 () -> ShopInquiry.<ShopInquiry>find("message like ?1", "%" + marker).firstResult().id);
 
+        TestShops.ensureZweiEnabled(tokens.tokenFor("company-zwei", "company-zwei"));
         String other = tokens.tokenFor("partner-zwei", "partner-zwei");
         given().auth().oauth2(other).when().get("/api/partner/shop/inquiries")
                 .then().statusCode(200).body("id", not(hasItem((int) id)));
