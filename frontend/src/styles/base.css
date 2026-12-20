@@ -329,9 +329,9 @@ body {
 /* Sections of the sidebar: unnamed, separated by space and a thin line. */
 .nav-section { display: flex; flex-direction: column; gap: 0.125rem; }
 .nav-section + .nav-section {
-  margin-top: var(--spacing-3);
-  padding-top: var(--spacing-3);
-  border-top: 0.0625rem solid var(--border-default);
+  margin-top: var(--spacing-5);
+  padding-top: var(--spacing-5);
+  border-top: 0.0625rem solid color-mix(in srgb, var(--border-default) 50%, transparent);
 }
 
 .app-sidebar__nav a:hover {
