@@ -128,6 +128,11 @@ public class ShopAssetService {
         return own(shopService.requireEnabled(partner), assetId);
     }
 
+    // Review view of the company: any image of the reviewed shop (ShopReviewService scopes the shop).
+    public ShopAsset reviewAsset(PartnerShop shop, long assetId) {
+        return own(shop, assetId);
+    }
+
     // Public only while an online page of the live snapshot shows it; drafts stay private.
     public Optional<ShopAsset> publicAsset(PartnerShop shop, long assetId) {
         if (!isPublished(shop, assetId)) {
@@ -148,15 +153,18 @@ public class ShopAssetService {
         return sum == null ? 0 : sum;
     }
 
-    // Asset id -> menu names of the pages using it in the draft or the live snapshot, or
+    // Asset id -> menu names of the pages using it in the draft, the live snapshot or the open
+    // submission (add-shop-change-review: approval must never reference a missing image), or
     // PREVIOUS_STATE when only the previous snapshot uses it.
     Map<Long, Set<String>> usage(PartnerShop shop) {
         Map<Long, Set<String>> usage = new LinkedHashMap<>();
         for (ShopPage page : ShopPageService.designablePages(shop)) {
             collect(usage, pageService.parse(page.draftContent), page.menuName);
         }
-        pageService.snapshot(shop, ShopSnapshot.Kind.LIVE).ifPresent(live -> live.pages()
-                .forEach(page -> collect(usage, page, page.path("menuName").asText())));
+        for (ShopSnapshot.Kind kind : List.of(ShopSnapshot.Kind.LIVE, ShopSnapshot.Kind.SUBMITTED)) {
+            pageService.snapshot(shop, kind).ifPresent(state -> state.pages()
+                    .forEach(page -> collect(usage, page, page.path("menuName").asText())));
+        }
         pageService.snapshot(shop, ShopSnapshot.Kind.PREVIOUS).ifPresent(previous -> previous.pages()
                 .forEach(page -> collect(usage, page, null)));
         return usage;

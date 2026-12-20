@@ -1,6 +1,7 @@
 package at.papo.partnerportal.shop;
 
 import at.papo.partnerportal.partner.Partner;
+import io.quarkus.arc.Arc;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 
 import static io.restassured.RestAssured.given;
@@ -48,5 +49,49 @@ final class TestShops {
     static long partnerId(String partnerNumber) {
         return QuarkusTransaction.requiringNew().call(
                 () -> Partner.<Partner>find("partnerNumber", partnerNumber).firstResult().id);
+    }
+
+    // Released and online as far as the company decides (add-shop-change-review): submission of the
+    // current draft and its approval, as in production. A shop already released and not taken
+    // offline stays as it is; an open submission is approved as it stands.
+    static void release(long partnerId) {
+        QuarkusTransaction.requiringNew().run(() -> {
+            PartnerShop shop = PartnerShop.<PartnerShop>find("partner.id", partnerId).firstResult();
+            if (!ShopReviewService.needsFullReview(shop) || ShopReviewCycle.openFor(shop).isPresent()) {
+                return;
+            }
+            reviews().publish(shop.partner, shop.draftRevision, "test-partner");
+        });
+        approveOpen(partnerId);
+    }
+
+    // Submits the current draft as the partner would ("Zur Prüfung einreichen").
+    static void submit(long partnerId) {
+        QuarkusTransaction.requiringNew().run(() -> {
+            PartnerShop shop = PartnerShop.<PartnerShop>find("partner.id", partnerId).firstResult();
+            reviews().publish(shop.partner, shop.draftRevision, "test-partner");
+        });
+    }
+
+    // Open review of the partner's shop: {id, snapshotId}.
+    static long[] openReview(long partnerId) {
+        return QuarkusTransaction.requiringNew().call(() -> {
+            PartnerShop shop = PartnerShop.<PartnerShop>find("partner.id", partnerId).firstResult();
+            ShopReviewCycle cycle = ShopReviewCycle.openFor(shop).orElseThrow();
+            return new long[] { cycle.id, ShopSnapshot.of(shop, ShopSnapshot.Kind.SUBMITTED).orElseThrow().id };
+        });
+    }
+
+    // Approves the open submission of the partner's shop, if any.
+    static void approveOpen(long partnerId) {
+        QuarkusTransaction.requiringNew().run(() -> {
+            PartnerShop shop = PartnerShop.<PartnerShop>find("partner.id", partnerId).firstResult();
+            ShopReviewCycle.openFor(shop).ifPresent(cycle -> reviews().approve(shop.partner.company, cycle.id,
+                    ShopSnapshot.of(shop, ShopSnapshot.Kind.SUBMITTED).orElseThrow().id, "test-company"));
+        });
+    }
+
+    private static ShopReviewService reviews() {
+        return Arc.container().instance(ShopReviewService.class).get();
     }
 }

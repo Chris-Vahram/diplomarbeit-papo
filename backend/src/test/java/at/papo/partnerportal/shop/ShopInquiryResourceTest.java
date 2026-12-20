@@ -49,8 +49,7 @@ class ShopInquiryResourceTest {
                 () -> Partner.<Partner>find("partnerNumber", "PARTNER-DEMO").firstResult().id);
         String company = tokens.tokenFor("company-demo", "company-demo");
         TestShops.ensureEnabled(company, partnerId);
-        given().auth().oauth2(company).when().post("/api/company/partners/" + partnerId + "/shop/release")
-                .then().statusCode(200);
+        TestShops.release(partnerId);
         return given().auth().oauth2(company).when().get("/api/company/partners/" + partnerId + "/shop")
                 .then().statusCode(200).extract().path("kennung");
     }
@@ -217,7 +216,12 @@ class ShopInquiryResourceTest {
         visitor().when().get("/api/shop/" + kennung + "/navigation")
                 .then().statusCode(200).body("inquiryPath", not(is(segment)));
         given().auth().oauth2(token).contentType(ContentType.JSON).body(Map.of("draftRevision", revision))
-                .when().post("/api/partner/shop/publish").then().statusCode(200);
+                .when().post("/api/partner/shop/publish").then().statusCode(200).body("result", is("submitted"));
+        // Every change of a released shop is reviewed until the permission matrix exists.
+        visitor().when().get("/api/shop/" + kennung + "/navigation")
+                .then().statusCode(200).body("inquiryPath", not(is(segment)));
+        long partnerId = TestShops.partnerId("PARTNER-DEMO");
+        TestShops.approveOpen(partnerId);
         try {
             visitor().when().get("/api/shop/" + kennung + "/navigation")
                     .then().statusCode(200).body("inquiryPath", is(segment));
@@ -227,6 +231,7 @@ class ShopInquiryResourceTest {
                     .then().statusCode(200).extract().path("draftRevision");
             given().auth().oauth2(token).contentType(ContentType.JSON).body(Map.of("draftRevision", afterDelete))
                     .when().post("/api/partner/shop/publish").then().statusCode(200);
+            TestShops.approveOpen(partnerId);
         }
     }
 

@@ -20,7 +20,7 @@ import java.time.format.DateTimeParseException;
 import java.util.List;
 
 // Partner's own shop ("Mein Webshop"): status, theme draft, templates and preview data. The identifier
-// and release stay company decisions.
+// and the approval of submissions stay company decisions.
 @Path("/api/partner/shop")
 @RolesAllowed("partner")
 @Produces(MediaType.APPLICATION_JSON)
@@ -40,6 +40,12 @@ public class PartnerShopResource {
 
     @Inject
     ShopPublicationService publicationService;
+
+    @Inject
+    ShopReviewService reviewService;
+
+    @Inject
+    at.papo.partnerportal.security.CurrentActor currentActor;
 
     @Inject
     ShopCatalogService catalogService;
@@ -68,12 +74,30 @@ public class PartnerShopResource {
         return editorService.saveThemeDraft(currentPartner.resolve(), ShopEditorRequests.require(request));
     }
 
-    // "Shop veröffentlichen" (shop-publication spec): the whole draft goes live at once.
+    // "Shop veröffentlichen"/"Zur Prüfung einreichen" (shop-change-review spec): the whole draft
+    // goes live at once or becomes a submission for the company.
     @POST
     @Path("/publish")
     @Consumes(MediaType.APPLICATION_JSON)
-    public ShopPageListDto publish(ShopEditorRequests.Publish request) {
-        return publicationService.publish(currentPartner.resolve(), ShopEditorRequests.require(request).draftRevision());
+    public ShopReviewDtos.PublishResult publish(ShopEditorRequests.Publish request) {
+        return reviewService.publish(currentPartner.resolve(), ShopEditorRequests.require(request).draftRevision(),
+                currentActor.name());
+    }
+
+    // Button label and change list before publishing.
+    @GET
+    @Path("/publish-preview")
+    public ShopReviewDtos.PublishPreview publishPreview() {
+        return reviewService.preview(currentPartner.resolve());
+    }
+
+    // "Einreichung zurückziehen".
+    @POST
+    @Path("/submission/withdraw")
+    public PartnerShopDto withdraw() {
+        Partner partner = currentPartner.resolve();
+        reviewService.withdraw(partner, currentActor.name());
+        return shopService.toDto(shopService.requireEnabled(partner)).withoutActors();
     }
 
     // "Vorherigen Stand laden": the previous snapshot becomes the draft; nothing goes live.

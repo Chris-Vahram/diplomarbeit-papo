@@ -17,6 +17,9 @@ const routes = {
   "/company/import": { tag: "company-import-page", role: "company", title: "Datenimport" },
   "/company/career": { tag: "company-career-page", role: "company", title: "Karrierestufen" },
   "/company/commission": { tag: "company-commission-page", role: "company", title: "Provision" },
+  "/company/shop-reviews": { tag: "company-shop-review-list-page", role: "company", title: "Shop-Prüfungen" },
+  "/company/shop-review": { tag: "company-shop-review-page", role: "company", title: "Shop-Prüfung", fullscreen: true },
+  "/company/shop-settings": { tag: "company-shop-settings-page", role: "company", title: "Shop-Einstellungen" },
   "/partner/dashboard": { tag: "partner-dashboard-page", role: "partner", title: "Partner-Dashboard" },
   "/partner/products": { tag: "partner-product-list-page", role: "partner", title: "Meine Artikel" },
   "/partner/orders": { tag: "partner-order-list-page", role: "partner", title: "Meine Bestellungen" },
@@ -41,6 +44,8 @@ const NAV_ICONS = {
   "/company/import": "upload",
   "/company/career": "trending-up",
   "/company/commission": "coins",
+  "/company/shop-reviews": "clipboard-check",
+  "/company/shop-settings": "settings",
   "/partner/dashboard": "layout-dashboard",
   "/partner/products": "package",
   "/partner/orders": "shopping-cart",
@@ -156,46 +161,60 @@ function renderNav() {
   appShell.classList.add(session.isCompany ? "context-company" : "context-partner");
   appRole.textContent = "Partnerportal";
 
-  const links = session.isCompany
+  // Sidebar in unnamed sections, separated by space and a thin line.
+  const sections = session.isCompany
     ? [
-        ["/company/dashboard", "Dashboard"],
-        ["/company/profile", "Firmenprofil"],
-        ["/company/orders", "Bestellungen"],
-        ["/company/partners", "Partnerverwaltung"],
-        ["/company/customers", "Endkunden"],
-        ["/company/products", "Artikelverwaltung"],
-        ["/company/career", "Karrierestufen"],
-        ["/company/commission", "Provision"],
-        ["/company/import", "Datenimport"],
+        [["/company/dashboard", "Dashboard"], ["/company/orders", "Bestellungen"]],
+        [
+          ["/company/partners", "Partnerverwaltung"],
+          ["/company/shop-reviews", "Shop-Prüfungen"],
+          ["/company/shop-settings", "Shop-Einstellungen"],
+          ["/company/customers", "Endkunden"],
+        ],
+        [
+          ["/company/products", "Artikelverwaltung"],
+          ["/company/import", "Datenimport"],
+          ["/company/profile", "Firmenprofil"],
+        ],
+        [["/company/career", "Karrierestufen"], ["/company/commission", "Provision"]],
       ]
     : [
-        ["/partner/dashboard", "Dashboard"],
-        ["/partner/orders", "Meine Bestellungen"],
-        ["/partner/commission", "Meine Provision"],
-        ["/partner/customers", "Meine Endkunden"],
-        ["/partner/products", "Meine Artikel"],
-        ["/partner/shop", "Mein Webshop"],
-        // Sub-item of "Mein Webshop" (shop-inquiries spec), indented in the sidebar.
-        ["/partner/shop/inquiries", "Anfragen", "nav-sub"],
-        // Sub-item "Webshop-Statistik" (shop-statistics spec).
-        ["/partner/shop/statistics", "Statistik", "nav-sub"],
-      ].filter(([href]) => partnerShopEnabled === true || !SHOP_PATHS.has(href));
+        [
+          ["/partner/dashboard", "Dashboard"],
+          ["/partner/orders", "Meine Bestellungen"],
+          ["/partner/commission", "Meine Provision"],
+        ],
+        [["/partner/customers", "Meine Endkunden"], ["/partner/products", "Meine Artikel"]],
+        // Shop items only once the company enabled the partner's webshop.
+        [
+          ["/partner/shop", "Mein Webshop"],
+          ["/partner/shop/inquiries", "Anfragen"],
+          ["/partner/shop/statistics", "Statistik"],
+        ].filter(([href]) => partnerShopEnabled === true || !SHOP_PATHS.has(href)),
+      ];
 
   const path = currentPath();
-  for (const [href, label, extraClass] of links) {
-    const link = document.createElement("a");
-    link.href = `#${href}`;
-    link.className = [href === path ? "is-active" : "", extraClass ?? ""].join(" ").trim();
-    link.innerHTML = `<i data-lucide="${NAV_ICONS[href]}"></i><span>${label}</span>`;
-    appNav.appendChild(link);
+  for (const links of sections) {
+    if (!links.length) continue;
+    const section = document.createElement("div");
+    section.className = "nav-section";
+    for (const [href, label] of links) {
+      const link = document.createElement("a");
+      link.href = `#${href}`;
+      if (href === path) link.className = "is-active";
+      link.innerHTML = `<i data-lucide="${NAV_ICONS[href]}"></i><span>${label}</span>`;
+      section.appendChild(link);
+    }
+    appNav.appendChild(section);
   }
 
   const menu = document.createElement("div");
   menu.className = "profile-menu";
   menu.innerHTML = `
     <button type="button" class="profile-menu__button" aria-haspopup="true" aria-expanded="false">
-      <span class="profile-menu__avatar">${escapeHtml(initials(session.username))}</span>
-      <i data-lucide="chevron-down" class="profile-menu__caret"></i>
+      <span class="profile-menu__avatar" aria-hidden="true">${escapeHtml(initials(session.username))}</span>
+      <span class="profile-menu__label">${escapeHtml(session.username)}</span>
+      <i data-lucide="ellipsis" class="profile-menu__caret"></i>
     </button>
     <div class="profile-menu__panel" hidden>
       <div class="profile-menu__identity">
@@ -235,12 +254,34 @@ function renderNav() {
   });
 
   window.lucide?.createIcons();
+  if (session.isCompany) loadCompanyName(renderGeneration);
   refreshOrdersBadge();
   refreshInquiriesBadge();
+  refreshShopReviewsBadge();
 }
 
 function setPartnerPortalLabel(name) {
   appRole.textContent = name ? `Partnerportal der Firma ${name}` : "Partnerportal";
+  if (name) setProfileName(name);
+}
+
+// Profile entry at the bottom of the sidebar: initials and company name.
+function setProfileName(name) {
+  const label = appUser.querySelector(".profile-menu__label");
+  const avatar = appUser.querySelector(".profile-menu__avatar");
+  if (label) label.textContent = name;
+  if (avatar) avatar.textContent = initials(name);
+}
+
+async function loadCompanyName(generation) {
+  try {
+    const profile = await apiFetch("/company/profile");
+    if (generation === renderGeneration && getSession()?.isCompany && profile.businessName) {
+      setProfileName(profile.businessName);
+    }
+  } catch {
+    // The login name stays.
+  }
 }
 
 function showPartnerPortalRetry() {
@@ -285,6 +326,13 @@ export async function refreshOrdersBadge() {
   const session = getSession();
   if (!session?.isCompany) return;
   await refreshNavBadge("#/company/orders", "/company/orders/unseen-count", "neue Bestellungen");
+}
+
+// Open shop reviews on "Shop-Prüfungen" (shop-change-review "Review queue and counters").
+export async function refreshShopReviewsBadge() {
+  const session = getSession();
+  if (!session?.isCompany) return;
+  await refreshNavBadge("#/company/shop-reviews", "/company/shop-reviews/count", "offene Shop-Prüfungen");
 }
 
 // Unread shop inquiries on "Anfragen" (shop-inquiries spec), same pattern as above.
@@ -396,6 +444,9 @@ window.addEventListener("DOMContentLoaded", async () => {
   import("../pages/company-import-page.js");
   import("../pages/company-career-page.js");
   import("../pages/company-commission-page.js");
+  import("../pages/company-shop-review-list-page.js");
+  import("../pages/company-shop-review-page.js");
+  import("../pages/company-shop-settings-page.js");
   import("../pages/partner-commission-page.js");
   import("../pages/partner-dashboard-page.js");
   import("../pages/partner-product-list-page.js");

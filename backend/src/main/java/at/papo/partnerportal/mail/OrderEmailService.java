@@ -108,7 +108,7 @@ public class OrderEmailService {
         return address == null || address.isBlank() ? null : address.trim();
     }
 
-    static boolean isValid(String address) {
+    public static boolean isValid(String address) {
         return address != null && address.length() <= 254 && ADDRESS.matcher(address).matches();
     }
 

@@ -933,6 +933,11 @@ h2.shop-heading { font-size: clamp(1.625rem, 2.8vw, 2.375rem); }
 .shop-root--preview .shop-block:hover { outline: 2px dashed color-mix(in srgb, var(--shop-primary) 45%, transparent); outline-offset: -2px; }
 .shop-root--preview .shop-block--selected,
 .shop-root--preview .shop-block--selected:hover { outline: 3px solid var(--shop-accent); outline-offset: -3px; }
+/* Review view: nothing is editable there, so no click affordance. */
+.shop-root--review .shop-block { cursor: auto; }
+.shop-root--review .shop-block:not(.shop-block--review-mark):hover { outline: none; }
+/* Review view: the changed section the company selected in the change list. */
+.shop-root--preview .shop-block--review-mark { outline: 4px solid #d97706; outline-offset: -4px; box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.08); position: relative; z-index: 1; }
 .shop-root--bare { min-height: 0; }
 .shop-root--bare .shop-block { cursor: default; outline: none !important; }
 

@@ -16,6 +16,7 @@ import "./setup-dialog.js";
 import "./demo-viewer.js";
 import { stateHtml } from "../lib/states.js";
 import { shopNotVisibleReason } from "../lib/shop-status.js";
+import { changeListHtml, groupedChangesHtml, submittedText } from "../lib/shop-review.js";
 import { evaluate, gate, SEVERITIES } from "./assistant/assistant.js";
 import { countText, findingsHtml, summaryText, worstSeverity } from "./assistant/assistant-view.js";
 
@@ -26,7 +27,8 @@ import { countText, findingsHtml, summaryText, worstSeverity } from "./assistant
 // (Decision 1); undo/redo is a client-side snapshot stack (Decision 2). The design assistant
 // (shop-design-assistant spec) checks the drafts on every change and gates publishing.
 // Everything edited here is the shop draft; "Shop veröffentlichen" puts the whole draft live
-// at once (shop-publication spec) with the shop-draft version this editor last saw.
+// at once (shop-publication spec) with the shop-draft version this editor last saw, or
+// "Zur Prüfung einreichen" submits it to the company (shop-change-review spec).
 
 const AUTOSAVE_MS = 1500;
 const SMALL_SCREEN = window.matchMedia("(max-width: 767px)");
@@ -103,6 +105,9 @@ function findingPlace(finding, blocks) {
 
 class ShopBuilder extends HTMLElement {
   #shop = null;
+  // GET /partner/shop/publish-preview: button label and change list (shop-change-review).
+  #publishPreview = null;
+  #previewTimer = null;
   #pages = null;
   #page = null;
   #blocks = [];
@@ -241,6 +246,7 @@ class ShopBuilder extends HTMLElement {
           <button type="button" class="button-primary" id="builder-publish">Shop veröffentlichen</button>
         </div>
       </header>
+      <div class="builder-review" id="builder-review" role="status" hidden></div>
       <div class="builder" data-tab="edit">
 
         <div class="builder-pagebar">
@@ -308,10 +314,23 @@ class ShopBuilder extends HTMLElement {
 
         <modal-dialog title="Vorherigen Stand laden" id="builder-restore-dialog">
           <p>Der Stand Ihres Shops vor der letzten Veröffentlichung wird in den Editor geladen. Ihr aktueller Entwurf wird ersetzt.</p>
-          <p class="builder-hint">Der öffentliche Shop bleibt unverändert, bis Sie „Shop veröffentlichen“ wählen.</p>
+          <p class="builder-hint">Der öffentliche Shop bleibt unverändert, bis Sie den Stand veröffentlichen oder er nach Ihrer Einreichung freigegeben ist.</p>
           <div class="entity-form__actions">
             <button type="button" class="button-secondary" data-close>Abbrechen</button>
             <button type="button" class="button-primary" id="builder-restore-confirm">Stand laden</button>
+          </div>
+        </modal-dialog>
+
+        <modal-dialog title="Zur Prüfung einreichen" id="builder-submit-dialog">
+          <div class="publish-check" data-submit-body></div>
+          <div class="entity-form__actions" data-submit-actions></div>
+        </modal-dialog>
+
+        <modal-dialog title="Einreichung zurückziehen" id="builder-withdraw-dialog">
+          <p>Die Einreichung wird zurückgezogen und nicht mehr geprüft. Ihr Entwurf und der öffentliche Shop bleiben, wie sie sind; Sie können später erneut einreichen.</p>
+          <div class="entity-form__actions">
+            <button type="button" class="button-secondary" data-close>Abbrechen</button>
+            <button type="button" class="button-primary" id="builder-withdraw-confirm">Zurückziehen</button>
           </div>
         </modal-dialog>
 
@@ -366,6 +385,17 @@ class ShopBuilder extends HTMLElement {
       publishDialog.close();
       this.#publish({ confirmed: true });
     });
+    const submitDialog = this.querySelector("#builder-submit-dialog");
+    submitDialog.addEventListener("click", (event) => {
+      if (event.target.closest("[data-submit-close]")) submitDialog.close();
+      if (!event.target.closest("[data-submit-confirm]")) return;
+      submitDialog.close();
+      this.#publish({ confirmed: true, listed: true });
+    });
+    this.querySelector("#builder-review").addEventListener("click", (event) => {
+      if (event.target.closest("#builder-withdraw")) this.querySelector("#builder-withdraw-dialog").open();
+    });
+    this.querySelector("#builder-withdraw-confirm").addEventListener("click", () => this.#withdraw());
     this.querySelector("#builder-restore").addEventListener("click", () => this.querySelector("#builder-restore-dialog").open());
     this.querySelector("#builder-restore-confirm").addEventListener("click", () => this.#restore());
     this.querySelector("#builder-conflict-reload").addEventListener("click", () => this.#reloadAfterConflict());
@@ -444,6 +474,7 @@ class ShopBuilder extends HTMLElement {
       this.#theme = theme;
       this.#themeDraft = theme.draft;
       this.#preview = preview;
+      this.#loadPublishPreview();
       this.querySelector("shop-page-manager").list = pages;
       this.querySelector("shop-page-manager").templates = templates;
       this.querySelector("shop-template-picker").templates = templates;
@@ -538,6 +569,24 @@ class ShopBuilder extends HTMLElement {
       this.#revision = next;
     }
     if (revision.after !== revision.before && this.#pages) this.#pages = { ...this.#pages, draftChanged: true };
+    this.#schedulePublishPreview();
+  }
+
+  // The button label follows the draft ("Zur Prüfung einreichen" or "Shop veröffentlichen").
+  #schedulePublishPreview() {
+    clearTimeout(this.#previewTimer);
+    this.#previewTimer = setTimeout(() => this.#loadPublishPreview(), 800);
+  }
+
+  async #loadPublishPreview() {
+    clearTimeout(this.#previewTimer);
+    try {
+      this.#publishPreview = await apiFetch("/partner/shop/publish-preview");
+    } catch {
+      // Label stays as it is; publishing asks the server again anyway.
+    }
+    this.#renderPageBar();
+    return this.#publishPreview;
   }
 
   #setPages(list) {
@@ -555,10 +604,14 @@ class ShopBuilder extends HTMLElement {
     // Change indicator of the whole shop (shop-publication "Change indicator").
     const changed = this.#pages.draftChanged || this.#saveTimer || this.#saving || this.#themeTimer || this.#themeSaving;
     const state = this.querySelector("#builder-shop-state");
-    state.textContent = changed ? "Unveröffentlichte Änderungen" : "Alles veröffentlicht";
+    const submission = this.#shop?.submission;
+    state.textContent = submission ? "In Prüfung" : changed ? "Unveröffentlichte Änderungen" : "Alles veröffentlicht";
     state.dataset.changed = String(Boolean(changed));
     state.title = shopNotVisibleReason(this.#shop) ?? "";
     this.querySelector("#builder-restore").hidden = !this.#pages.restorable;
+    this.querySelector("#builder-publish").textContent = this.#publishPreview?.result === "publish"
+      ? "Shop veröffentlichen" : "Zur Prüfung einreichen";
+    this.#renderReviewBar();
     // Address line of the preview window, as the page will appear publicly.
     const path = page.slot === "HOME" ? "" : page.slot === "ARTICLE_DETAIL" ? "/artikel/…" : `/${page.segment}`;
     this.querySelector("#builder-frame-url").textContent = `${location.host}/shop/${this.#preview?.shop.kennung ?? ""}${path}`;
@@ -569,7 +622,7 @@ class ShopBuilder extends HTMLElement {
   // shop-design-assistant spec "Publish gating" over the whole shop draft: Blocker stop,
   // Warnungen need "Trotzdem veröffentlichen", grouped by page; the server re-checks the
   // blockers. Offline pages are not public and are not checked (design.md Decision 4).
-  async #publish({ confirmed = false } = {}) {
+  async #publish({ confirmed = false, listed = false } = {}) {
     const button = this.querySelector("#builder-publish");
     button.disabled = true;
     try {
@@ -584,14 +637,29 @@ class ShopBuilder extends HTMLElement {
         this.#openPublishDialog(blockers.length ? { blockers } : { warnings });
         return;
       }
-      this.#setPages(await apiFetch("/partner/shop/publish", {
+      // The partner sees what goes live or is submitted before confirming (shop-change-review).
+      if (!listed) {
+        const preview = await this.#loadPublishPreview();
+        if (preview) {
+          this.#openSubmitDialog(preview);
+          return;
+        }
+      }
+      const answer = await apiFetch("/partner/shop/publish", {
         method: "POST",
         body: JSON.stringify({ draftRevision: this.#revision }),
-      }));
-      const hidden = shopNotVisibleReason(this.#shop);
-      showToast(hidden
-        ? `Der Shop ist veröffentlicht. ${hidden}`
-        : "Der Shop ist veröffentlicht. Alle Änderungen sind jetzt öffentlich zu sehen.", hidden ? "info" : "success");
+      });
+      this.#setPages(answer.pages);
+      this.#shop = await apiFetch("/partner/shop");
+      this.#loadPublishPreview();
+      if (answer.result === "submitted") {
+        showToast("Ihr Shop wurde zur Prüfung eingereicht. Sie können weiterarbeiten; das Unternehmen prüft den eingereichten Stand.", "success");
+      } else {
+        const hidden = shopNotVisibleReason(this.#shop);
+        showToast(hidden
+          ? `Der Shop ist veröffentlicht. ${hidden}`
+          : "Der Shop ist veröffentlicht. Alle Änderungen sind jetzt öffentlich zu sehen.", hidden ? "info" : "success");
+      }
     } catch (error) {
       if (error.status === 409 && /inzwischen geändert/.test(error.message)) this.#showConflict(error.message);
       else if (error.status === 400) this.#openPublishDialog({ blockers: [{ page: null, blocks: [], blockers: [serverFinding(error.message)], warnings: [] }] });
@@ -649,6 +717,66 @@ class ShopBuilder extends HTMLElement {
     dialog.querySelector("[data-publish-actions] button").focus();
   }
 
+  // Change list before submitting or publishing (shop-change-review "Change list before submission").
+  #openSubmitDialog(preview) {
+    const dialog = this.querySelector("#builder-submit-dialog");
+    const submit = preview.result === "submit";
+    dialog.setAttribute("title", submit ? "Zur Prüfung einreichen" : "Shop veröffentlichen");
+    const parts = [];
+    if (preview.noChanges) {
+      parts.push(`<p>${preview.replacesSubmission
+        ? "Dieser Stand ist bereits eingereicht."
+        : "Es gibt keine Änderungen gegenüber dem öffentlichen Shop."}</p>`);
+    } else {
+      if (preview.fullReview) parts.push(`<p><strong>Der ganze Shop wird geprüft.</strong> Er geht erst online, wenn das Unternehmen ihn freigibt.</p>`);
+      else if (submit) parts.push("<p>Diese Änderungen gehen erst online, wenn das Unternehmen sie freigibt:</p>");
+      else parts.push("<p>Diese Änderungen sind sofort öffentlich zu sehen:</p>");
+      if (preview.replacesSubmission) parts.push(`<p class="builder-hint">Ihre offene Einreichung wird durch diesen Stand ersetzt.</p>`);
+      if (preview.changes.length || !preview.fullReview) parts.push(groupedChangesHtml(preview.changes));
+    }
+    dialog.querySelector("[data-submit-body]").innerHTML = parts.join("");
+    dialog.querySelector("[data-submit-actions]").innerHTML = preview.noChanges
+      ? `<button type="button" class="button-primary" data-submit-close>Verstanden</button>`
+      : `<button type="button" class="button-secondary" data-submit-close>Abbrechen</button>
+        <button type="button" class="button-primary" data-submit-confirm>${submit ? "Einreichen" : "Veröffentlichen"}</button>`;
+    dialog.open();
+    dialog.querySelector("[data-submit-actions] button:last-child").focus();
+  }
+
+  // Open submission or last rejection below the header (shop-change-review "Submission status").
+  #renderReviewBar() {
+    const bar = this.querySelector("#builder-review");
+    const submission = this.#shop?.submission;
+    const rejection = this.#shop?.lastRejection;
+    bar.classList.toggle("builder-review--rejected", !submission && Boolean(rejection));
+    if (submission) {
+      bar.innerHTML = `<strong>${submission.fullReview ? "Shop in Prüfung" : "Änderung in Prüfung"}</strong>
+        <span>${escapeHtml(submittedText(submission))}. Sie können weiterarbeiten; eine neue Einreichung ersetzt die offene.</span>
+        <button type="button" class="button-secondary" id="builder-withdraw">Einreichung zurückziehen</button>`;
+    } else if (rejection) {
+      bar.innerHTML = `<strong>Abgelehnt</strong>
+        <span>Grund: ${escapeHtml(rejection.reason)}</span>
+        <details><summary>Abgelehnte Änderungen</summary>${changeListHtml(rejection.changes)}</details>`;
+    }
+    bar.hidden = !submission && !rejection;
+  }
+
+  // "Einreichung zurückziehen": draft and live shop stay unchanged.
+  async #withdraw() {
+    const button = this.querySelector("#builder-withdraw-confirm");
+    button.disabled = true;
+    try {
+      this.#shop = await apiFetch("/partner/shop/submission/withdraw", { method: "POST" });
+      this.querySelector("#builder-withdraw-dialog").close();
+      showToast("Die Einreichung wurde zurückgezogen.", "success");
+      await this.#loadPublishPreview();
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   // "Vorherigen Stand laden" (shop-publication spec): the previous snapshot becomes the whole
   // draft; the editor reloads every page from it. Nothing goes live.
   async #restore() {
@@ -661,7 +789,7 @@ class ShopBuilder extends HTMLElement {
     buttons.forEach((button) => { button.disabled = true; });
     try {
       await apiFetch("/partner/shop/restore", { method: "POST" });
-      showToast("Der vorherige Stand ist geladen. Mit „Shop veröffentlichen“ wird er wieder öffentlich.", "success");
+      showToast("Der vorherige Stand ist geladen. Erst nach dem Veröffentlichen oder Einreichen wird er wieder öffentlich.", "success");
       this.#mount();
     } catch (error) {
       showToast(error.message, "error");

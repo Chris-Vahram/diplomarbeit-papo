@@ -13,8 +13,10 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
-// Company manages each partner's shop: enablement and its revocation, identifier, release,
-// takedown with reason.
+import java.util.List;
+
+// Company manages each partner's shop: enablement and its revocation, identifier, takedown with
+// reason and the review history. Release happens only by approving a submission (CompanyShopReviewResource).
 @Path("/api/company/partners/{partnerId}/shop")
 @RolesAllowed("company")
 @Produces(MediaType.APPLICATION_JSON)
@@ -25,6 +27,9 @@ public class CompanyPartnerShopResource {
 
     @Inject
     PartnerShopService shopService;
+
+    @Inject
+    ShopReviewService reviewService;
 
     @GET
     public PartnerShopDto get(@PathParam("partnerId") Long partnerId) {
@@ -53,10 +58,11 @@ public class CompanyPartnerShopResource {
         return shopService.changeKennung(partnerService.findOrThrow(partnerId), request.kennung());
     }
 
-    @POST
-    @Path("/release")
-    public PartnerShopDto release(@PathParam("partnerId") Long partnerId) {
-        return shopService.release(partnerService.findOrThrow(partnerId));
+    // Review audit log of this shop, newest first (shop-change-review "Review audit log").
+    @GET
+    @Path("/history")
+    public List<ShopReviewDtos.Event> history(@PathParam("partnerId") Long partnerId) {
+        return shopService.find(partnerService.findOrThrow(partnerId)).map(reviewService::history).orElse(List.of());
     }
 
     @POST

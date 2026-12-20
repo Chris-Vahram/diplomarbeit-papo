@@ -35,17 +35,25 @@ class ShopLegalGateProductionTest {
         String shopPath = "/api/company/partners/" + partnerId + "/shop";
         try {
             TestShops.enable(company, partnerId);
-            given().auth().oauth2(company).when().post(shopPath + "/release")
+            TestShops.submit(partnerId);
+            long[] review = TestShops.openReview(partnerId);
+            String approve = "/api/company/shop-reviews/" + review[0] + "/approve";
+            String decision = "{\"snapshotId\":" + review[1] + "}";
+            given().auth().oauth2(company).when().get("/api/company/shop-reviews/" + review[0])
+                    .then().statusCode(200).body("legalBlocked", is(true));
+            given().auth().oauth2(company).contentType("application/json").body(decision).when().post(approve)
                     .then().statusCode(409)
                     .body("message", is("Bitte zuerst alle Rechtstexte im Firmenprofil hinterlegen."));
             given().auth().oauth2(company).when().get(shopPath)
                     .then().statusCode(200)
-                    .body("status", is("NOT_RELEASED"))
+                    .body("status", is("IN_REVIEW"))
                     .body("missingLegalTexts", is(4))
                     .body("legalGate", is(true));
 
             ShopLegalTextsTest.putTexts(company, ShopLegalTextsTest.allTexts());
-            String kennung = given().auth().oauth2(company).when().post(shopPath + "/release")
+            given().auth().oauth2(company).contentType("application/json").body(decision).when().post(approve)
+                    .then().statusCode(204);
+            String kennung = given().auth().oauth2(company).when().get(shopPath)
                     .then().statusCode(200)
                     .body("status", is("ONLINE"))
                     .extract().path("kennung");

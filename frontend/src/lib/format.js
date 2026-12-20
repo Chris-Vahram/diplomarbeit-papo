@@ -95,3 +95,15 @@ export function formatDate(isoString) {
     year: "numeric",
   }).format(new Date(year, month - 1, day));
 }
+
+// ISO instant -> "14.01.2027, 10:12" in Austrian local time.
+export function formatDateTime(isoInstant) {
+  return new Intl.DateTimeFormat("de-AT", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Vienna",
+  }).format(new Date(isoInstant));
+}

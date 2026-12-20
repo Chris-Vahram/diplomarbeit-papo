@@ -9,6 +9,7 @@ import at.papo.partnerportal.partner.Partner;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.hibernate.exception.ConstraintViolationException;
@@ -34,7 +35,7 @@ public class PartnerShopService {
     @ConfigProperty(name = "papo.shop.public-enabled")
     boolean publicEnabled;
 
-    // papo.environment: production refuses releases and takes shops offline while any legal
+    // papo.environment: production refuses approvals and takes shops offline while any legal
     // text of the selling company is missing (shop-legal spec "release gate").
     @ConfigProperty(name = "papo.environment")
     DeploymentEnvironment environment;
@@ -57,6 +58,9 @@ public class PartnerShopService {
     @Inject
     at.papo.partnerportal.security.CurrentActor currentActor;
 
+    @Inject
+    ShopReviewService reviewService;
+
     public Optional<PartnerShop> find(Partner partner) {
         return PartnerShop.<PartnerShop>find("partner", partner).firstResultOptional();
     }
@@ -71,7 +75,7 @@ public class PartnerShopService {
                 .orElseThrow(() -> new ApiException(403, NOT_ENABLED_PARTNER));
     }
 
-    // Company actions that need an enabled shop (identifier, release, takedown).
+    // Company actions that need an enabled shop (identifier, takedown).
     private PartnerShop requireEnabledForCompany(Partner partner) {
         return find(partner).filter(PartnerShop::enabled)
                 .orElseThrow(() -> new ApiException(409, NOT_ENABLED_COMPANY));
@@ -198,8 +202,14 @@ public class PartnerShopService {
     @Transactional
     public PartnerShopDto revoke(Partner partner) {
         PartnerShop shop = requireEnabledForCompany(partner);
+        PartnerShop.getEntityManager().refresh(shop, LockModeType.PESSIMISTIC_WRITE);
+        if (!shop.enabled()) {
+            throw new ApiException(409, NOT_ENABLED_COMPANY);
+        }
         shop.revokedAt = Instant.now();
         shop.revokedBy = currentActor.name();
+        // An open submission ends with the enablement; re-enabling starts without it.
+        reviewService.closeOnRevoke(shop, currentActor.name());
         return toDto(shop);
     }
 
@@ -213,18 +223,20 @@ public class PartnerShopService {
     }
 
     public ShopStatus status(PartnerShop shop) {
-        return status(shop, hasAvailableArticles(shop.partner), legalBlocked(shop.partner.company));
+        return status(shop, hasAvailableArticles(shop.partner), legalBlocked(shop.partner.company),
+                ShopReviewCycle.openFor(shop).isPresent());
     }
 
-    private ShopStatus status(PartnerShop shop, boolean hasAvailableArticles, boolean legalBlocked) {
+    private ShopStatus status(PartnerShop shop, boolean hasAvailableArticles, boolean legalBlocked,
+                              boolean pendingReview) {
         if (!shop.enabled()) {
             return ShopStatus.NOT_ENABLED;
         }
-        if (shop.releasedAt == null) {
-            return ShopStatus.NOT_RELEASED;
-        }
-        if (shop.offlineByCompany) {
-            return ShopStatus.OFFLINE_COMPANY;
+        if (ShopReviewService.needsFullReview(shop)) {
+            if (pendingReview) {
+                return ShopStatus.IN_REVIEW;
+            }
+            return shop.releasedAt == null ? ShopStatus.NOT_RELEASED : ShopStatus.OFFLINE_COMPANY;
         }
         if (legalBlocked) {
             return ShopStatus.OFFLINE_LEGAL;
@@ -241,7 +253,7 @@ public class PartnerShopService {
     public PartnerShopDto toDto(PartnerShop shop) {
         return PartnerShopDto.from(shop, status(shop), publicEnabled,
                 LegalText.missing(shop.partner.company).size(), environment == DeploymentEnvironment.PRODUCTION,
-                draftChanged(shop));
+                draftChanged(shop), reviewService.submission(shop), reviewService.lastRejection(shop));
     }
 
     // Draft differs from the live snapshot (shop-publication "Change indicator"); computed, not stored.
@@ -269,21 +281,6 @@ public class PartnerShopService {
         return toDto(shop);
     }
 
-    // First release and re-release after a takedown; re-release clears the reason.
-    @Transactional
-    public PartnerShopDto release(Partner partner) {
-        PartnerShop shop = requireEnabledForCompany(partner);
-        if (legalBlocked(partner.company)) {
-            throw new ApiException(409, LEGAL_MISSING);
-        }
-        if (shop.releasedAt == null) {
-            shop.releasedAt = Instant.now();
-        }
-        shop.offlineByCompany = false;
-        shop.offlineReason = null;
-        return toDto(shop);
-    }
-
     @Transactional
     public PartnerShopDto takeOffline(Partner partner, String reason) {
         PartnerShop shop = requireEnabledForCompany(partner);
@@ -305,6 +302,9 @@ public class PartnerShopService {
                         + " and e.partner.company = ?1", Long.class)
                 .setParameter(1, company)
                 .getResultList());
+        Set<Long> pending = new HashSet<>(ShopReviewCycle.getEntityManager().createQuery(
+                "select c.shop.id from ShopReviewCycle c where c.closedAt is null and c.shop.partner.company = ?1",
+                Long.class).setParameter(1, company).getResultList());
         Map<Long, PartnerShop> shops = new HashMap<>();
         PartnerShop.<PartnerShop>find("select s from PartnerShop s join fetch s.partner where s.partner.company = ?1",
                 company).list().forEach(shop -> shops.put(shop.partner.id, shop));
@@ -314,10 +314,12 @@ public class PartnerShopService {
                 .getResultList();
         return partnerIds.stream().map(partnerId -> {
             PartnerShop shop = shops.get(partnerId);
-            return shop == null
-                    ? new CompanyShopOverviewDto(partnerId, null, ShopStatus.NOT_ENABLED)
-                    : new CompanyShopOverviewDto(partnerId, shop.kennung,
-                            status(shop, withArticles.contains(partnerId), legalBlocked));
+            if (shop == null) {
+                return new CompanyShopOverviewDto(partnerId, null, ShopStatus.NOT_ENABLED, false);
+            }
+            boolean pendingReview = shop.enabled() && pending.contains(shop.id);
+            return new CompanyShopOverviewDto(partnerId, shop.kennung,
+                    status(shop, withArticles.contains(partnerId), legalBlocked, pendingReview), pendingReview);
         }).toList();
     }
 
