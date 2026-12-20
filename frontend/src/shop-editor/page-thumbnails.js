@@ -16,7 +16,7 @@ class ShopPageThumbnails extends HTMLElement {
       <section class="shop-pages-overview" aria-labelledby="shop-pages-heading">
         <div class="shop-pages-overview__head">
           <h2 id="shop-pages-heading">Seiten Ihres Shops</h2>
-          <p class="builder-hint">Die Vorschau zeigt den aktuellen Bearbeitungsstand.</p>
+          <p class="builder-hint">Die Vorschau zeigt Ihren Entwurf, nicht den öffentlichen Shop.</p>
         </div>
         <p class="builder-hint" id="thumbs-loading">Vorschau wird geladen …</p>
         <ul class="page-thumbs" id="page-thumbs"></ul>
@@ -68,7 +68,7 @@ class ShopPageThumbnails extends HTMLElement {
     const grid = this.querySelector("#page-thumbs");
     grid.innerHTML = details
       .map(({ page }) => {
-        const state = page.online ? (page.draftChanged ? "Online · Änderungen offen" : "Online") : "Entwurf";
+        const state = page.online ? "Online" : "Offline";
         return `<li class="page-thumb">
           <a class="page-thumb__link" href="#/partner/shop/editor?page=${page.id}" aria-label="${escapeHtml(page.menuName)} bearbeiten">
             <span class="page-thumb__viewport">

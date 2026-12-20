@@ -21,15 +21,15 @@
 
 ## 4. Builder und „Mein Webshop“ (essenziell)
 
-- [ ] 4.1 Eine Veröffentlichen-Leiste „Shop veröffentlichen“ mit Warnungsdialog gruppiert nach Seiten
-- [ ] 4.2 Design-Tab ohne eigenes Veröffentlichen, Texte anpassen
-- [ ] 4.3 Seitenverwaltung: Online/Offline als Entwurf, Seitenstatus-Badges entfernen
-- [ ] 4.4 „Vorherigen Stand laden“ mit Bestätigung
-- [ ] 4.5 Änderungsanzeige auf „Mein Webshop“ und im Builder; Einrichtungsdialog schreibt nur Entwurf
+- [x] 4.1 Eine Veröffentlichen-Leiste „Shop veröffentlichen“ mit Warnungsdialog gruppiert nach Seiten
+- [x] 4.2 Design-Tab ohne eigenes Veröffentlichen, Texte anpassen
+- [x] 4.3 Seitenverwaltung: Online/Offline als Entwurf, Seitenstatus-Badges entfernen
+- [x] 4.4 „Vorherigen Stand laden“ mit Bestätigung
+- [x] 4.5 Änderungsanzeige auf „Mein Webshop“ und im Builder; Einrichtungsdialog schreibt nur Entwurf
 
 ## 5. Tests und Abschluss
 
 - [x] 5.1 Backend-Tests: Veröffentlichung, Revisionskonflikt, Unveränderlichkeit, Restore, Limits/Links, Blocker, Bilder, öffentliche API
 - [x] 5.2 Bestehende Shop-Tests an das neue Modell anpassen
-- [ ] 5.3 Playwright-Durchlauf Builder Desktop: bearbeiten → veröffentlichen → öffentlich prüfen
-- [ ] 5.4 `openspec validate --strict`, `git diff --check`, Qualitätsreview (`partnerportal-quality`)
+- [x] 5.3 Playwright-Durchlauf Builder Desktop: bearbeiten → veröffentlichen → öffentlich prüfen
+- [x] 5.4 `openspec validate --strict`, `git diff --check`, Qualitätsreview (`partnerportal-quality`)
