@@ -10,7 +10,7 @@ import java.util.Set;
 // "form": "klar" | "handwerk" | "kraeftig"}. form is optional (older themes) and means "klar".
 public final class ShopThemeValidator {
 
-    private static final Set<String> FIELDS = Set.of("colors", "headingFont", "bodyFont", "form");
+    static final Set<String> FIELDS = Set.of("colors", "headingFont", "bodyFont", "form");
     // Form presets of the shop renderer (shop-templates spec "Form presets in the design").
     static final Set<String> FORMS = Set.of("klar", "handwerk", "kraeftig");
 

@@ -8,6 +8,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 // Server-side schema check for a page snapshot {"blocks": [{"id", "type", "config"}, ...]}
 // (shop-pages spec "Typed blocks with validated configuration"). Only whitelisted fields of
@@ -19,7 +20,10 @@ public final class ShopBlockValidator {
     public static final int MAX_BLOCKS = 40;
 
     private static final Set<String> PAGE_FIELDS = Set.of("blocks");
-    private static final Set<String> BLOCK_FIELDS = Set.of("id", "type", "config");
+    private static final Set<String> BLOCK_FIELDS = Set.of("id", "key", "type", "config");
+    // Stable key of a template block (endkundenshop-basic-mode Decision 3).
+    private static final Pattern KEY = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
+    private static final int KEY_MAX_LENGTH = 40;
 
     private ShopBlockValidator() {
     }
@@ -39,11 +43,15 @@ public final class ShopBlockValidator {
             throw new ApiException(400, "Eine Seite darf höchstens " + MAX_BLOCKS + " Blöcke enthalten.");
         }
         Set<String> ids = new HashSet<>();
+        Set<String> keys = new HashSet<>();
         int articleDetailBlocks = 0;
         for (JsonNode block : blocks) {
             ShopBlockType type = validateBlock(block, references, publishing);
             if (!ids.add(block.get("id").asText())) {
                 throw new ApiException(400, "Block-IDs müssen innerhalb einer Seite eindeutig sein.");
+            }
+            if (block.hasNonNull("key") && !keys.add(block.get("key").asText())) {
+                throw new ApiException(400, "Vorlagenschlüssel müssen innerhalb einer Seite eindeutig sein.");
             }
             if (type == ShopBlockType.ARTICLE_DETAIL) {
                 articleDetailBlocks++;
@@ -65,6 +73,11 @@ public final class ShopBlockValidator {
         rejectUnknown(block, BLOCK_FIELDS, "in einem Block");
         if (!isUuid(block.get("id"))) {
             throw new ApiException(400, "Jeder Block braucht eine gültige ID.");
+        }
+        JsonNode key = block.get("key");
+        if (key != null && !key.isNull() && (!key.isTextual() || key.asText().length() > KEY_MAX_LENGTH
+                || !KEY.matcher(key.asText()).matches())) {
+            throw new ApiException(400, "Ein Block hat einen ungültigen Vorlagenschlüssel.");
         }
         JsonNode typeNode = block.get("type");
         ShopBlockType type = typeNode != null && typeNode.isTextual()
@@ -120,6 +133,10 @@ public final class ShopBlockValidator {
             case IMAGE -> {
                 // Checked for drafts too: an asset id never goes stale (deletion refuses used assets),
                 // and a foreign shop's asset must not even be stored.
+                if (value.isTextual() && value.asText().startsWith(ShopTemplateCatalog.IMAGE_PREFIX)
+                        && references.isTemplateImage(value.asText().substring(ShopTemplateCatalog.IMAGE_PREFIX.length()))) {
+                    break;
+                }
                 if (!value.canConvertToExactIntegral() || !references.isOwnAsset(value.asLong())) {
                     throw new ApiException(400, "Das Bild in " + where + " ist für diesen Shop nicht verfügbar.");
                 }

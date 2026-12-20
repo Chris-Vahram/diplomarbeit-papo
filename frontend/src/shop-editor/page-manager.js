@@ -21,6 +21,17 @@ class ShopPageManager extends HTMLElement {
   #templates = [];
   // Set by the builder: why the live shop is not publicly visible yet (null = it is).
   #notVisible = null;
+  // What the company lets the partner change (GET /partner/shop/editable); null = everything.
+  #allowed = null;
+
+  set allowed(value) {
+    this.#allowed = value;
+    this.#renderList();
+  }
+
+  #may(part) {
+    return !this.#allowed || Boolean(this.#allowed[part]);
+  }
 
   // Free-page templates of the catalogue, offered next to "Leere Seite".
   set templates(value) {
@@ -136,6 +147,10 @@ class ShopPageManager extends HTMLElement {
     this.querySelector("#page-limits").innerHTML =
       `<strong>${onlineCount} von ${maxOnline}</strong> Seiten online · ${pageCount} von ${maxPages} Seiten insgesamt`;
     this.querySelector("[data-action=new]").disabled = pageCount >= maxPages;
+    this.querySelector("[data-action=new]").hidden = !this.#may("freePages");
+    const order = this.#may("navigation");
+    const settings = order || this.#may("seo");
+    const freePages = this.#may("freePages");
     listEl.innerHTML = pages
       .map((page, index) => {
         // Draft flag as plain text, never only a colour.
@@ -143,20 +158,20 @@ class ShopPageManager extends HTMLElement {
           ? '<span class="page-state page-state--online">Online</span>'
           : '<span class="page-state page-state--draft">Offline</span>';
         const free = page.kind === "FREE";
-        return `<li class="page-row" draggable="true" data-page-id="${page.id}">
-          <span class="page-row__handle" aria-hidden="true">⠿</span>
+        return `<li class="page-row" draggable="${order}" data-page-id="${page.id}">
+          ${order ? `<span class="page-row__handle" aria-hidden="true">⠿</span>` : ""}
           <span class="page-row__main">
             <span class="page-row__name">${escapeHtml(page.menuName)}</span>
             <span class="page-row__meta">/${escapeHtml(page.slot === "HOME" ? "" : page.segment)} · ${KIND_LABEL[page.kind]}</span>
             <span class="page-row__state">${state}</span>
           </span>
           <span class="page-row__actions">
-            <button type="button" class="builder-icon" data-action="up" aria-label="${escapeHtml(page.menuName)} nach oben"${index === 0 ? " disabled" : ""}>↑</button>
-            <button type="button" class="builder-icon" data-action="down" aria-label="${escapeHtml(page.menuName)} nach unten"${index === pages.length - 1 ? " disabled" : ""}>↓</button>
+            ${order ? `<button type="button" class="builder-icon" data-action="up" aria-label="${escapeHtml(page.menuName)} nach oben"${index === 0 ? " disabled" : ""}>↑</button>
+            <button type="button" class="builder-icon" data-action="down" aria-label="${escapeHtml(page.menuName)} nach unten"${index === pages.length - 1 ? " disabled" : ""}>↓</button>` : ""}
             <button type="button" class="button-secondary" data-action="open">Bearbeiten</button>
-            <button type="button" class="button-secondary" data-action="settings">Einstellungen</button>
-            ${free ? `<button type="button" class="button-secondary" data-action="${page.online ? "offline" : "online"}">${page.online ? "Offline nehmen" : "Online stellen"}</button>` : ""}
-            ${free ? '<button type="button" class="button-secondary" data-action="delete">Löschen</button>' : ""}
+            ${settings ? `<button type="button" class="button-secondary" data-action="settings">Einstellungen</button>` : ""}
+            ${free && freePages ? `<button type="button" class="button-secondary" data-action="${page.online ? "offline" : "online"}">${page.online ? "Offline nehmen" : "Online stellen"}</button>` : ""}
+            ${free && freePages ? '<button type="button" class="button-secondary" data-action="delete">Löschen</button>' : ""}
           </span>
         </li>`;
       })
@@ -266,7 +281,7 @@ class ShopPageManager extends HTMLElement {
     });
     listEl.addEventListener("dragover", (event) => {
       const row = event.target.closest("[data-page-id]");
-      if (!row || this.#dragId === null) return;
+      if (!row || this.#dragId === null || !this.#may("navigation")) return;
       event.preventDefault();
       listEl.querySelectorAll(".is-drop-target").forEach((other) => other !== row && other.classList.remove("is-drop-target"));
       row.classList.add("is-drop-target");
@@ -344,6 +359,15 @@ class ShopPageManager extends HTMLElement {
     this.querySelector("#page-settings-segment-hint").textContent = page.kind === "FREE"
       ? "Nur Kleinbuchstaben, Ziffern und Bindestriche, z. B. ueber-uns."
       : "Die Adresse einer Pflichtseite ist fest.";
+    // Only the parts the company lets the partner change (Navigation, SEO).
+    const navigation = this.#may("navigation");
+    const seo = this.#may("seo");
+    form.menuName.closest("label").hidden = !navigation;
+    form.segment.closest("label").hidden = !navigation;
+    this.querySelector("#page-settings-segment-hint").hidden = !navigation;
+    this.querySelector(".seo-explainer").hidden = !seo;
+    form.seoTitle.closest("label").hidden = !seo;
+    form.seoDescription.closest("label").hidden = !seo;
     form.seoTitle.value = page.seoTitle ?? "";
     form.seoDescription.value = page.seoDescription ?? "";
     this.#updateCounters(form);

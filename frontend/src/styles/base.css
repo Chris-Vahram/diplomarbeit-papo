@@ -5391,6 +5391,15 @@ shop-builder .builder-header__title { margin: 0; font-size: var(--font-size-lg);
 .builder-panel__title { margin: var(--spacing-3) 0 var(--spacing-2); font-size: var(--font-size-base); }
 .builder-panel__title:first-child { margin-top: 0; }
 .builder-hint { margin: var(--spacing-1) 0; color: var(--text-secondary); font-size: var(--font-size-sm); }
+/* "Weitere Gestaltung legt Ihr Unternehmen fest." (shop-builder "Hint about company settings"). */
+.builder-company-hint {
+  margin: 0 0 var(--spacing-3); padding: var(--spacing-2) var(--spacing-3);
+  border-left: 0.1875rem solid var(--border-strong); border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  color: var(--text-secondary); font-size: var(--font-size-sm);
+}
+.builder-company-hint[hidden], .builder-tabs [hidden], .side-tabs [hidden], .page-manager [hidden],
+.builder-palette li[hidden] { display: none; }
 .builder-empty { color: var(--text-secondary); font-size: var(--font-size-sm); }
 .builder-error { color: var(--color-error-600); }
 .builder-required { color: var(--text-secondary); font-weight: normal; font-size: var(--font-size-xs); }
@@ -6510,6 +6519,7 @@ shop-design-panel .assistant-inline { margin: var(--spacing-1) 0 0; padding: var
   background: var(--bg-surface);
 }
 .settings-card h2 { margin-top: 0; }
+.settings-card + .settings-card { margin-top: var(--spacing-6); }
 .settings-card__intro { color: var(--text-secondary); }
 .settings-form { display: grid; gap: var(--spacing-4); margin-top: var(--spacing-4); }
 .settings-form[hidden] { display: none; }
@@ -6546,6 +6556,56 @@ shop-design-panel .assistant-inline { margin: var(--spacing-1) 0 0; padding: var
 .settings-form__notice { margin: 0; color: var(--color-warning-800); }
 .settings-form .entity-form__actions { display: flex; }
 .settings-form__audit { margin: 0; font-size: var(--font-size-sm); color: var(--text-secondary); }
+
+/* "Anpassungen durch Partner" (shop-permissions spec). */
+shop-permissions-settings { display: grid; gap: var(--spacing-4); margin-top: var(--spacing-4); }
+shop-permissions-settings[hidden] { display: none; }
+.permissions-presets { display: grid; gap: var(--spacing-2); margin: 0; padding: var(--spacing-3) var(--spacing-4);
+  border: 0.0625rem solid var(--border-default, var(--border-strong)); border-radius: var(--radius-md); }
+.permissions-presets legend { padding: 0 var(--spacing-1); font-weight: var(--font-weight-semibold); }
+.permissions-presets__option { display: flex; align-items: flex-start; gap: var(--spacing-2); cursor: pointer; }
+.permissions-presets__option input { margin-top: 0.25rem; }
+.permissions-presets__hint { display: block; color: var(--text-secondary); font-size: var(--font-size-sm); }
+.permissions-presets__state { margin: 0; font-size: var(--font-size-sm); }
+.permissions-table__wrap { overflow-x: auto; }
+.permissions-table { width: 100%; border-collapse: collapse; font-size: var(--font-size-sm); }
+.permissions-table th, .permissions-table td { padding: var(--spacing-2) var(--spacing-3); text-align: left; vertical-align: top;
+  border-bottom: 0.0625rem solid var(--border-default, var(--border-strong)); }
+.permissions-table thead th { font-weight: var(--font-weight-semibold); white-space: nowrap; }
+.permissions-table tbody th { font-weight: normal; min-width: 12rem; }
+.permissions-table__label { display: block; font-weight: var(--font-weight-semibold); }
+.permissions-table__desc { display: block; color: var(--text-secondary); }
+.permissions-table__switch, .permissions-table__column-switch { display: inline-flex; align-items: center; gap: var(--spacing-2); cursor: pointer; }
+.permissions-table__none { color: var(--text-secondary); }
+.permissions-defaults { display: grid; gap: var(--spacing-2); }
+.permissions-defaults label { display: grid; gap: var(--spacing-1); color: var(--color-neutral-700); font-weight: var(--font-weight-semibold); }
+/* Selects and the page maximum look like the portal's form fields. */
+.permissions-table select,
+.permissions-table input[type="number"] {
+  min-width: 0;
+  height: 2.5rem;
+  padding: var(--spacing-2) var(--spacing-3);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-sm);
+  font-weight: normal;
+  color: var(--text-primary);
+  background-color: var(--bg-surface);
+  border: 0.0625rem solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-sizing: border-box;
+  transition: border-color var(--duration-fast) var(--ease-in-out), box-shadow var(--duration-fast) var(--ease-in-out);
+}
+.permissions-table select { width: 100%; max-width: 18rem; }
+.permissions-table input[type="number"] { width: 4.5rem; }
+.permissions-table :is(select, input):focus-visible {
+  outline: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-focus-ring);
+}
+.permissions-colors__item input[type="color"]:focus-visible { outline: none; box-shadow: var(--shadow-focus-ring); }
+.permissions-colors { display: flex; flex-wrap: wrap; gap: var(--spacing-2) var(--spacing-3); }
+.permissions-colors__item { display: inline-flex; align-items: center; gap: var(--spacing-1); }
+.permissions-colors__item input { width: 2.5rem; height: 2.5rem; padding: 0.125rem; background: var(--bg-surface); border: 0.0625rem solid var(--border-strong); border-radius: var(--radius-md); cursor: pointer; }
 .builder-review {
   display: flex;
   flex-wrap: wrap;

@@ -16,6 +16,12 @@ const PREVIEW_MAX_HEIGHT = 960;
 
 class ShopBlockPalette extends HTMLElement {
   context = null;
+
+  // { inquiryForm }: the "Anfrageformular" entry only while the company lets the partner add it.
+  set allowed({ inquiryForm }) {
+    const item = this.querySelector('.palette-item[data-type="inquiry-form"]')?.closest("li");
+    if (item) item.hidden = !inquiryForm;
+  }
   #popover = null;
   #frame = null;
   #frameReady = false;

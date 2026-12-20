@@ -51,6 +51,9 @@ public class PublicShopResource {
     @Inject
     ShopStatisticsService statisticsService;
 
+    @Inject
+    ShopResolver resolver;
+
     @Context
     HttpServerRequest httpRequest;
 
@@ -65,21 +68,21 @@ public class PublicShopResource {
     @GET
     @Path("/theme")
     public JsonNode theme(@PathParam("kennung") String kennung) {
-        return pageService.live(onlineShop(kennung)).theme();
+        return live(onlineShop(kennung)).theme();
     }
 
     @GET
     @Path("/navigation")
     public PublicNavigationDto navigation(@PathParam("kennung") String kennung) {
         PartnerShop shop = onlineShop(kennung);
-        return PublicNavigationDto.of(shop, pageService.live(shop), pageService);
+        return PublicNavigationDto.of(shop, live(shop), pageService);
     }
 
     @GET
     @Path("/pages/{segment}")
     public PublicPageDto page(@PathParam("kennung") String kennung, @PathParam("segment") String segment) {
         // Only the live snapshot: draft pages, metadata and design never reach visitors.
-        JsonNode page = pageService.live(onlineShop(kennung)).onlinePage(segment)
+        JsonNode page = live(onlineShop(kennung)).onlinePage(segment)
                 .orElseThrow(() -> new ApiException(404, "Diese Seite gibt es nicht."));
         return new PublicPageDto(page.path("segment").asText(), page.path("menuName").asText(), ShopState.slot(page),
                 textOrNull(page, "seoTitle"), textOrNull(page, "seoDescription"), page.get("blocks"));
@@ -191,6 +194,11 @@ public class PublicShopResource {
                            @HeaderParam("Host") String host, String body) {
         statisticsService.record(onlineShop(kennung), body, userAgent, host);
         return Response.noContent().build();
+    }
+
+    // The live snapshot as visitors see it under the company's shop settings (shop-permissions).
+    private ShopState live(PartnerShop shop) {
+        return resolver.visitorState(shop, pageService.live(shop));
     }
 
     private static String textOrNull(JsonNode node, String field) {

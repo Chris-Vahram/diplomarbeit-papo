@@ -1,6 +1,7 @@
 {
   "blocks": [
     {
+      "key": "artikel",
       "type": "article-detail",
       "config": {
         "imagePosition": "right",
@@ -8,6 +9,7 @@
       }
     },
     {
+      "key": "weitere",
       "type": "article-grid",
       "config": {
         "heading": "Unser Sortiment",

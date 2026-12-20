@@ -1,6 +1,7 @@
 {
   "blocks": [
     {
+      "key": "einleitung",
       "type": "heading-text",
       "config": {
         "heading": "Unser Sortiment",
@@ -9,6 +10,7 @@
       }
     },
     {
+      "key": "sortiment",
       "type": "article-grid",
       "config": {
         "columns": "4",

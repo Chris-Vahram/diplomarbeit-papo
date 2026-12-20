@@ -169,12 +169,13 @@ class ShopDiffTest {
     }
 
     @Test
-    void interimPolicyRequiresReviewForEveryEntry() {
+    void policyRequiresReviewForEveryEntryWithoutFreePoint() {
         ObjectNode target = state();
         config(target, 0, 0).put("heading", "Neu");
         List<ShopDiff.Entry> entries = ShopDiff.compute(new ShopState(state()), new ShopState(target));
-        assertTrue(new UnassignedShopPermissionPolicy().requiresReview(null, entries));
-        assertFalse(new UnassignedShopPermissionPolicy().requiresReview(null, List.of()));
+        ShopPermissionPolicy unassigned = (shop, entry) -> Optional.empty();
+        assertTrue(unassigned.requiresReview(null, entries));
+        assertFalse(unassigned.requiresReview(null, List.of()));
 
         ShopPermissionPolicy free = (shop, entry) -> Optional.of(ShopPermissionPolicy.Mode.FREE);
         assertFalse(free.requiresReview(null, entries));

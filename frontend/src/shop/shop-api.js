@@ -2,6 +2,15 @@
 // cookies or tokens. The article list is loaded once per page view and shared by blocks.
 import { API_BASE } from "../lib/config.js";
 
+// Sample photo of a template ("vorlage:<name>"): a section the company sets through its default
+// template shows the template's own photo (shop-permissions "Company defaults").
+const TEMPLATE_IMAGE = "vorlage:";
+export function templateImageUrl(id) {
+  return typeof id === "string" && id.startsWith(TEMPLATE_IMAGE)
+    ? `${API_BASE}/shop-templates/images/${encodeURIComponent(id.slice(TEMPLATE_IMAGE.length))}`
+    : null;
+}
+
 export function createShopApi(kennung) {
   const base = `${API_BASE}/shop/${encodeURIComponent(kennung)}`;
   let articles;
@@ -52,7 +61,7 @@ export function createShopApi(kennung) {
     // Guest checkout (shop-checkout spec): ids, quantities, customer data and an idempotency key.
     placeOrder: (body) => send("/orders", body),
     // Block images are the shop's own uploads (shop-assets spec).
-    assetUrl: (assetId) => `${base}/assets/${encodeURIComponent(assetId)}`,
+    assetUrl: (assetId) => templateImageUrl(assetId) ?? `${base}/assets/${encodeURIComponent(assetId)}`,
     // Backend URLs ("/api/...") must go through API_BASE (separate backend port in local dev).
     resolveUrl: (url) => (url?.startsWith("/api/") ? API_BASE + url.slice(4) : url),
     // Shop-relative link: "" is the Startseite.
@@ -77,7 +86,7 @@ export function createPreviewApi(data) {
     // Nothing is sent from the preview; the form shows it is a preview instead.
     inquiryToken: async () => null,
     sendInquiry: async () => {},
-    assetUrl: (assetId) => data.assetUrls?.[assetId] ?? "",
+    assetUrl: (assetId) => data.assetUrls?.[assetId] || templateImageUrl(assetId) || "",
     resolveUrl: (url) => data.imageUrls?.[url] ?? (url?.startsWith("/api/") ? "" : url),
     href: (path = "") => `#${path}`,
   };

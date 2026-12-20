@@ -22,7 +22,7 @@ Decisions of the explore session 19./20.12.2026: Basic-Light instead of a builde
 
 ### 1. Storage in `ShopSettings`
 
-`ShopSettings` gains `permissions` as JSON `{point: {mode, default}}`, validated against a `ShopPermissionPoint` enum with value types per point (form, colour map, font pair, template id per mandatory page, article rule, integer 0–3, boolean). Missing entries resolve to the Advanced definition, so companies without settings behave as before. The preset is never stored; `ShopPresets.derive(permissions)` returns BASIC, ADVANCED or CUSTOM. Presets only set modes (and Eigene Seiten maximum); defaults stay.
+`ShopSettings` gains `permissions` as JSON `{point: {mode, default}}`, validated against a `ShopPermissionPoint` enum with value types per point (form, colour map, font pair, template id per mandatory page, article rule, integer 0–3, boolean). Missing entries resolve to „Partner mit Freigabe“ with the Advanced defaults, so companies without settings keep reviewing every change as before (decided 20.12.2026: Advanced itself stays free without review). The preset is never stored; `ShopPresets.derive(permissions)` returns BASIC, ADVANCED or CUSTOM. Presets only set modes (and Eigene Seiten maximum); defaults stay.
 
 ### 2. Field-to-point assignment as code
 
@@ -58,7 +58,7 @@ Section „Anpassungen durch Partner“ above the reminders: preset radio (deriv
 
 ## Migration Plan
 
-No data migration; companies without settings are Advanced. Seed: one demo company with Basic and one with Advanced, templates get stable block keys.
+No data migration; companies without settings review every change. Seed: one demo company with Basic and one with Advanced, templates get stable block keys.
 
 ## Open Questions
 

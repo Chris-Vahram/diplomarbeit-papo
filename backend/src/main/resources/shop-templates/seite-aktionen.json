@@ -1,6 +1,7 @@
 {
   "blocks": [
     {
+      "key": "hero-1",
       "type": "hero",
       "config": {
         "title": "Aktuelle Aktionen",
@@ -13,6 +14,7 @@
       }
     },
     {
+      "key": "featured-articles-2",
       "type": "featured-articles",
       "config": {
         "heading": "Unsere Empfehlungen",

@@ -66,6 +66,7 @@ const STYLES = `
 .papo-drop-line[hidden] { display: none; }
 .shop-block.is-dragging { opacity: .4; }
 .shop-root--preview .shop-block { cursor: grab; }
+.shop-root--preview.papo-fixed .shop-block { cursor: default; }
 /* Design assistant marker: severity as icon and word (screen readers), never colour alone. */
 .papo-flag {
   position: absolute; z-index: 18; display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 9px 0 7px;
@@ -102,6 +103,10 @@ export function installPreviewTools(root, post) {
 
   let view = null;
   let markers = {};
+  // { structure, fields: { [type]: [names] } } from the editor; null = everything editable.
+  let editable = null;
+  const mayEdit = (element, name) => !editable || (editable.fields[typeOf(element)] ?? []).includes(name);
+  const structure = () => !editable || editable.structure;
   let selected = null;
   let dragged = null;
   let pending = false;
@@ -126,6 +131,9 @@ export function installPreviewTools(root, post) {
   function makeEditable() {
     for (const field of view.querySelectorAll("[data-field]")) {
       if (field.hasAttribute("data-editable")) continue;
+      const element = field.closest("[data-block-id]");
+      // Texts the company sets stay plain text (shop-builder "Builder shows only permitted options").
+      if (!element || !mayEdit(element, field.dataset.field)) continue;
       field.setAttribute("data-editable", "");
       field.setAttribute("contenteditable", "plaintext-only");
       field.spellcheck = true;
@@ -167,17 +175,29 @@ export function installPreviewTools(root, post) {
     const fixed = type === "article-detail";
     const size = SIZES[type] ?? SPACING;
     const current = String(selected.config[size.field] ?? DEFAULTS[size.field]);
-    toolbar.innerHTML = `
-      <span class="papo-tools__grip" title="Ziehen zum Verschieben" aria-hidden="true">${ICONS.grip}</span>
+    const move = structure();
+    const sizes = mayEdit(selected, size.field);
+    // Only the actions the company allows; without any the block gets no toolbar.
+    const parts = [];
+    if (move) {
+      parts.push(`<span class="papo-tools__grip" title="Ziehen zum Verschieben" aria-hidden="true">${ICONS.grip}</span>
       <button type="button" data-action="up" title="Nach oben" aria-label="Nach oben"${index <= 0 ? " disabled" : ""}>${ICONS.up}</button>
-      <button type="button" data-action="down" title="Nach unten" aria-label="Nach unten"${index === list.length - 1 ? " disabled" : ""}>${ICONS.down}</button>
-      <span class="papo-tools__sep"></span>
-      <span class="papo-tools__label">${size.label}</span>
+      <button type="button" data-action="down" title="Nach unten" aria-label="Nach unten"${index === list.length - 1 ? " disabled" : ""}>${ICONS.down}</button>`);
+    }
+    if (sizes) {
+      parts.push(`<span class="papo-tools__label">${size.label}</span>
       ${size.options.map(([value, label]) => `<button type="button" data-action="size" data-field="${size.field}" data-value="${value}"
-        aria-pressed="${current === value}" aria-label="${size.label} ${label}">${label}</button>`).join("")}
-      ${fixed ? "" : `<span class="papo-tools__sep"></span>
-      <button type="button" data-action="duplicate" title="Duplizieren" aria-label="Duplizieren">${ICONS.copy}</button>
-      <button type="button" data-action="delete" title="Löschen" aria-label="Löschen">${ICONS.trash}</button>`}`;
+        aria-pressed="${current === value}" aria-label="${size.label} ${label}">${label}</button>`).join("")}`);
+    }
+    if (move && !fixed) {
+      parts.push(`<button type="button" data-action="duplicate" title="Duplizieren" aria-label="Duplizieren">${ICONS.copy}</button>
+      <button type="button" data-action="delete" title="Löschen" aria-label="Löschen">${ICONS.trash}</button>`);
+    }
+    if (!parts.length) {
+      toolbar.hidden = true;
+      return;
+    }
+    toolbar.innerHTML = parts.join(`<span class="papo-tools__sep"></span>`);
     toolbar.hidden = false;
     placeToolbar();
   }
@@ -266,7 +286,7 @@ export function installPreviewTools(root, post) {
     if (event.target.closest(".papo-tools__grip")) beginDrag(event, selected);
   });
   root.addEventListener("pointerdown", (event) => {
-    if (event.target.closest("[data-editable], button, input, select, textarea")) return;
+    if (!structure() || event.target.closest("[data-editable], button, input, select, textarea")) return;
     beginDrag(event, event.target.closest("shop-page-view > [data-block-id]"));
   });
   // Images and links would otherwise start the browser's own drag.
@@ -318,8 +338,17 @@ export function installPreviewTools(root, post) {
   return {
     // After every preview render.
     // markers: { [blockId]: { severity, count, title } } for Blocker and Warnung findings.
-    afterRender(pageView, selectedBlockId, nextMarkers = {}) {
+    afterRender(pageView, selectedBlockId, nextMarkers = {}, nextEditable = null) {
+      if (JSON.stringify(nextEditable) !== JSON.stringify(editable)) {
+        editable = nextEditable;
+        // Rights changed: texts are made editable again from scratch.
+        pageView.querySelectorAll("[data-editable]").forEach((field) => {
+          field.removeAttribute("data-editable");
+          field.removeAttribute("contenteditable");
+        });
+      }
       view = pageView;
+      root.classList.toggle("papo-fixed", !structure());
       makeEditable();
       selected = selectedBlockId
         ? blocks().find((element) => element.dataset.blockId === selectedBlockId) ?? null

@@ -1,6 +1,7 @@
 {
   "blocks": [
     {
+      "key": "einstieg",
       "type": "hero",
       "config": {
         "title": "Alles für Ihr nächstes Projekt",
@@ -13,6 +14,7 @@
       }
     },
     {
+      "key": "sortiment",
       "type": "article-grid",
       "config": {
         "heading": "Sortiment",
@@ -21,6 +23,7 @@
       }
     },
     {
+      "key": "beratung",
       "type": "image-text",
       "config": {
         "heading": "Fragen zu einem Artikel?",
@@ -30,6 +33,17 @@
         "spacing": "large",
         "imageId": "vorlage:schweissen",
         "alt": "Schweißer bei der Arbeit, Funken sprühen"
+      }
+    },
+    {
+      "key": "ansprechpartner",
+      "type": "contact-person",
+      "config": {
+        "heading": "Ihr Ansprechpartner",
+        "name": "{Partnername}",
+        "text": "Rufen Sie an oder schreiben Sie uns – wir beraten Sie gern persönlich.",
+        "email": "{E-Mail}",
+        "phone": "{Telefon}"
       }
     }
   ],

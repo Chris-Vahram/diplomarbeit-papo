@@ -1,6 +1,7 @@
 {
   "blocks": [
     {
+      "key": "heading-text-1",
       "type": "heading-text",
       "config": {
         "heading": "Kontakt",
@@ -9,6 +10,7 @@
       }
     },
     {
+      "key": "contact-person-2",
       "type": "contact-person",
       "config": {
         "heading": "Ihr Ansprechpartner",

@@ -1,6 +1,7 @@
 import { escapeHtml } from "../lib/html.js";
 import { BLOCK_TYPES, COLOR_ROLES, COMMON_FIELDS } from "./block-schema.js";
 import { assetObjectUrl } from "./asset-library.js";
+import { templateImageUrl } from "../shop/shop-api.js";
 import { findingsHtml, summaryText } from "./assistant/assistant-view.js";
 
 // Properties panel for the selected block (shop-builder spec "Block editing", "Block colour
@@ -10,7 +11,8 @@ import { findingsHtml, summaryText } from "./assistant/assistant-view.js";
 // design; with one, the findings of that block above its fields (shop-design-assistant spec).
 //
 // data: { block, theme, linkPages: [{segment, menuName}], articles, categories,
-//         findings: all findings, where: (finding) => place text }
+//         findings: all findings, where: (finding) => place text,
+//         editable: GET /partner/shop/editable (fields per block type), null = everything }
 
 const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -63,17 +65,26 @@ class ShopBlockProperties extends HTMLElement {
       this.innerHTML = `<p class="builder-empty">Dieser Abschnitt kann hier nicht bearbeitet werden.</p>`;
       return;
     }
+    // Only what the company lets the partner change (shop-builder "Builder shows only permitted
+    // options"): other fields are left out, never shown disabled.
+    const allowed = this.#data.editable?.fields?.[block.type];
+    const may = (field) => !allowed || allowed.includes(field.name);
+    const own = type.fields.filter(may);
+    const layout = COMMON_FIELDS.filter(may);
+    const colors = !allowed || allowed.includes("colors");
+    const nothing = !own.length && !layout.length && !colors;
     this.innerHTML = `
       <h3 class="builder-panel__title">${escapeHtml(type.label)}</h3>
       <div class="assistant-inline" data-findings></div>
       <div class="builder-props">
-        ${type.fields.map((field) => this.#fieldHtml(field)).join("")}
-        <h4 class="builder-props__group">Layout</h4>
-        ${COMMON_FIELDS.map((field) => this.#fieldHtml(field)).join("")}
-        <h4 class="builder-props__group">Farben dieses Abschnitts</h4>
+        ${nothing ? `<p class="builder-empty">In diesem Abschnitt können Sie nichts ändern.</p>` : ""}
+        ${own.map((field) => this.#fieldHtml(field)).join("")}
+        ${layout.length ? `<h4 class="builder-props__group">Layout</h4>
+        ${layout.map((field) => this.#fieldHtml(field)).join("")}` : ""}
+        ${colors ? `<h4 class="builder-props__group">Farben dieses Abschnitts</h4>
         <p class="builder-hint">Ohne Änderung gelten die Farben aus „Design“.</p>
         ${this.#colorsHtml()}
-        <button type="button" class="button-secondary builder-props__reset" data-action="reset-colors">Auf Design zurücksetzen</button>
+        <button type="button" class="button-secondary builder-props__reset" data-action="reset-colors">Auf Design zurücksetzen</button>` : ""}
       </div>`;
     this.#loadThumbs(type);
     this.#renderFindings();
@@ -151,7 +162,7 @@ class ShopBlockProperties extends HTMLElement {
       const id = this.#config()[field.name];
       const thumb = this.querySelector(`[data-image-thumb="${field.name}"]`);
       if (!id || !thumb) continue;
-      assetObjectUrl(id)
+      (templateImageUrl(id) ? Promise.resolve(templateImageUrl(id)) : assetObjectUrl(id))
         .then((url) => {
           // Shown once loaded, so a slow image never appears as a broken box.
           thumb.addEventListener("load", () => { thumb.hidden = false; }, { once: true });

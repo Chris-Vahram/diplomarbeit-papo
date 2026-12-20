@@ -1,12 +1,13 @@
 import { apiFetch } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { formatDateTime } from "../lib/format.js";
+import "./shop-permissions-settings.js";
 
 const MAX_RECIPIENTS = 5;
 const INVALID_ADDRESS = "Bitte eine gültige E-Mail-Adresse eingeben.";
 
-// "Shop-Einstellungen" (shop-settings spec): settings for all partner shops of the company;
-// in this stage the review reminders.
+// "Shop-Einstellungen" (shop-settings spec): settings for all partner shops of the company:
+// what partners may change in their shops (shop-permissions spec) and the review reminders.
 class CompanyShopSettingsPage extends HTMLElement {
   #settings = null;
 
@@ -15,6 +16,11 @@ class CompanyShopSettingsPage extends HTMLElement {
     this.innerHTML = `
       <h1>Shop-Einstellungen</h1>
       <p class="page-intro">Diese Einstellungen gelten für alle Webshops Ihrer Partner.</p>
+      <section class="settings-card" aria-labelledby="permissions-heading">
+        <h2 id="permissions-heading">Anpassungen durch Partner</h2>
+        <p class="settings-card__intro">Legen Sie fest, was Partner in ihrem Webshop selbst ändern dürfen und welche Änderungen Sie vorher prüfen. Was Sie festlegen, sehen Partner im Editor nicht; im Shop gilt dann Ihre Vorgabe. Eigene Werte der Partner bleiben erhalten und gelten wieder, wenn Sie einen Bereich freigeben.</p>
+        <shop-permissions-settings hidden></shop-permissions-settings>
+      </section>
       <section class="settings-card" aria-labelledby="reminder-heading">
         <h2 id="reminder-heading">Erinnerungen an offene Shop-Prüfungen</h2>
         <p class="settings-card__intro">Wartet eine Einreichung zu lange, erhalten die eingetragenen Adressen am Morgen eine E-Mail mit allen fälligen Prüfungen. Gezählt werden Arbeitstage (Montag bis Freitag ohne österreichische Feiertage) ab der ersten Einreichung.</p>
@@ -69,6 +75,7 @@ class CompanyShopSettingsPage extends HTMLElement {
       this.renderState();
     });
     this.querySelector("#settings-retry").addEventListener("click", () => this.load());
+    this.addEventListener("permissions-save", (event) => this.savePermissions(event.detail.permissions));
     this.load();
   }
 
@@ -78,6 +85,7 @@ class CompanyShopSettingsPage extends HTMLElement {
     try {
       this.fill(await apiFetch("/company/shop-settings"));
       this.form.hidden = false;
+      this.querySelector("shop-permissions-settings").hidden = false;
     } catch (error) {
       this.querySelector("#settings-load-message").textContent = error.message;
       this.querySelector("#settings-load-error").hidden = false;
@@ -88,6 +96,7 @@ class CompanyShopSettingsPage extends HTMLElement {
 
   fill(settings) {
     this.#settings = settings;
+    this.querySelector("shop-permissions-settings").settings = settings;
     const { elements } = this.form;
     elements.reminderEnabled.checked = settings.reminderEnabled;
     elements.reminderAfterDays.value = settings.reminderAfterDays;
@@ -149,6 +158,34 @@ class CompanyShopSettingsPage extends HTMLElement {
     return valid ? recipients : null;
   }
 
+  // The reminders are sent as stored; only the matrix changes (one revision for both sections).
+  async savePermissions(permissions) {
+    const settings = this.#settings;
+    const section = this.querySelector("shop-permissions-settings");
+    if (this.savingPermissions) return;
+    this.savingPermissions = true;
+    section.querySelector("[data-action=save]").disabled = true;
+    try {
+      this.fill(await apiFetch("/company/shop-settings", {
+        method: "PUT",
+        body: JSON.stringify({
+          reminderEnabled: settings.reminderEnabled,
+          reminderAfterDays: settings.reminderAfterDays,
+          reminderRepeatDays: settings.reminderRepeatDays,
+          recipients: settings.recipients,
+          permissions,
+          revision: settings.revision,
+        }),
+      }));
+      showToast("Anpassungen durch Partner gespeichert. Sie gelten ab sofort in allen Shops.", "success");
+    } catch (error) {
+      section.showError(error.message);
+      section.querySelector("[data-action=save]").disabled = false;
+    } finally {
+      this.savingPermissions = false;
+    }
+  }
+
   async save(event) {
     event.preventDefault();
     const { elements } = this.form;
@@ -176,6 +213,7 @@ class CompanyShopSettingsPage extends HTMLElement {
           reminderAfterDays: after,
           reminderRepeatDays: repeat,
           recipients,
+          permissions: null,
           revision: this.#settings.revision,
         }),
       }));

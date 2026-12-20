@@ -1,6 +1,7 @@
 {
   "blocks": [
     {
+      "key": "hero-1",
       "type": "hero",
       "config": {
         "title": "Über uns",
@@ -11,6 +12,7 @@
       }
     },
     {
+      "key": "heading-text-2",
       "type": "heading-text",
       "config": {
         "heading": "Was uns auszeichnet",
@@ -19,6 +21,7 @@
       }
     },
     {
+      "key": "heading-text-3",
       "type": "heading-text",
       "config": {
         "heading": "So erreichen Sie uns",

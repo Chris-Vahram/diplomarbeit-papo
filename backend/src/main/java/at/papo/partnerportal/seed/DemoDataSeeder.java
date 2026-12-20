@@ -46,6 +46,8 @@ import at.papo.partnerportal.product.ProductImageService;
 import at.papo.partnerportal.shop.PartnerShop;
 import at.papo.partnerportal.shop.ShopKennung;
 import at.papo.partnerportal.shop.ShopPage;
+import at.papo.partnerportal.shop.ShopPermissions;
+import at.papo.partnerportal.shop.ShopSettingsService;
 import at.papo.partnerportal.shop.ShopPageService;
 import at.papo.partnerportal.shop.ShopPublicationService;
 import at.papo.partnerportal.shop.ShopEditorRequests;
@@ -152,6 +154,9 @@ public class DemoDataSeeder {
     @Inject
     ShopEditorService shopEditorService;
 
+    @Inject
+    ShopSettingsService shopSettingsService;
+
     // Company 1 of the current seed run (set by seedCompanyProfile).
     private CompanyProfile company;
 
@@ -193,6 +198,7 @@ public class DemoDataSeeder {
             if (launchMode == LaunchMode.DEVELOPMENT) {
                 seedDemoShop();
                 seedShopReviews();
+                seedShopPermissions();
                 seedTrainings();
             }
         }
@@ -685,6 +691,18 @@ public class DemoDataSeeder {
                 .firstResult();
         shopReviewService.reject(demo.company, submitted.reviewId(), snapshot.id,
                 "Bitte die Hauptfarbe an unsere Hausfarbe anpassen.", "company-demo");
+    }
+
+    // endkundenshop-basic-mode: company-demo stays Advanced (partners design freely); Testfirma
+    // Zwei uses Basic, and its partner gets a released shop to see the reduced builder.
+    private void seedShopPermissions() {
+        Partner zwei = Partner.find("partnerNumber", "Z-0001").firstResult();
+        if (zwei == null) {
+            return;
+        }
+        shopSettingsService.usePreset(zwei.company, ShopPermissions.Preset.BASIC, "company-zwei");
+        enableShop(zwei, Instant.now());
+        shop(zwei).enabledBy = "company-zwei";
     }
 
     private void enableShop(Partner partner, Instant releasedAt) {

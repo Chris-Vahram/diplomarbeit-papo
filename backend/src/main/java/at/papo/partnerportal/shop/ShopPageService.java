@@ -241,6 +241,11 @@ public class ShopPageService {
             }
 
             @Override
+            public boolean isTemplateImage(String name) {
+                return templateCatalog.image(name).isPresent();
+            }
+
+            @Override
             public boolean categoryExists(long categoryId) {
                 // Only categories of the shop partner's own company (add-company-tenancy).
                 return Category.count("id = ?1 and company = ?2", categoryId, shop.partner.company) > 0;

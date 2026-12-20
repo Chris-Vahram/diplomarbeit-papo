@@ -7,6 +7,8 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.Arrays;
@@ -37,6 +39,11 @@ public class ShopSettings extends PanacheEntity {
     // 0-5 validated addresses, one per line.
     @Column(nullable = false, length = 1300)
     public String reminderRecipients = "";
+
+    // Permission matrix "Anpassungen durch Partner" as {"<POINT>": {"mode", "default"}}
+    // (ShopPermissions, endkundenshop-basic-mode Decision 1); null = every point with review.
+    @JdbcTypeCode(SqlTypes.JSON)
+    public String permissions;
 
     // Raised on every save; a review compares it with the value at submission.
     @Column(nullable = false)
