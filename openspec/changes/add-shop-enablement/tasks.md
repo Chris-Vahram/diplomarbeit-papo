@@ -18,4 +18,4 @@
 
 - [x] 3.1 Backend-Tests: keine Anlage ohne Freischaltung, 403 für Partner, Einzel/Sammel, Kollision, Zurücknehmen/erneut, Mandantentrennung
 - [x] 3.2 Playwright: Firma schaltet frei → Partner sieht „Mein Webshop“; Zurücknehmen → Einträge weg
-- [ ] 3.3 `openspec validate --strict`, `git diff --check`, Qualitätsreview (`partnerportal-quality`)
+- [x] 3.3 `openspec validate --strict`, `git diff --check`, Qualitätsreview (`partnerportal-quality`)
