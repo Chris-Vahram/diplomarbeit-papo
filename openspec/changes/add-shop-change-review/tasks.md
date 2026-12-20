@@ -6,12 +6,12 @@
 
 ## 2. Einreichung und Prüfung im Backend (essenziell)
 
-- [ ] 2.1 `SUBMITTED` in `ShopSnapshot`, `ShopReviewCycle`, `ShopReviewEvent`
-- [ ] 2.2 Publish entscheidet direkt/einreichen; Ersetzen bei offener Einreichung; Vollprüfung für nie freigegeben und nach Sperre
-- [ ] 2.3 `publish-preview` (Diff + erwartetes Ergebnis) und Zurückziehen
-- [ ] 2.4 Firmen-Endpunkte: Liste, Detail, Freigeben (Rotation, Freigabe, Rechtstext-Sperre), Ablehnen mit Grund
-- [ ] 2.5 Freigabe ohne Einreichung entfernen; Statusberechnung „In Bearbeitung“/„In Prüfung“ + Marker; Zähler in der Übersicht
-- [ ] 2.6 Historie je Shop im „Webshop“-Dialog liefern
+- [x] 2.1 `SUBMITTED` in `ShopSnapshot`, `ShopReviewCycle`, `ShopReviewEvent`
+- [x] 2.2 Publish entscheidet direkt/einreichen; Ersetzen bei offener Einreichung; Vollprüfung für nie freigegeben und nach Sperre
+- [x] 2.3 `publish-preview` (Diff + erwartetes Ergebnis) und Zurückziehen
+- [x] 2.4 Firmen-Endpunkte: Liste, Detail, Freigeben (Rotation, Freigabe, Rechtstext-Sperre), Ablehnen mit Grund
+- [x] 2.5 Freigabe ohne Einreichung entfernen; Statusberechnung „In Bearbeitung“/„In Prüfung“ + Marker; Zähler in der Übersicht
+- [x] 2.6 Historie je Shop im „Webshop“-Dialog liefern
 
 ## 3. Einstellungen und Erinnerungen (essenziell)
 
@@ -31,7 +31,7 @@
 
 ## 5. Tests und Abschluss
 
-- [ ] 5.1 Backend-Tests: Einstufung, gemischte Änderung, Ersetzen, Zurückziehen, Vollprüfung, Freigabe/Ablehnung, Mandantentrennung, Audit
+- [x] 5.1 Backend-Tests: Einstufung, gemischte Änderung, Ersetzen, Zurückziehen, Vollprüfung, Freigabe/Ablehnung, Mandantentrennung, Audit
 - [ ] 5.2 Tests Erinnerung: Frist, Feiertag, Wiederholung, Sammelmail, aus/ohne Adresse
 - [ ] 5.3 Playwright: einreichen → prüfen → freigeben; ablehnen → Partner sieht Grund
 - [ ] 5.4 `openspec validate --strict`, `git diff --check`, Qualitätsreview (`partnerportal-quality`)
