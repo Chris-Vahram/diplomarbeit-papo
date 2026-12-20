@@ -15,10 +15,10 @@
 
 ## 3. Einstellungen und Erinnerungen (essenziell)
 
-- [ ] 3.1 `ShopSettings` je Firma mit Revision und Audit; Endpunkte nur für die Firma
-- [ ] 3.2 `WorkingDays` mit österreichischen Feiertagen und Osterberechnung, Tests über mehrere Jahre
-- [ ] 3.3 `ShopReviewReminderJob`: Frist ab erster Einreichung, Wiederholung, eine Mail je Firma, idempotent je Tag
-- [ ] 3.4 Mailtext Deutsch, ohne Spec-Verweise, Link auf „Shop-Prüfungen“
+- [x] 3.1 `ShopSettings` je Firma mit Revision und Audit; Endpunkte nur für die Firma
+- [x] 3.2 `WorkingDays` mit österreichischen Feiertagen und Osterberechnung, Tests über mehrere Jahre
+- [x] 3.3 `ShopReviewReminderJob`: Frist ab erster Einreichung, Wiederholung, eine Mail je Firma, idempotent je Tag
+- [x] 3.4 Mailtext Deutsch, ohne Spec-Verweise, Link auf „Shop-Prüfungen“
 
 ## 4. Frontend (essenziell)
 
@@ -32,6 +32,6 @@
 ## 5. Tests und Abschluss
 
 - [x] 5.1 Backend-Tests: Einstufung, gemischte Änderung, Ersetzen, Zurückziehen, Vollprüfung, Freigabe/Ablehnung, Mandantentrennung, Audit
-- [ ] 5.2 Tests Erinnerung: Frist, Feiertag, Wiederholung, Sammelmail, aus/ohne Adresse
+- [x] 5.2 Tests Erinnerung: Frist, Feiertag, Wiederholung, Sammelmail, aus/ohne Adresse
 - [ ] 5.3 Playwright: einreichen → prüfen → freigeben; ablehnen → Partner sieht Grund
 - [ ] 5.4 `openspec validate --strict`, `git diff --check`, Qualitätsreview (`partnerportal-quality`)

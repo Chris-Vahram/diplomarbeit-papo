@@ -52,7 +52,7 @@ public class ShopSettings extends PanacheEntity {
     }
 
     // The saved settings, or unsaved defaults for a company that never saved any.
-    static ShopSettings of(CompanyProfile company) {
+    public static ShopSettings forCompany(CompanyProfile company) {
         ShopSettings settings = ShopSettings.<ShopSettings>find("company", company).firstResult();
         if (settings == null) {
             settings = new ShopSettings();

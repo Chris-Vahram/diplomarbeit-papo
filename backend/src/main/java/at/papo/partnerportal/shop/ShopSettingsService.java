@@ -28,11 +28,11 @@ public class ShopSettingsService {
     ObjectMapper objectMapper;
 
     public ShopSettingsDto get(CompanyProfile company) {
-        return ShopSettingsDto.from(ShopSettings.of(company));
+        return ShopSettingsDto.from(ShopSettings.forCompany(company));
     }
 
     public long revision(CompanyProfile company) {
-        return ShopSettings.of(company).revision;
+        return ShopSettings.forCompany(company).revision;
     }
 
     @Transactional
@@ -50,7 +50,7 @@ public class ShopSettingsService {
         }
         List<String> recipients = recipients(request.recipients());
 
-        ShopSettings settings = ShopSettings.of(company);
+        ShopSettings settings = ShopSettings.forCompany(company);
         if (settings.isPersistent()) {
             ShopSettings.getEntityManager().refresh(settings, LockModeType.PESSIMISTIC_WRITE);
         }
