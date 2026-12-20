@@ -61,6 +61,8 @@ class ShopPublicationServiceTest {
             partner.address = new Address("Teststraße 1", "4020", "Linz", "Österreich");
             partner.taxIdentifier = new BusinessTaxIdentifier("AT", BusinessTaxIdentifierType.VAT_ID, "ATU12345675");
             partner.persist();
+            // Shops exist only after enablement (add-shop-enablement).
+            shopService.enableInTransaction(partner.id, null, "test");
             return partner.id;
         });
     }
@@ -117,13 +119,13 @@ class ShopPublicationServiceTest {
 
     // The shop and its first live state are created on first access.
     private String snapshot(long partnerId, ShopSnapshot.Kind kind) {
-        tx(() -> shopService.findOrCreate(partner(partnerId)));
+        tx(() -> TestShops.enabled(shopService, partner(partnerId)));
         return tx(() -> ShopSnapshot.<ShopSnapshot>find("shop.partner.id = ?1 and kind = ?2", partnerId, kind)
                 .firstResultOptional().map(snapshot -> snapshot.content).orElse(null));
     }
 
     private ShopState live(long partnerId) {
-        return tx(() -> pageService.live(shopService.findOrCreate(partner(partnerId))));
+        return tx(() -> pageService.live(TestShops.enabled(shopService, partner(partnerId))));
     }
 
     // Two saves that both started from the same revision must end on different values, and
@@ -140,13 +142,13 @@ class ShopPublicationServiceTest {
         CyclicBarrier bothRead = new CyclicBarrier(2);
 
         CompletableFuture<ShopDraftRevision> pageSave = CompletableFuture.supplyAsync(() -> tx(() -> {
-            shopService.findOrCreate(partner(partnerId));
+            TestShops.enabled(shopService, partner(partnerId));
             bothRead.await(10, TimeUnit.SECONDS);
             return editorService.saveDraft(partner(partnerId), home.id(),
                     new ShopEditorRequests.Draft(draft, home.version())).revision();
         }));
         CompletableFuture<ShopDraftRevision> themeSave = CompletableFuture.supplyAsync(() -> tx(() -> {
-            shopService.findOrCreate(partner(partnerId));
+            TestShops.enabled(shopService, partner(partnerId));
             bothRead.await(10, TimeUnit.SECONDS);
             return editorService.saveThemeDraft(partner(partnerId),
                     new ShopEditorRequests.ThemeDraft(themeDraft, theme.version())).revision();
@@ -225,13 +227,13 @@ class ShopPublicationServiceTest {
         publish(partnerId);
         String live = snapshot(partnerId, ShopSnapshot.Kind.LIVE);
         assertFalse(tx(() -> editorService.pages(partner(partnerId))).draftChanged());
-        assertFalse(tx(() -> shopService.toDto(shopService.findOrCreate(partner(partnerId)))).draftChanged());
+        assertFalse(tx(() -> shopService.toDto(TestShops.enabled(shopService, partner(partnerId)))).draftChanged());
 
         saveDraft(partnerId, saved, block("heading-text", "{\"heading\":\"Zwei\"}"));
         assertEquals(live, snapshot(partnerId, ShopSnapshot.Kind.LIVE));
         assertTrue(tx(() -> editorService.pages(partner(partnerId))).draftChanged());
         // "Mein Webshop" shows the same indicator.
-        assertTrue(tx(() -> shopService.toDto(shopService.findOrCreate(partner(partnerId)))).draftChanged());
+        assertTrue(tx(() -> shopService.toDto(TestShops.enabled(shopService, partner(partnerId)))).draftChanged());
     }
 
     @Test
@@ -297,7 +299,7 @@ class ShopPublicationServiceTest {
         assertTrue(restored.draftChanged());
         assertEquals(List.of("startseite", "artikel", "artikeldetail", "team"),
                 restored.pages().stream().map(ShopPageDto::segment).toList());
-        assertTrue(tx(() -> pageService.draftState(shopService.findOrCreate(partner(partnerId))))
+        assertTrue(tx(() -> pageService.draftState(TestShops.enabled(shopService, partner(partnerId))))
                 .sameAs(new ShopState(json.readTree(stateA))));
 
         // Publishing the loaded state makes it live again.

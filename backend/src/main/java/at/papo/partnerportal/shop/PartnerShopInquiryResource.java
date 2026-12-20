@@ -1,5 +1,6 @@
 package at.papo.partnerportal.shop;
 
+import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.security.CurrentPartner;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
@@ -17,6 +18,7 @@ import java.util.List;
 
 // Partner inbox "Anfragen" (shop-inquiries spec). Only the owning partner; the company has
 // no access (role check), another partner gets the same 404 as for a missing inquiry.
+// Without enabled webshop the inbox is closed (403), its inquiries are kept (add-shop-enablement).
 @Path("/api/partner/shop/inquiries")
 @RolesAllowed("partner")
 @Produces(MediaType.APPLICATION_JSON)
@@ -31,34 +33,43 @@ public class PartnerShopInquiryResource {
     @Inject
     ShopInquiryService inquiryService;
 
+    @Inject
+    PartnerShopService shopService;
+
+    private Partner partner() {
+        Partner partner = currentPartner.resolve();
+        shopService.requireEnabled(partner);
+        return partner;
+    }
+
     @GET
     public List<ShopInquiryDto> list() {
-        return inquiryService.list(currentPartner.resolve());
+        return inquiryService.list(partner());
     }
 
     // Navigation badge, refreshed like the company's unseen-order count.
     @GET
     @Path("/unread-count")
     public long unreadCount() {
-        return inquiryService.unreadCount(currentPartner.resolve());
+        return inquiryService.unreadCount(partner());
     }
 
     @POST
     @Path("/{id}/read")
     public ShopInquiryDto markRead(@PathParam("id") long id) {
-        return inquiryService.markRead(currentPartner.resolve(), id);
+        return inquiryService.markRead(partner(), id);
     }
 
     @PUT
     @Path("/{id}/done")
     @Consumes(MediaType.APPLICATION_JSON)
     public ShopInquiryDto setDone(@PathParam("id") long id, DoneRequest request) {
-        return inquiryService.setDone(currentPartner.resolve(), id, request != null && request.done());
+        return inquiryService.setDone(partner(), id, request != null && request.done());
     }
 
     @DELETE
     @Path("/{id}")
     public void delete(@PathParam("id") long id) {
-        inquiryService.delete(currentPartner.resolve(), id);
+        inquiryService.delete(partner(), id);
     }
 }

@@ -37,6 +37,9 @@ class ShopAssetServiceTest {
     ShopAssetService assetService;
 
     @Inject
+    PartnerShopService shopService;
+
+    @Inject
     ShopEditorService editorService;
 
     @Inject
@@ -58,6 +61,8 @@ class ShopAssetServiceTest {
             partner.address = new Address("Teststraße 1", "4020", "Linz", "Österreich");
             partner.taxIdentifier = new BusinessTaxIdentifier("AT", BusinessTaxIdentifierType.VAT_ID, "ATU12345675");
             partner.persist();
+            // Shops exist only after enablement (add-shop-enablement).
+            shopService.enableInTransaction(partner.id, null, "test");
             for (String productName : enabledProducts) {
                 ProductEnablement enablement = new ProductEnablement();
                 enablement.partner = partner;
@@ -204,6 +209,7 @@ class ShopAssetServiceTest {
         String kennung = null;
         String otherKennung = null;
         for (long id : new long[] { partnerId, otherId }) {
+            TestShops.ensureEnabled(companyToken, id);
             given().auth().oauth2(companyToken).when().post("/api/company/partners/" + id + "/shop/release")
                     .then().statusCode(200);
             String value = given().auth().oauth2(companyToken).when().get("/api/company/partners/" + id + "/shop")
@@ -255,6 +261,7 @@ class ShopAssetServiceTest {
     void publishedHeroLogoIsPublic() throws Exception {
         long partnerId = createPartner("Kabeltrommel 25m");
         String companyToken = tokens.tokenFor("company-demo", "company-demo");
+        TestShops.ensureEnabled(companyToken, partnerId);
         given().auth().oauth2(companyToken).when().post("/api/company/partners/" + partnerId + "/shop/release")
                 .then().statusCode(200);
         String kennung = given().auth().oauth2(companyToken).when().get("/api/company/partners/" + partnerId + "/shop")

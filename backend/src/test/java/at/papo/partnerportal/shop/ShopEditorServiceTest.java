@@ -30,6 +30,9 @@ class ShopEditorServiceTest {
     ShopEditorService editorService;
 
     @Inject
+    PartnerShopService shopService;
+
+    @Inject
     ShopPublicationService publicationService;
 
     @Inject
@@ -45,6 +48,8 @@ class ShopEditorServiceTest {
             partner.address = new Address("Teststraße 1", "4020", "Linz", "Österreich");
             partner.taxIdentifier = new BusinessTaxIdentifier("AT", BusinessTaxIdentifierType.VAT_ID, "ATU12345675");
             partner.persist();
+            // Shops exist only after enablement (add-shop-enablement).
+            shopService.enableInTransaction(partner.id, null, "test");
             return partner.id;
         });
     }

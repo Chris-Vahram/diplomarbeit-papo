@@ -9,6 +9,7 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import io.restassured.specification.RequestSpecification;
 import jakarta.inject.Inject;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
@@ -51,6 +52,7 @@ class ShopStatisticsResourceTest {
         long partnerId = QuarkusTransaction.requiringNew().call(
                 () -> Partner.<Partner>find("partnerNumber", "PARTNER-DEMO").firstResult().id);
         String company = tokens.tokenFor("company-demo", "company-demo");
+        TestShops.ensureEnabled(company, partnerId);
         given().auth().oauth2(company).when().post("/api/company/partners/" + partnerId + "/shop/release")
                 .then().statusCode(200);
         return given().auth().oauth2(company).when().get("/api/company/partners/" + partnerId + "/shop")
@@ -78,6 +80,11 @@ class ShopStatisticsResourceTest {
 
     private static long articleId(String name) {
         return QuarkusTransaction.requiringNew().call(() -> Product.<Product>find("name", name).firstResult().id);
+    }
+
+    @BeforeEach
+    void enableDemoShop() {
+        TestShops.ensureDemoEnabled(tokens.tokenFor("company-demo", "company-demo"));
     }
 
     @Test
@@ -250,6 +257,7 @@ class ShopStatisticsResourceTest {
     @Test
     void partnerSeesOnlyOwnShop() {
         String kennung = demoShop();
+        TestShops.ensureZweiEnabled(tokens.tokenFor("company-zwei", "company-zwei"));
         JsonPath otherBefore = stats("partner-zwei");
         send(kennung, BROWSER, "{\"events\":[{\"type\":\"pageview\",\"page\":\"startseite\",\"entry\":true}]}");
         JsonPath otherAfter = stats("partner-zwei");

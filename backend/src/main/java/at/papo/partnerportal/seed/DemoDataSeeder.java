@@ -615,14 +615,17 @@ public class DemoDataSeeder {
         return new Address(street, postalCode, city, "AT");
     }
 
-    // Released shop of partner-demo with a live "Kontakt" page carrying the inquiry form,
+    // Enabled and released shop of partner-demo with a live "Kontakt" page carrying the inquiry form,
     // so the shop-inquiries flow (article link, form, inbox) works after every dev restart.
+    // The other demo partners stay without webshop enablement (add-shop-enablement 1.6).
     private void seedDemoShop() {
         Partner partner = Partner.find("partnerNumber", "PARTNER-DEMO").firstResult();
         PartnerShop shop = new PartnerShop();
         shop.partner = partner;
         shop.kennung = ShopKennung.suggest(partner.displayName(), kennung -> PartnerShop.count("kennung", kennung) > 0);
         shop.createdAt = Instant.now();
+        shop.enabledAt = shop.createdAt;
+        shop.enabledBy = "company-demo";
         shop.releasedAt = shop.createdAt;
         shop.persist();
         shopPageService.ensureDefaults(shop);

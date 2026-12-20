@@ -34,7 +34,7 @@ public class ShopAssetService {
     ShopPageService pageService;
 
     public ShopAssetListDto list(Partner partner) {
-        PartnerShop shop = shopService.findOrCreate(partner);
+        PartnerShop shop = shopService.requireEnabled(partner);
         // Same rule as delete: the draft and both kept snapshots count as use.
         Map<Long, Set<String>> usage = usage(shop);
         List<ShopAssetDto> assets = ShopAsset.getEntityManager().createQuery(
@@ -63,7 +63,7 @@ public class ShopAssetService {
         if (contentType == null) {
             throw new ApiException(400, "Bitte PNG, JPG oder WebP verwenden.");
         }
-        PartnerShop shop = shopService.findOrCreate(partner);
+        PartnerShop shop = shopService.requireEnabled(partner);
         // Serialises uploads per shop, so two parallel uploads cannot both slip under the quota.
         PartnerShop.getEntityManager().lock(shop, LockModeType.PESSIMISTIC_WRITE);
         if (usedBytes(shop) + data.length > QUOTA_BYTES) {
@@ -112,7 +112,7 @@ public class ShopAssetService {
     // "Vorherigen Stand laden" can ever reference a missing image.
     @Transactional
     public void delete(Partner partner, long assetId) {
-        PartnerShop shop = shopService.findOrCreate(partner);
+        PartnerShop shop = shopService.requireEnabled(partner);
         ShopAsset asset = own(shop, assetId);
         Set<String> pages = usage(shop).get(asset.id);
         if (pages != null) {
@@ -125,7 +125,7 @@ public class ShopAssetService {
     }
 
     public ShopAsset find(Partner partner, long assetId) {
-        return own(shopService.findOrCreate(partner), assetId);
+        return own(shopService.requireEnabled(partner), assetId);
     }
 
     // Public only while an online page of the live snapshot shows it; drafts stay private.

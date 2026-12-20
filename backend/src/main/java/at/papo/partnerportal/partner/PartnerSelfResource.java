@@ -1,6 +1,7 @@
 package at.papo.partnerportal.partner;
 
 import at.papo.partnerportal.security.CurrentPartner;
+import at.papo.partnerportal.shop.PartnerShopService;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.inject.Inject;
 import jakarta.validation.Valid;
@@ -25,13 +26,18 @@ public class PartnerSelfResource {
     @Inject
     PartnerService partnerService;
 
+    @Inject
+    PartnerShopService shopService;
+
     @GET
     public PartnerDto get() {
-        return PartnerDto.from(currentPartner.resolve());
+        Partner partner = currentPartner.resolve();
+        return PartnerDto.from(partner).withShopEnabled(shopService.isEnabled(partner));
     }
 
     @PUT
     public PartnerDto update(@Valid PartnerContactRequest request) {
-        return partnerService.updateOwnContactData(currentPartner.resolve(), request);
+        Partner partner = currentPartner.resolve();
+        return partnerService.updateOwnContactData(partner, request).withShopEnabled(shopService.isEnabled(partner));
     }
 }

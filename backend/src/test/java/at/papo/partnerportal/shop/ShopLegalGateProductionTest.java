@@ -34,6 +34,7 @@ class ShopLegalGateProductionTest {
         long partnerId = ShopLegalTextsTest.createShopPartner(null);
         String shopPath = "/api/company/partners/" + partnerId + "/shop";
         try {
+            TestShops.enable(company, partnerId);
             given().auth().oauth2(company).when().post(shopPath + "/release")
                     .then().statusCode(409)
                     .body("message", is("Bitte zuerst alle Rechtstexte im Firmenprofil hinterlegen."));

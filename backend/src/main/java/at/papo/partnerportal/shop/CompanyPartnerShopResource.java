@@ -13,7 +13,8 @@ import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
-// Company manages each partner's shop: identifier, release, takedown with reason.
+// Company manages each partner's shop: enablement and its revocation, identifier, release,
+// takedown with reason.
 @Path("/api/company/partners/{partnerId}/shop")
 @RolesAllowed("company")
 @Produces(MediaType.APPLICATION_JSON)
@@ -27,7 +28,22 @@ public class CompanyPartnerShopResource {
 
     @GET
     public PartnerShopDto get(@PathParam("partnerId") Long partnerId) {
-        return shopService.toDto(shopService.findOrCreate(partnerService.findOrThrow(partnerId)));
+        return shopService.companyView(partnerService.findOrThrow(partnerId));
+    }
+
+    // "Webshop freischalten" with the confirmed identifier; also re-enables a revoked shop.
+    @POST
+    @Path("/enable")
+    @Consumes(MediaType.APPLICATION_JSON)
+    public PartnerShopDto enable(@PathParam("partnerId") Long partnerId, ShopEnableRequests.Enable request) {
+        return shopService.enable(partnerService.findOrThrow(partnerId), request == null ? null : request.kennung());
+    }
+
+    // "Freischaltung zurücknehmen": independent of the takedown with reason.
+    @POST
+    @Path("/revoke")
+    public PartnerShopDto revoke(@PathParam("partnerId") Long partnerId) {
+        return shopService.revoke(partnerService.findOrThrow(partnerId));
     }
 
     @PUT

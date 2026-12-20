@@ -33,6 +33,7 @@ class PublicShopSwitchOffTest {
         String companyToken = tokens.tokenFor("company-demo", "company-demo");
         long partnerId = Partner.<Partner>find("partnerNumber", "PARTNER-DEMO").firstResult().id;
         String shopPath = "/api/company/partners/" + partnerId + "/shop";
+        TestShops.ensureEnabled(companyToken, partnerId);
 
         String kennung = given().auth().oauth2(companyToken)
                 .when().post(shopPath + "/release")

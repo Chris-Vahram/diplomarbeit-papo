@@ -41,16 +41,16 @@ public class ShopEditorService {
     ShopPublicationService publicationService;
 
     public ShopPageListDto pages(Partner partner) {
-        return pageList(shopService.findOrCreate(partner), null);
+        return pageList(shopService.requireEnabled(partner), null);
     }
 
     public ShopPageDetailDto page(Partner partner, long pageId) {
-        return detail(designablePage(shopService.findOrCreate(partner), pageId), null);
+        return detail(designablePage(shopService.requireEnabled(partner), pageId), null);
     }
 
     @Transactional
     public ShopPageDetailDto createPage(Partner partner, ShopEditorRequests.CreatePage request) {
-        PartnerShop shop = shopService.findOrCreate(partner);
+        PartnerShop shop = shopService.requireEnabled(partner);
         long before = shop.draftRevision;
         // "leer" (or nothing) is the empty page; anything else must be a free-page catalogue template.
         String templateId = request.template() == null || request.template().isBlank() ? "leer" : request.template();
@@ -70,7 +70,7 @@ public class ShopEditorService {
     // name and SEO fields are editable like those of free pages.
     @Transactional
     public ShopPageDto updateSettings(Partner partner, long pageId, ShopEditorRequests.PageSettings request) {
-        ShopPage page = designablePage(shopService.findOrCreate(partner), pageId);
+        ShopPage page = designablePage(shopService.requireEnabled(partner), pageId);
         requireVersion(page.version, request.version(), PAGE_CONFLICT);
         long before = page.shop.draftRevision;
         String menuName = request.menuName() == null ? "" : request.menuName().strip();
@@ -105,7 +105,7 @@ public class ShopEditorService {
     // Online/offline of a free page in the draft (shop-builder "Page management").
     @Transactional
     public ShopPageDto setOnline(Partner partner, long pageId, ShopEditorRequests.Online request) {
-        ShopPage page = designablePage(shopService.findOrCreate(partner), pageId);
+        ShopPage page = designablePage(shopService.requireEnabled(partner), pageId);
         requireVersion(page.version, request.version(), PAGE_CONFLICT);
         if (request.online() == null) {
             throw new ApiException(400, "Bitte angeben, ob die Seite online sein soll.");
@@ -119,7 +119,7 @@ public class ShopEditorService {
     // Autosave target: lenient validation, so half-filled blocks are kept (publish checks all).
     @Transactional
     public ShopPageDto saveDraft(Partner partner, long pageId, ShopEditorRequests.Draft request) {
-        ShopPage page = designablePage(shopService.findOrCreate(partner), pageId);
+        ShopPage page = designablePage(shopService.requireEnabled(partner), pageId);
         requireVersion(page.version, request.version(), PAGE_CONFLICT);
         pageService.validateContent(page, request.content(), false);
         long before = page.shop.draftRevision;
@@ -135,7 +135,7 @@ public class ShopEditorService {
 
     @Transactional
     public ShopPageListDto delete(Partner partner, long pageId) {
-        PartnerShop shop = shopService.findOrCreate(partner);
+        PartnerShop shop = shopService.requireEnabled(partner);
         long before = shop.draftRevision;
         pageService.delete(designablePage(shop, pageId));
         flush(PAGE_CONFLICT);
@@ -145,7 +145,7 @@ public class ShopEditorService {
     // pageIds = every designable page of the shop in the new navigation order.
     @Transactional
     public ShopPageListDto reorder(Partner partner, ShopEditorRequests.PageOrder request) {
-        PartnerShop shop = shopService.findOrCreate(partner);
+        PartnerShop shop = shopService.requireEnabled(partner);
         long before = shop.draftRevision;
         List<ShopPage> pages = designablePages(shop);
         List<Long> ids = request.pageIds() == null ? List.of() : request.pageIds();
@@ -163,12 +163,12 @@ public class ShopEditorService {
     }
 
     public ShopThemeDto theme(Partner partner) {
-        return themeDto(pageService.theme(shopService.findOrCreate(partner)), null);
+        return themeDto(pageService.theme(shopService.requireEnabled(partner)), null);
     }
 
     @Transactional
     public ShopThemeDto saveThemeDraft(Partner partner, ShopEditorRequests.ThemeDraft request) {
-        ShopTheme theme = pageService.theme(shopService.findOrCreate(partner));
+        ShopTheme theme = pageService.theme(shopService.requireEnabled(partner));
         requireVersion(theme.version, request.version(), THEME_CONFLICT);
         ShopThemeValidator.validate(request.theme());
         long before = theme.shop.draftRevision;
@@ -194,7 +194,7 @@ public class ShopEditorService {
     // draft only; the live shop stays as it is. Only possible while setupNeeded.
     @Transactional
     public ShopPageListDto setup(Partner partner, ShopEditorRequests.Setup request) {
-        PartnerShop shop = shopService.findOrCreate(partner);
+        PartnerShop shop = shopService.requireEnabled(partner);
         if (!setupNeeded(shop)) {
             throw new ApiException(409, "Der Shop ist bereits eingerichtet.");
         }
@@ -231,7 +231,7 @@ public class ShopEditorService {
     // shop's own images (the editor's template picker applies it as a draft).
     @Transactional
     public ShopTemplateContentDto templateContent(Partner partner, String templateId) {
-        PartnerShop shop = shopService.findOrCreate(partner);
+        PartnerShop shop = shopService.requireEnabled(partner);
         ShopTemplate template = templateCatalog.all().stream().filter(candidate -> candidate.id().equals(templateId))
                 .findFirst().orElseThrow(() -> new ApiException(404, "Diese Vorlage gibt es nicht."));
         return new ShopTemplateContentDto(pageService.templateContent(shop, template).get("blocks"), template.theme());
