@@ -21,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -205,15 +206,30 @@ public class ShopResolver {
         ArrayNode result = JsonNodeFactory.instance.arrayNode();
         Map<String, JsonNode> templateBlocks = templateBlocks(permissions, slot);
         if (structureLocked(permissions, slot)) {
-            Map<String, JsonNode> byKey = byKey(draft);
+            Map<String, JsonNode> matched = match(templateBlocks, draft);
             for (JsonNode template : templateBlocks.values()) {
-                JsonNode own = byKey.get(template.get("key").asText());
-                result.add(block(permissions, template, own != null && sameType(own, template) ? own : null));
+                result.add(block(permissions, template, matched.get(template.get("key").asText())));
+            }
+            // Inquiry forms the partner may add themselves stay visible in a locked structure.
+            if (permissions.editable(INQUIRY_FORM)) {
+                Set<JsonNode> used = identitySet(matched.values());
+                for (JsonNode own : draft) {
+                    if (!used.contains(own) && isInquiry(own)) {
+                        result.add(block(permissions, null, own));
+                    }
+                }
             }
         } else {
+            boolean hasInquiry = false;
             for (JsonNode own : draft) {
                 JsonNode template = own.hasNonNull("key") ? templateBlocks.get(own.get("key").asText()) : null;
                 result.add(block(permissions, template != null && sameType(own, template) ? template : null, own));
+                hasInquiry |= isInquiry(own);
+            }
+            // The company's inquiry form appears on the Startseite whatever the structure lock.
+            JsonNode inquiry = templateBlocks.get(INQUIRY_KEY);
+            if (inquiry != null && !hasInquiry) {
+                result.add(block(permissions, inquiry, null));
             }
         }
         ArrayNode effective = JsonNodeFactory.instance.arrayNode();
@@ -247,8 +263,8 @@ public class ShopResolver {
                 }
             }
         });
-        if (slot == ShopPageSlot.HOME && structureLocked(permissions, slot) && permissions.locked(INQUIRY_FORM)
-                && permissions.inquiryForm && !blocks.containsKey(INQUIRY_KEY)) {
+        if (slot == ShopPageSlot.HOME && permissions.locked(INQUIRY_FORM) && permissions.inquiryForm
+                && !blocks.containsKey(INQUIRY_KEY)) {
             ObjectNode inquiry = JsonNodeFactory.instance.objectNode();
             inquiry.put("id", keyId(slot, INQUIRY_KEY));
             inquiry.put("key", INQUIRY_KEY);
@@ -259,6 +275,47 @@ public class ShopResolver {
             blocks.put(INQUIRY_KEY, inquiry);
         }
         return blocks;
+    }
+
+    // The partner's block for each template block of a locked structure: first by key and type;
+    // then, for drafts from before template keys or from another template, the first block of the
+    // same type whose key is none of the template's, in page order. A block with a template key
+    // but another type is never matched and stays in the draft unchanged.
+    static Map<String, JsonNode> match(Map<String, JsonNode> templates, JsonNode draft) {
+        Map<String, JsonNode> matched = new HashMap<>();
+        Set<JsonNode> used = identitySet(List.of());
+        Map<String, JsonNode> byKey = byKey(draft);
+        templates.forEach((key, template) -> {
+            JsonNode own = byKey.get(key);
+            if (own != null && sameType(own, template)) {
+                matched.put(key, own);
+                used.add(own);
+            }
+        });
+        templates.forEach((key, template) -> {
+            if (matched.containsKey(key)) {
+                return;
+            }
+            for (JsonNode own : draft) {
+                boolean foreignKey = !own.hasNonNull("key") || !templates.containsKey(own.get("key").asText());
+                if (!used.contains(own) && foreignKey && sameType(own, template)) {
+                    matched.put(key, own);
+                    used.add(own);
+                    return;
+                }
+            }
+        });
+        return matched;
+    }
+
+    private static Set<JsonNode> identitySet(java.util.Collection<JsonNode> blocks) {
+        Set<JsonNode> set = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        set.addAll(blocks);
+        return set;
+    }
+
+    private static boolean isInquiry(JsonNode block) {
+        return ShopBlockType.INQUIRY_FORM.id.equals(block.path("type").asText());
     }
 
     // Stable block id of a template block in a locked structure, valid as a UUID.
@@ -338,33 +395,20 @@ public class ShopResolver {
     // effective view hid (inquiry form switched off) are kept as well.
     ArrayNode merge(PartnerShop shop, ShopPermissions permissions, ShopPageSlot slot, JsonNode stored,
                     JsonNode incoming, Set<String> visibleIds, ImageCopier images) {
-        boolean locked = structureLocked(permissions, slot);
-        Map<String, JsonNode> templates = templateBlocks(permissions, slot);
         Map<String, JsonNode> storedById = new HashMap<>();
         stored.forEach(block -> storedById.put(block.path("id").asText(), block));
-        Map<String, JsonNode> storedByKey = byKey(stored);
+        if (structureLocked(permissions, slot)) {
+            return mergeLocked(permissions, slot, stored, storedById, incoming, images);
+        }
         Map<JsonNode, ObjectNode> updated = new LinkedHashMap<>();
         List<ObjectNode> added = new ArrayList<>();
         for (JsonNode block : incoming) {
-            JsonNode own = locked ? (block.hasNonNull("key") ? storedByKey.get(block.get("key").asText()) : null)
-                    : storedById.get(block.path("id").asText());
+            JsonNode own = storedById.get(block.path("id").asText());
             if (own != null) {
-                updated.put(own, mergeBlock(permissions, own, block));
-                continue;
+                updated.put(own, mergeBlock(permissions, own, block, false));
+            } else {
+                added.add((ObjectNode) block.deepCopy());
             }
-            JsonNode template = locked && block.hasNonNull("key") ? templates.get(block.get("key").asText()) : null;
-            ObjectNode fresh = template != null ? mergeBlock(permissions, withId(template, block), block)
-                    : (ObjectNode) block.deepCopy();
-            added.add(fresh);
-        }
-        ArrayNode result = JsonNodeFactory.instance.arrayNode();
-        if (locked) {
-            for (JsonNode block : stored) {
-                result.add(updated.containsKey(block) ? updated.get(block) : block.deepCopy());
-            }
-            added.forEach(result::add);
-            result.forEach(block -> images.copy((ObjectNode) block));
-            return result;
         }
         List<JsonNode> ordered = new ArrayList<>();
         for (JsonNode block : incoming) {
@@ -379,7 +423,57 @@ public class ShopResolver {
             }
             index++;
         }
+        ArrayNode result = JsonNodeFactory.instance.arrayNode();
         ordered.forEach(result::add);
+        result.forEach(block -> images.copy((ObjectNode) block));
+        return result;
+    }
+
+    // Locked structure: the builder shows the partner's matched blocks under their own ids and
+    // missing template blocks under their key ids. Matched blocks are updated in place and get
+    // the template key (drafts from before keys); missing template blocks are materialised with
+    // their key. Every other draft block stays unchanged for a later unlock; one that carried a
+    // template key of another type gives up the key, so keys stay unique on the page.
+    private ArrayNode mergeLocked(ShopPermissions permissions, ShopPageSlot slot, JsonNode stored,
+                                  Map<String, JsonNode> storedById, JsonNode incoming, ImageCopier images) {
+        Map<String, JsonNode> templates = templateBlocks(permissions, slot);
+        Map<JsonNode, String> keyOf = new IdentityHashMap<>();
+        match(templates, stored).forEach((key, own) -> keyOf.put(own, key));
+        Map<JsonNode, ObjectNode> updated = new IdentityHashMap<>();
+        List<ObjectNode> added = new ArrayList<>();
+        Set<String> assigned = new HashSet<>();
+        for (JsonNode block : incoming) {
+            JsonNode own = storedById.get(block.path("id").asText());
+            if (own != null) {
+                ObjectNode merged = mergeBlock(permissions, own, block, true);
+                String key = keyOf.get(own);
+                if (key != null) {
+                    merged.put("key", key);
+                    assigned.add(key);
+                }
+                updated.put(own, merged);
+                continue;
+            }
+            JsonNode template = block.hasNonNull("key") ? templates.get(block.get("key").asText()) : null;
+            if (template != null) {
+                added.add(mergeBlock(permissions, withId(template, block), block, true));
+                assigned.add(template.get("key").asText());
+            } else {
+                // Only an inquiry form the partner may add gets here (checked against the view).
+                ObjectNode fresh = (ObjectNode) block.deepCopy();
+                fresh.remove("key");
+                added.add(fresh);
+            }
+        }
+        ArrayNode result = JsonNodeFactory.instance.arrayNode();
+        for (JsonNode block : stored) {
+            ObjectNode next = updated.containsKey(block) ? updated.get(block) : (ObjectNode) block.deepCopy();
+            if (!updated.containsKey(block) && next.hasNonNull("key") && assigned.contains(next.get("key").asText())) {
+                next.remove("key");
+            }
+            result.add(next);
+        }
+        added.forEach(result::add);
         result.forEach(block -> images.copy((ObjectNode) block));
         return result;
     }
@@ -390,13 +484,15 @@ public class ShopResolver {
         return copy;
     }
 
-    private ObjectNode mergeBlock(ShopPermissions permissions, JsonNode own, JsonNode incoming) {
+    // keepOwn: a block of another type under the same id never replaces the partner's block
+    // (locked structure); otherwise the incoming block wins as before.
+    private ObjectNode mergeBlock(ShopPermissions permissions, JsonNode own, JsonNode incoming, boolean keepOwn) {
         ObjectNode merged = own.deepCopy();
-        ObjectNode config = merged.with("config");
         ShopBlockType type = ShopBlockType.byId(own.path("type").asText()).orElse(null);
         if (type == null || !sameType(own, incoming)) {
-            return (ObjectNode) incoming.deepCopy();
+            return keepOwn ? merged : (ObjectNode) incoming.deepCopy();
         }
+        ObjectNode config = merged.with("config");
         for (ShopBlockField field : type.fields.values()) {
             if (permissions.locked(ShopPermissionPoint.ofBlockField(type, field))) {
                 continue;

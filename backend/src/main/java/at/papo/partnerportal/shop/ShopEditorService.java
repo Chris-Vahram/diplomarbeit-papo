@@ -178,6 +178,9 @@ public class ShopEditorService {
         if (content == null || !content.isObject() || !content.path("blocks").isArray()) {
             throw new ApiException(400, "Der Seiteninhalt ist ungültig.");
         }
+        // Well-formed before it is compared and merged (400, never a server error); the merged
+        // result is checked again below.
+        pageService.validateContent(page, content, false);
         ShopResolver.requireKnownPlaceholders(content.get("blocks"));
         PartnerShop shop = page.shop;
         ShopPermissions permissions = resolver.permissions(shop.partner.company);

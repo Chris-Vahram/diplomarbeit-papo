@@ -54,6 +54,9 @@ class ShopPermissionsServiceTest {
     ShopReviewService reviewService;
 
     @Inject
+    ShopPublicationService publicationService;
+
+    @Inject
     ObjectMapper json;
 
     @AfterEach
@@ -351,5 +354,204 @@ class ShopPermissionsServiceTest {
         assertFalse(basic.structure());
         assertTrue(basic.hasHidden());
         assertEquals(List.of("buttonLabel", "text", "title"), basic.fields().get("hero"));
+    }
+    // Rewrites the stored draft of one page, as older shops or other templates left it.
+    private void rewriteDraft(long partnerId, String segment, Consumer<ArrayNode> change) {
+        tx(() -> {
+            ShopPage page = ShopPage.<ShopPage>find("shop.partner.id = ?1 and segment = ?2", partnerId, segment)
+                    .firstResult();
+            ObjectNode content = (ObjectNode) json.readTree(page.draftContent);
+            change.accept((ArrayNode) content.get("blocks"));
+            page.draftContent = content.toString();
+            return null;
+        });
+    }
+
+    private static JsonNode blockByKey(JsonNode blocks, String key) {
+        for (JsonNode block : blocks) {
+            if (key.equals(block.path("key").asText())) {
+                return block;
+            }
+        }
+        throw new AssertionError("No block " + key + " in " + blocks);
+    }
+
+    private long draftRevision(long partnerId) {
+        return tx(() -> shopService.requireEnabled(partner(partnerId)).draftRevision);
+    }
+
+    private static long countType(JsonNode blocks, String type) {
+        long count = 0;
+        for (JsonNode block : blocks) {
+            if (type.equals(block.path("type").asText())) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    @Test
+    void draftsWithoutTemplateKeysAreMatchedInsteadOfDuplicated() {
+        long partnerId = createPartner();
+        for (String segment : List.of("startseite", "artikeldetail", "artikel")) {
+            rewriteDraft(partnerId, segment, blocks -> blocks.forEach(block -> ((ObjectNode) block).remove("key")));
+        }
+        saveMatrix(permissions -> permissions.withPreset(ShopPermissions.Preset.BASIC));
+
+        ShopPageDetailDto detail = detail(partnerId, "artikeldetail");
+        ArrayNode edited = detail.draft().get("blocks").deepCopy();
+        ObjectNode heading = (ObjectNode) edited.get(edited.size() - 1).get("config");
+        heading.put("heading", "Passend dazu");
+        save(partnerId, detail, edited);
+        JsonNode stored = tx(() -> json.readTree(ShopPage.<ShopPage>find("shop.partner.id = ?1 and segment = ?2",
+                partnerId, "artikeldetail").firstResult().draftContent)).get("blocks");
+        assertEquals(1, countType(stored, "article-detail"));
+        assertEquals(edited.size(), stored.size());
+
+        ShopPageDetailDto home = detail(partnerId, "startseite");
+        ArrayNode texts = home.draft().get("blocks").deepCopy();
+        ((ObjectNode) texts.get(0).get("config")).put("title", "Willkommen");
+        save(partnerId, home, texts);
+        saveMatrix(permissions -> permissions.withPreset(ShopPermissions.Preset.ADVANCED));
+        JsonNode back = detail(partnerId, "startseite").draft().get("blocks");
+        assertEquals(1, countType(back, "hero"));
+        assertEquals("Willkommen", back.at("/0/config/title").asText());
+        assertEquals("einstieg", back.at("/0/key").asText());
+    }
+
+    @Test
+    void aSectionWithATemplateKeyOfAnotherTypeIsNeverOverwritten() {
+        long partnerId = createPartner();
+        // The partner's hero carries the key of the template's image-text section.
+        rewriteDraft(partnerId, "startseite", blocks -> {
+            for (JsonNode block : blocks) {
+                if ("beratung".equals(block.path("key").asText())) {
+                    ((ObjectNode) block).put("key", "einstieg");
+                } else if ("einstieg".equals(block.path("key").asText())) {
+                    ((ObjectNode) block).put("key", "beratung");
+                    ((ObjectNode) block.get("config")).put("title", "Mein eigener Einstieg");
+                }
+            }
+        });
+        saveMatrix(permissions -> permissions.withPreset(ShopPermissions.Preset.BASIC));
+        ShopPageDetailDto home = detail(partnerId, "startseite");
+        ArrayNode edited = home.draft().get("blocks").deepCopy();
+        ((ObjectNode) blockByKey(edited, "sortiment").get("config")).put("heading", "Unsere Auswahl");
+        save(partnerId, home, edited);
+
+        saveMatrix(permissions -> permissions.withPreset(ShopPermissions.Preset.ADVANCED));
+        String back = detail(partnerId, "startseite").draft().toString();
+        assertTrue(back.contains("Mein eigener Einstieg"), back);
+        assertTrue(back.contains("Unsere Auswahl"), back);
+    }
+
+    @Test
+    void materialisedTemplateSectionsAreNoChangeForTheReview() {
+        long partnerId = createPartner();
+        rewriteDraft(partnerId, "startseite", blocks -> {
+            for (int i = blocks.size() - 1; i >= 0; i--) {
+                if ("ansprechpartner".equals(blocks.get(i).path("key").asText())) {
+                    blocks.remove(i);
+                }
+            }
+        });
+        TestShops.release(partnerId);
+        TestPermissionPolicy.matrix = true;
+        saveMatrix(permissions -> {
+            permissions.withPreset(ShopPermissions.Preset.BASIC);
+            permissions.setMode(ShopPermissionPoint.TEXTS, Mode.FREE);
+        });
+        ShopPageDetailDto home = detail(partnerId, "startseite");
+        ArrayNode edited = home.draft().get("blocks").deepCopy();
+        ((ObjectNode) edited.get(0).get("config")).put("title", "Neu im Shop");
+        save(partnerId, home, edited);
+        ShopReviewDtos.PublishPreview preview = tx(() -> reviewService.preview(partner(partnerId)));
+        assertEquals("publish", preview.result());
+        assertEquals(1, preview.changes().size(), preview.changes().toString());
+    }
+
+    @Test
+    void hiddenHalfFilledSectionsNeverBlockPublishing() {
+        long partnerId = createPartner();
+        ShopPageDetailDto home = detail(partnerId, "startseite");
+        ArrayNode own = home.draft().get("blocks").deepCopy();
+        ObjectNode image = own.addObject();
+        image.put("id", UUID.randomUUID().toString());
+        image.put("type", "image");
+        image.putObject("config");
+        save(partnerId, home, own);
+        long revision = draftRevision(partnerId);
+        assertEquals(400, rejection(() -> reviewService.publish(partner(partnerId), revision, "test")).getStatus());
+
+        saveMatrix(permissions -> permissions.withPreset(ShopPermissions.Preset.BASIC));
+        assertEquals("submitted", tx(() -> reviewService.publish(partner(partnerId), revision, "test")).result());
+        // No open submission is left for the reminder tests of the same company.
+        tx(() -> {
+            reviewService.withdraw(partner(partnerId), "test");
+            return null;
+        });
+    }
+
+    @Test
+    void malformedSavesAreRefusedWithAMessage() {
+        long partnerId = createPartner();
+        saveMatrix(permissions -> permissions.withPreset(ShopPermissions.Preset.BASIC));
+        ShopPageDetailDto home = detail(partnerId, "startseite");
+        ArrayNode text = json.createArrayNode().add("x");
+        assertEquals(400, rejection(() -> save(partnerId, home, text)).getStatus());
+        ArrayNode config = home.draft().get("blocks").deepCopy();
+        ((ObjectNode) config.get(0)).put("config", "kaputt");
+        assertEquals(400, rejection(() -> save(partnerId, home, config)).getStatus());
+    }
+
+    @Test
+    void theCompanysInquiryFormFollowsItsSettingWhateverTheStructure() {
+        long partnerId = createPartner();
+        saveMatrix(permissions -> {
+            permissions.withPreset(ShopPermissions.Preset.ADVANCED);
+            permissions.setMode(ShopPermissionPoint.INQUIRY_FORM, Mode.COMPANY);
+            permissions.inquiryForm = true;
+        });
+        JsonNode start = visitors(partnerId).onlinePage("startseite").orElseThrow();
+        assertEquals(1, countType(start.get("blocks"), "inquiry-form"));
+
+        // Locked structure, inquiry form the partner's: an added form is kept and shown.
+        saveMatrix(permissions -> {
+            permissions.withPreset(ShopPermissions.Preset.BASIC);
+            permissions.setMode(ShopPermissionPoint.INQUIRY_FORM, Mode.FREE);
+        });
+        ShopPageDetailDto home = detail(partnerId, "startseite");
+        ArrayNode added = home.draft().get("blocks").deepCopy();
+        ObjectNode inquiry = added.addObject();
+        inquiry.put("id", UUID.randomUUID().toString());
+        inquiry.put("type", "inquiry-form");
+        inquiry.putObject("config").put("heading", "Fragen Sie uns");
+        save(partnerId, home, added);
+        assertEquals(1, countType(detail(partnerId, "startseite").draft().get("blocks"), "inquiry-form"));
+        assertTrue(visitors(partnerId).onlinePage("startseite").orElseThrow().toString().contains("Fragen Sie uns"));
+    }
+
+    @Test
+    void restoringAVersionCannotChangeWhatTheCompanySets() {
+        long partnerId = createPartner();
+        TestShops.release(partnerId);
+        ShopPageDetailDto created = tx(() -> editorService.createPage(partner(partnerId),
+                new ShopEditorRequests.CreatePage("Über uns", "ueber-uns", "seite-kontakt")));
+        tx(() -> editorService.setOnline(partner(partnerId), created.page().id(),
+                new ShopEditorRequests.Online(true, created.page().version())));
+        tx(() -> publicationService.publish(partner(partnerId), draftRevision(partnerId)));
+        ShopPageDto page = page(partnerId, "ueber-uns");
+        tx(() -> editorService.updateSettings(partner(partnerId), page.id(),
+                new ShopEditorRequests.PageSettings("Wir", "wir", null, null, page.version())));
+        tx(() -> publicationService.publish(partner(partnerId), draftRevision(partnerId)));
+
+        saveMatrix(permissions -> permissions.setMode(ShopPermissionPoint.NAVIGATION, Mode.COMPANY));
+        ApiException refused = rejection(() -> publicationService.restore(partner(partnerId)));
+        assertEquals(403, refused.getStatus());
+        assertEquals("Wir", page(partnerId, "wir").menuName());
+
+        saveMatrix(permissions -> permissions.setMode(ShopPermissionPoint.NAVIGATION, Mode.REVIEW));
+        tx(() -> publicationService.restore(partner(partnerId)));
+        assertEquals("Über uns", page(partnerId, "ueber-uns").menuName());
     }
 }

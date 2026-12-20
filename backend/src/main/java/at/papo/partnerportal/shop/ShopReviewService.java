@@ -71,8 +71,7 @@ public class ShopReviewService {
     public ShopReviewDtos.PublishPreview preview(Partner partner) {
         PartnerShop shop = shopService.requireEnabled(partner);
         ShopState draft = pageService.draftState(shop);
-        List<ShopDiff.Entry> changes = ShopDiff.compute(pageService.snapshot(shop, ShopSnapshot.Kind.LIVE).orElse(null),
-                draft);
+        List<ShopDiff.Entry> changes = changes(shop, draft);
         boolean full = needsFullReview(shop);
         ShopReviewCycle open = ShopReviewCycle.openFor(shop).orElse(null);
         boolean noChanges = (!full && sameAsLive(shop, draft)) || (open != null && sameAsSubmission(shop, draft));
@@ -81,14 +80,20 @@ public class ShopReviewService {
                 open != null, noChanges, changes);
     }
 
+    // Changes against the live shop as visitors see both (shop-permissions): template sections a
+    // locked structure stores on the first save, or partner values hidden by a lock, are no change.
+    private List<ShopDiff.Entry> changes(PartnerShop shop, ShopState draft) {
+        ShopState live = pageService.snapshot(shop, ShopSnapshot.Kind.LIVE).orElse(null);
+        return ShopDiff.compute(live == null ? null : resolver.editorState(shop, live), resolver.editorState(shop, draft));
+    }
+
     // One transaction under the shop row lock: revision check and validation of the whole draft,
     // then direct publication or submission (Decision 4).
     @Transactional
     public ShopReviewDtos.PublishResult publish(Partner partner, Long draftRevision, String actor) {
         PartnerShop shop = publicationService.checkedShop(partner, draftRevision);
         ShopState draft = pageService.draftState(shop);
-        List<ShopDiff.Entry> changes = ShopDiff.compute(pageService.snapshot(shop, ShopSnapshot.Kind.LIVE).orElse(null),
-                draft);
+        List<ShopDiff.Entry> changes = changes(shop, draft);
         boolean full = needsFullReview(shop);
         ShopReviewCycle open = ShopReviewCycle.openFor(shop).orElse(null);
         if (!full && sameAsLive(shop, draft)) {
@@ -194,7 +199,8 @@ public class ShopReviewService {
         return new ShopReviewDtos.Detail(cycle.id, submitted.id, partner.id, partner.displayName(), shop.kennung, full,
                 cycle.firstSubmittedAt, cycle.lastSubmittedAt, cycle.submittedBy, waiting(cycle, LocalDate.now(ZONE)),
                 settingsService.revision(company) != cycle.settingsRevisionAtSubmit,
-                shopService.legalBlocked(company), ShopDiff.compute(live, after),
+                shopService.legalBlocked(company),
+                ShopDiff.compute(live == null ? null : resolver.editorState(shop, live), resolver.editorState(shop, after)),
                 full || live == null ? null : side(shop, live), side(shop, after), PublicShopDto.from(shop, false),
                 catalogService.articles(partner).stream().map(PublicArticleDto::forPreview).toList(),
                 catalogService.categories(partner));

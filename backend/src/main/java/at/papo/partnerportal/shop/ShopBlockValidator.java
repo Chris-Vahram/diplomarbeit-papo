@@ -133,6 +133,10 @@ public final class ShopBlockValidator {
             case IMAGE -> {
                 // Checked for drafts too: an asset id never goes stale (deletion refuses used assets),
                 // and a foreign shop's asset must not even be stored.
+                if (value.isTextual() && value.asText().startsWith(ShopTemplateCatalog.IMAGE_PREFIX)
+                        && references.isTemplateImage(value.asText().substring(ShopTemplateCatalog.IMAGE_PREFIX.length()))) {
+                    break;
+                }
                 if (!value.canConvertToExactIntegral() || !references.isOwnAsset(value.asLong())) {
                     throw new ApiException(400, "Das Bild in " + where + " ist für diesen Shop nicht verfügbar.");
                 }
