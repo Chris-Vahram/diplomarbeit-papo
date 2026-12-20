@@ -67,7 +67,7 @@ Publication validates the assembled draft as a whole: page limits, unique segmen
 
 ## Migration Plan
 
-No data migration. Hibernate `update` on demo/prod drops nothing automatically, so the deployment recreates the shop tables (demo data only, confirmed 20.12.2026) and reseeds. Rollback = previous image plus database backup from the nightly job.
+No data migration. Hibernate `update` on demo/prod drops nothing automatically, and the old `shop_theme.publishedTheme` is NOT NULL. A startup step (`ShopPublicationMigrationService`, called by `ShopPageBootstrap`) therefore resets the shops while a legacy published column exists: it deletes all snapshots, pages and designs, clears the setup mark, drops the legacy columns, and the bootstrap recreates the defaults with a first live state from them, so no old unpublished draft goes live (demo data only, confirmed 20.12.2026). Shops, releases, images, inquiries and statistics stay. It runs once; afterwards the columns are gone. Rollback = previous image plus database backup from the nightly job.
 
 ## Open Questions
 

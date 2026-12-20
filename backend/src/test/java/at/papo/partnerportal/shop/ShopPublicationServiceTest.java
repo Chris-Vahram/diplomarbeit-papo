@@ -48,6 +48,9 @@ class ShopPublicationServiceTest {
     @Inject
     ObjectMapper json;
 
+    @Inject
+    ShopPublicationMigrationService migration;
+
     private long createPartner() {
         return QuarkusTransaction.requiringNew().call(() -> {
             Partner partner = new Partner();
@@ -157,6 +160,29 @@ class ShopPublicationServiceTest {
         assertEquals(1, second.after() - second.before());
         // Exactly one of them starts at the value both had read.
         assertTrue(first.before() == start ^ second.before() == start);
+    }
+
+    // Migration Plan: a database from before this change still has the per-page published
+    // columns. They are dropped, and the shop restarts from the defaults instead of putting
+    // its old, never published draft live.
+    @Test
+    void legacyPublishedColumnsResetTheShopsOnce() throws Exception {
+        long partnerId = createPartner();
+        ShopPageDto home = pageBySegment(partnerId, "startseite");
+        saveDraft(partnerId, home, block("heading-text", "{\"heading\":\"Nie veröffentlicht\"}"));
+        tx(() -> ShopTheme.getEntityManager().createNativeQuery(
+                "alter table shop_theme add column publishedTheme jsonb not null default '{}'").executeUpdate());
+
+        assertTrue(tx(() -> migration.resetLegacyShops()));
+        tx(() -> {
+            PartnerShop.<PartnerShop>listAll().forEach(pageService::ensureDefaults);
+            return null;
+        });
+
+        assertFalse(tx(() -> migration.resetLegacyShops()));
+        assertFalse(snapshot(partnerId, ShopSnapshot.Kind.LIVE).contains("Nie veröffentlicht"));
+        assertFalse(pageBySegment(partnerId, "startseite").id() == home.id());
+        assertFalse(tx(() -> editorService.pages(partner(partnerId))).draftChanged());
     }
 
     @Test
