@@ -8,6 +8,8 @@ import { stateHtml } from "../lib/states.js";
 // thumbnail cell — the raw value is treated as a URL, escaped into `src`, never as markup;
 // `image` wins over `html` if both are set. Empty value or a failed image load renders a
 // neutral `.data-table__thumb--empty` placeholder instead of a broken-image glyph.
+// Optional `render: (row) => html` on an `html: true` column builds the cell at every render,
+// for state the page holds outside the rows (e.g. a selection checkbox's checked state).
 // Optional .emptyMessage = "..." shown when rows is empty (e.g. FR-25 no-enabled-products case).
 // Optional .searchKeys = [key, ...] + .pageSize = n opt this table into a client-side search
 // input + pager. Search matches raw values at .searchKeys (never rendered cell HTML), so it
@@ -407,7 +409,7 @@ class DataTable extends HTMLElement {
       .map((row) => {
         const cells = this._columns
           .map((c) => {
-            const value = row[c.key] ?? "";
+            const value = c.render ? c.render(row) : row[c.key] ?? "";
             const attrs = this._cellAttrs(c);
             if (c.image) return `<td${attrs}>${this._renderImageCell(value)}</td>`;
             return `<td${attrs}>${c.html ? value : escapeHtml(value)}</td>`;

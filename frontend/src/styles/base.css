@@ -2999,15 +2999,17 @@ form-field {
   border-radius: 50%;
   background: currentColor;
 }
-/* Signal colours, matching the order status badges: green = online, amber = deliberately not
-   online (not released yet), red = unintentionally offline (company takedown, inactive
-   partner, no available articles). */
+/* Signal colours, matching the order status badges: grey = webshop not enabled for the partner,
+   green = online, amber = deliberately not online (not released yet), red = unintentionally
+   offline (company takedown, inactive partner, no available articles). */
 /* Same green as the order status "Abgeschlossen". */
 .shop-signal--online  { background: var(--status-fulfilled-bg); color: var(--status-fulfilled-text); }
 /* No red order status exists; same light-fill/dark-text pattern in the error palette. */
 .shop-signal--offline { background: var(--color-error-100); color: var(--color-error-800); }
 /* Same yellow as the order status "Eingereicht". */
 .shop-signal--warning { background: var(--status-submitted-bg); color: var(--status-submitted-text); }
+/* Webshop not enabled for the partner: neutral grey, like an inactive partner. */
+.shop-signal--neutral { background: var(--status-inactive-bg); color: var(--status-inactive-text); }
 /* Status could not be loaded: neutral, like the secondary row buttons. */
 .shop-signal--unknown { background: var(--bg-surface); color: var(--text-primary); box-shadow: inset 0 0 0 0.0625rem var(--border-strong); }
 
@@ -3089,6 +3091,43 @@ form-field {
   font-size: var(--font-size-sm);
 }
 .shop-panel__legal a { color: inherit; font-weight: var(--font-weight-semibold); }
+
+/* "Freischaltung zurücknehmen": inline confirmation inside the "Webshop" dialog. */
+.shop-panel__confirm {
+  margin-top: var(--spacing-3);
+  padding: var(--spacing-3) var(--spacing-4);
+  border-left: 0.25rem solid var(--color-error-700);
+  border-radius: var(--radius-md);
+  background: var(--color-error-50);
+}
+.shop-panel__confirm p { margin: 0 0 var(--spacing-3); }
+.shop-panel__enable-info { margin: 0 0 var(--spacing-3); color: var(--text-secondary); }
+
+/* Partner table multi-selection for the bulk webshop enablement. */
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-2) var(--spacing-3);
+  margin: 0 0 var(--spacing-3);
+}
+.selection-bar [hidden] { display: none; }
+.selection-bar__count {
+  margin-right: auto;
+  color: var(--text-secondary);
+  font-size: var(--font-size-sm);
+}
+.row-select {
+  width: 1.125rem;
+  height: 1.125rem;
+  accent-color: var(--color-accent-strong);
+  cursor: pointer;
+}
+.shop-bulk__question { margin: 0 0 var(--spacing-2); font-weight: var(--font-weight-semibold); }
+.shop-bulk__result { margin: var(--spacing-3) 0; }
+.shop-bulk__result p { margin: 0 0 var(--spacing-2); }
+.shop-bulk__skipped { margin: 0; padding-left: var(--spacing-5); overflow-wrap: anywhere; }
+.shop-bulk .shop-panel__actions { margin-top: var(--spacing-4); }
 
 .shop-panel__actions {
   display: flex;

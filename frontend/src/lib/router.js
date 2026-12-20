@@ -137,6 +137,13 @@ window.addEventListener("afterprint", () => {
   printSource = null;
 });
 
+// Webshop pages exist for a partner only while the company has enabled the webshop
+// (add-shop-enablement). Known from the partner profile; null = not loaded yet, then the
+// entries stay hidden until it is known.
+let partnerShopEnabled = null;
+const SHOP_PATHS = new Set(["/partner/shop", "/partner/shop/inquiries", "/partner/shop/statistics"]);
+const isShopPath = (path) => path === "/partner/shop" || path.startsWith("/partner/shop/");
+
 function renderNav() {
   const session = getSession();
   appShell.classList.remove("context-company", "context-partner");
@@ -172,7 +179,7 @@ function renderNav() {
         ["/partner/shop/inquiries", "Anfragen", "nav-sub"],
         // Sub-item "Webshop-Statistik" (shop-statistics spec).
         ["/partner/shop/statistics", "Statistik", "nav-sub"],
-      ];
+      ].filter(([href]) => partnerShopEnabled === true || !SHOP_PATHS.has(href));
 
   const path = currentPath();
   for (const [href, label, extraClass] of links) {
@@ -215,6 +222,7 @@ function renderNav() {
   });
   menu.querySelector('[data-action="logout"]').addEventListener("click", () => {
     ++renderGeneration;
+    partnerShopEnabled = null;
     setPartnerPortalLabel();
     logout();
     // Explicit logout leaves the portal for the public landing page; an expired
@@ -245,15 +253,25 @@ function showPartnerPortalRetry() {
   appRole.appendChild(retry);
 }
 
-async function loadPartnerPortalLabel(generation) {
+// One profile request per partner render: portal label and webshop enablement.
+function loadPartnerProfile() {
+  return apiFetch("/partner/profile");
+}
+
+async function loadPartnerPortalLabel(generation, profileRequest = loadPartnerProfile()) {
   const session = await ensureValidSession();
   if (!session?.isPartner || generation !== renderGeneration) return;
   const accessToken = session.accessToken;
   try {
-    const profile = await apiFetch("/partner/profile");
+    const profile = await profileRequest;
     const current = getSession();
     if (generation !== renderGeneration || !current?.isPartner || current.accessToken !== accessToken) return;
     setPartnerPortalLabel(profile.name);
+    if (partnerShopEnabled !== Boolean(profile.shopEnabled)) {
+      partnerShopEnabled = Boolean(profile.shopEnabled);
+      renderNav();
+      setPartnerPortalLabel(profile.name);
+    }
   } catch {
     const current = getSession();
     if (generation === renderGeneration && current?.isPartner && current.accessToken === accessToken) showPartnerPortalRetry();
@@ -335,13 +353,34 @@ async function render() {
     return;
   }
 
+  // Partner: webshop pages only with enablement; a direct link leads to the dashboard.
+  let profileRequest = null;
+  if (route.role === "partner") {
+    profileRequest = loadPartnerProfile();
+    profileRequest.catch(() => {});
+    if (isShopPath(path)) {
+      try {
+        const profile = await profileRequest;
+        if (myGeneration !== renderGeneration) return;
+        partnerShopEnabled = Boolean(profile.shopEnabled);
+      } catch {
+        // Profile unavailable: the page itself shows the error of its own request.
+        if (myGeneration !== renderGeneration) return;
+      }
+      if (partnerShopEnabled === false) {
+        location.hash = "#/partner/dashboard";
+        return;
+      }
+    }
+  }
+
   document.title = `PAPO – ${route.title}`;
   appShell.classList.toggle("app-shell--bare", path === "/login");
   appShell.classList.toggle("app-shell--fullscreen", Boolean(route.fullscreen));
   appRoot.innerHTML = "";
   appRoot.appendChild(document.createElement(route.tag));
   renderNav();
-  if (route.role === "partner") loadPartnerPortalLabel(myGeneration);
+  if (route.role === "partner") loadPartnerPortalLabel(myGeneration, profileRequest);
 }
 
 window.addEventListener("DOMContentLoaded", async () => {

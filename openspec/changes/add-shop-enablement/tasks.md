@@ -9,13 +9,13 @@
 
 ## 2. Frontend (essenziell)
 
-- [ ] 2.1 „Webshop“-Dialog: Freischalten mit Kennungsbestätigung, Zurücknehmen mit Bestätigung
-- [ ] 2.2 Partnertabelle: Mehrfachauswahl, „alle auswählen“ (gefiltert), Sammelaktion mit Bestätigung und Ergebnis
-- [ ] 2.3 Status „Nicht freigeschaltet“ in Grau an allen Stellen
-- [ ] 2.4 Partner-Navigation und Router-Weiterleitung abhängig von der Freischaltung
+- [x] 2.1 „Webshop“-Dialog: Freischalten mit Kennungsbestätigung, Zurücknehmen mit Bestätigung
+- [x] 2.2 Partnertabelle: Mehrfachauswahl, „alle auswählen“ (gefiltert), Sammelaktion mit Bestätigung und Ergebnis
+- [x] 2.3 Status „Nicht freigeschaltet“ in Grau an allen Stellen
+- [x] 2.4 Partner-Navigation und Router-Weiterleitung abhängig von der Freischaltung
 
 ## 3. Tests und Abschluss
 
 - [x] 3.1 Backend-Tests: keine Anlage ohne Freischaltung, 403 für Partner, Einzel/Sammel, Kollision, Zurücknehmen/erneut, Mandantentrennung
-- [ ] 3.2 Playwright: Firma schaltet frei → Partner sieht „Mein Webshop“; Zurücknehmen → Einträge weg
+- [x] 3.2 Playwright: Firma schaltet frei → Partner sieht „Mein Webshop“; Zurücknehmen → Einträge weg
 - [ ] 3.3 `openspec validate --strict`, `git diff --check`, Qualitätsreview (`partnerportal-quality`)

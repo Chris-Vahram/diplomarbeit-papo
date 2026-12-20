@@ -42,7 +42,25 @@ class CompanyPartnerListPage extends HTMLElement {
           <button type="button" class="button-primary" id="new-partner-btn">Neuer Partner</button>
         </div>
       </div>
+      <div class="selection-bar" id="partner-selection" role="group" aria-label="Mehrfachauswahl">
+        <span class="selection-bar__count" id="selection-count" aria-live="polite">Keine Partner ausgewählt</span>
+        <button type="button" class="button-ghost" id="select-filtered">Alle auswählen</button>
+        <button type="button" class="button-ghost" id="clear-selection" hidden>Auswahl aufheben</button>
+        <button type="button" class="button-primary" id="bulk-enable-shop" disabled>Webshop freischalten</button>
+      </div>
       <data-table id="partner-table"></data-table>
+      <modal-dialog id="shop-bulk-modal" title="Webshop freischalten">
+        <div class="shop-bulk">
+          <p id="shop-bulk-question" class="shop-bulk__question"></p>
+          <p class="partner-form__hint" id="shop-bulk-note">Die Kennungen werden automatisch aus dem Partnernamen vorgeschlagen und lassen sich danach einzeln im „Webshop“-Dialog ändern. Bereits freigeschaltete Partner werden übersprungen.</p>
+          <div id="shop-bulk-result" class="shop-bulk__result" aria-live="polite" hidden></div>
+          <p id="shop-bulk-error" class="trade-proof-card__error" role="alert" hidden></p>
+          <div class="shop-panel__actions">
+            <button type="button" id="shop-bulk-confirm">Webshop freischalten</button>
+            <button type="button" id="shop-bulk-cancel" class="row-actions__secondary">Abbrechen</button>
+          </div>
+        </div>
+      </modal-dialog>
       <modal-dialog id="partner-modal" title="Neuer Partner" confirm-discard>
         <form id="partner-form" class="entity-form partner-form">
           <input type="hidden" name="id" />
@@ -231,6 +249,26 @@ class CompanyPartnerListPage extends HTMLElement {
             <dt>Öffentlicher Link</dt><dd id="shop-link"></dd>
           </dl>
 
+          <section id="shop-enable-section" class="shop-panel__section" hidden>
+            <h4>Freischaltung</h4>
+            <p id="shop-enable-info" class="shop-panel__enable-info" hidden></p>
+            <form id="shop-enable-form" class="shop-panel__kennung" hidden>
+              <input name="kennung" required maxlength="40" aria-label="Kennung" aria-describedby="shop-enable-kennung-hint" autocomplete="off" spellcheck="false" />
+              <button type="submit">Webshop freischalten</button>
+            </form>
+            <p class="partner-form__hint" id="shop-enable-kennung-hint" hidden>Vorgeschlagene Kennung für den öffentlichen Link prüfen. 3–40 Zeichen: Kleinbuchstaben a–z, Ziffern und einzelne Bindestriche.</p>
+            <div class="shop-panel__actions">
+              <button type="button" id="shop-revoke-open" class="button-danger" hidden>Freischaltung zurücknehmen</button>
+            </div>
+            <div id="shop-revoke-confirm" class="shop-panel__confirm" role="group" aria-labelledby="shop-revoke-question" hidden>
+              <p id="shop-revoke-question"><strong>Freischaltung wirklich zurücknehmen?</strong> Der Shop geht sofort offline und der Partner sieht „Mein Webshop“, „Anfragen“ und „Statistik“ nicht mehr. Alle Shop-Daten bleiben erhalten; nach erneuter Freischaltung muss der Shop wieder freigegeben werden.</p>
+              <div class="shop-panel__actions">
+                <button type="button" id="shop-revoke-confirm-btn" class="button-danger">Freischaltung zurücknehmen</button>
+                <button type="button" id="shop-revoke-cancel" class="row-actions__secondary">Abbrechen</button>
+              </div>
+            </div>
+          </section>
+
           <section id="shop-release-section" class="shop-panel__section" hidden>
             <h4>Freigabe</h4>
             <div class="shop-panel__actions">
@@ -263,7 +301,17 @@ class CompanyPartnerListPage extends HTMLElement {
     `;
 
     this.table = this.querySelector("#partner-table");
+    // Multi-selection for the bulk enablement: the page holds the selected ids, the column
+    // renders each checkbox from them, so the state survives search, filter and paging.
+    this.selectedPartnerIds = new Set();
     this.table.columns = [
+      {
+        key: "select",
+        label: "Auswahl",
+        html: true,
+        render: (row) => `<input type="checkbox" class="row-select" data-select-partner="${row.partnerId}"
+          aria-label="${escapeHtml(row.name)} auswählen" ${this.selectedPartnerIds.has(row.partnerId) ? "checked" : ""} />`,
+      },
       { key: "partnerNumber", label: "Nr.", mobile: "meta" },
       { key: "name", label: "Name", mobile: "title" },
       { key: "careerLevel", label: "Karrierestufe", mobile: "meta" },
@@ -283,6 +331,15 @@ class CompanyPartnerListPage extends HTMLElement {
         options: [
           { value: "active", label: "Aktiv" },
           { value: "inactive", label: "Inaktiv" },
+        ],
+      },
+      {
+        key: "shopEnablement",
+        type: "select",
+        label: "Webshop",
+        options: [
+          { value: "enabled", label: "Freigeschaltet" },
+          { value: "not-enabled", label: "Nicht freigeschaltet" },
         ],
       },
     ];
@@ -374,6 +431,39 @@ class CompanyPartnerListPage extends HTMLElement {
     this.shopKennungForm = this.querySelector("#shop-kennung-form");
     this.shopTakedownForm = this.querySelector("#shop-takedown-form");
     this.shopKennungForm.addEventListener("submit", (event) => this.changeShopKennung(event));
+    this.shopEnableForm = this.querySelector("#shop-enable-form");
+    this.shopEnableForm.addEventListener("submit", (event) => this.enableShop(event));
+    this.querySelector("#shop-revoke-open").addEventListener("click", () => {
+      this.querySelector("#shop-revoke-open").hidden = true;
+      this.querySelector("#shop-revoke-confirm").hidden = false;
+      this.querySelector("#shop-revoke-cancel").focus();
+    });
+    this.querySelector("#shop-revoke-cancel").addEventListener("click", () => this.renderShop(this.shop));
+    this.querySelector("#shop-revoke-confirm-btn").addEventListener("click", () => this.revokeShop());
+
+    this.table.addEventListener("change", (event) => {
+      const box = event.target.closest("[data-select-partner]");
+      if (!box) return;
+      const id = Number(box.dataset.selectPartner);
+      if (box.checked) this.selectedPartnerIds.add(id);
+      else this.selectedPartnerIds.delete(id);
+      this.renderSelection();
+    });
+    // "Alle auswählen" takes only the rows the current search and filters show.
+    this.querySelector("#select-filtered").addEventListener("click", () => {
+      for (const row of this.table.filteredRows) this.selectedPartnerIds.add(row.partnerId);
+      this.table.render();
+      this.renderSelection();
+    });
+    this.querySelector("#clear-selection").addEventListener("click", () => {
+      this.selectedPartnerIds.clear();
+      this.table.render();
+      this.renderSelection();
+    });
+    this.shopBulkModal = this.querySelector("#shop-bulk-modal");
+    this.querySelector("#bulk-enable-shop").addEventListener("click", () => this.openBulkEnable());
+    this.querySelector("#shop-bulk-confirm").addEventListener("click", () => this.bulkEnableShops());
+    this.querySelector("#shop-bulk-cancel").addEventListener("click", () => this.shopBulkModal.close());
     this.shopTakedownForm.addEventListener("submit", (event) => this.takeShopOffline(event));
     this.querySelector("#shop-release").addEventListener("click", () => this.releaseShop());
     this.querySelector("#shop-takedown-open").addEventListener("click", () => {
@@ -546,9 +636,15 @@ class CompanyPartnerListPage extends HTMLElement {
       this.levels = levels;
       this.partners = partners;
       const shopStatusByPartner = new Map((shops ?? []).map((shop) => [shop.partnerId, shop.status]));
-      // No shop record yet means the company has never released one.
-      const shopStatusOf = (partnerId) => (shops ? shopStatusByPartner.get(partnerId) ?? "NOT_RELEASED" : null);
+      // The overview has one entry per partner; a missing one means "not enabled".
+      const shopStatusOf = (partnerId) => (shops ? shopStatusByPartner.get(partnerId) ?? "NOT_ENABLED" : null);
+      // Selection only keeps partners that still exist after the reload.
+      const known = new Set(this.partners.map((p) => p.id));
+      for (const id of this.selectedPartnerIds) if (!known.has(id)) this.selectedPartnerIds.delete(id);
+      this.renderSelection();
       this.table.rows = this.partners.map((p) => ({
+        partnerId: p.id,
+        shopEnablement: !shops ? "" : shopStatusOf(p.id) === "NOT_ENABLED" ? "not-enabled" : "enabled",
         partnerNumber: p.partnerNumber,
         name: p.name,
         firstName: p.firstName ?? "",
@@ -922,7 +1018,8 @@ class CompanyPartnerListPage extends HTMLElement {
     this.querySelector("#shop-partner-name").textContent = partner?.name ?? "Webshop";
     this.querySelector("#shop-badge").innerHTML = "";
     this.querySelector("#shop-loading").hidden = false;
-    for (const id of ["#shop-hint", "#shop-details", "#shop-reason", "#shop-release-section", "#shop-kennung-section"]) {
+    for (const id of ["#shop-hint", "#shop-details", "#shop-reason", "#shop-enable-section", "#shop-release-section",
+      "#shop-kennung-section"]) {
       this.querySelector(id).hidden = true;
     }
     this.shopModal.open();
@@ -958,6 +1055,15 @@ class CompanyPartnerListPage extends HTMLElement {
     this.shop = shop;
     this.querySelector("#shop-loading").hidden = true;
     renderShopStatus(this.shopModal, shop);
+    this.renderEnablement(shop);
+    const enabled = shop.status !== "NOT_ENABLED";
+    if (!enabled) {
+      // Not enabled: only the enablement; no link, release or identifier management yet.
+      for (const id of ["#shop-details", "#shop-reason", "#shop-release-section", "#shop-kennung-section"]) {
+        this.querySelector(id).hidden = true;
+      }
+      return;
+    }
 
     const release = this.querySelector("#shop-release");
     release.hidden = shop.status !== "NOT_RELEASED" && shop.status !== "OFFLINE_COMPANY";
@@ -971,6 +1077,106 @@ class CompanyPartnerListPage extends HTMLElement {
     this.shopKennungForm.elements.kennung.value = shop.kennung;
     this.querySelector("#shop-kennung-warning").hidden = true;
     this.querySelector("#shop-kennung-section").hidden = false;
+  }
+
+  // "Freischaltung": confirm the suggested identifier and enable, or revoke with confirmation.
+  renderEnablement(shop) {
+    const enabled = shop.status !== "NOT_ENABLED";
+    const info = this.querySelector("#shop-enable-info");
+    const by = (name) => (name ? ` von ${name}` : "");
+    if (enabled) {
+      info.textContent = shop.enabledAt
+        ? `Freigeschaltet am ${formatInstantDate(shop.enabledAt)}${by(shop.enabledBy)}.`
+        : "Freigeschaltet.";
+    } else {
+      info.textContent = shop.revokedAt
+        ? `Freischaltung am ${formatInstantDate(shop.revokedAt)}${by(shop.revokedBy)} zurückgenommen. Alle Shop-Daten sind erhalten; nach erneuter Freischaltung muss der Shop wieder freigegeben werden.`
+        : "";
+    }
+    info.hidden = !info.textContent;
+    this.shopEnableForm.hidden = enabled;
+    this.querySelector("#shop-enable-kennung-hint").hidden = enabled;
+    if (!enabled) this.shopEnableForm.elements.kennung.value = shop.kennung ?? "";
+    this.querySelector("#shop-revoke-open").hidden = !enabled;
+    this.querySelector("#shop-revoke-confirm").hidden = true;
+    this.querySelector("#shop-enable-section").hidden = false;
+  }
+
+  enableShop(event) {
+    event.preventDefault();
+    const kennung = this.shopEnableForm.elements.kennung.value.trim();
+    this.shopAction(() => apiFetch(`/company/partners/${this.shopPartnerId}/shop/enable`, {
+      method: "POST",
+      body: JSON.stringify({ kennung }),
+    }), "Webshop freigeschaltet.");
+  }
+
+  revokeShop() {
+    this.shopAction(() => apiFetch(`/company/partners/${this.shopPartnerId}/shop/revoke`, { method: "POST" }),
+      "Freischaltung zurückgenommen.");
+  }
+
+  renderSelection() {
+    const count = this.selectedPartnerIds.size;
+    this.querySelector("#selection-count").textContent = count === 0
+      ? "Keine Partner ausgewählt"
+      : count === 1 ? "1 Partner ausgewählt" : `${count} Partner ausgewählt`;
+    this.querySelector("#clear-selection").hidden = count === 0;
+    this.querySelector("#bulk-enable-shop").disabled = count === 0;
+  }
+
+  openBulkEnable() {
+    const count = this.selectedPartnerIds.size;
+    if (count === 0) return;
+    this.querySelector("#shop-bulk-question").textContent =
+      `${count === 1 ? "Einem Partner" : `${count} Partnern`} den Webshop freischalten?`;
+    this.querySelector("#shop-bulk-note").hidden = false;
+    this.querySelector("#shop-bulk-result").hidden = true;
+    this.querySelector("#shop-bulk-error").hidden = true;
+    const confirm = this.querySelector("#shop-bulk-confirm");
+    confirm.hidden = false;
+    confirm.disabled = false;
+    this.querySelector("#shop-bulk-cancel").textContent = "Abbrechen";
+    this.shopBulkModal.open();
+  }
+
+  async bulkEnableShops() {
+    const confirm = this.querySelector("#shop-bulk-confirm");
+    if (confirm.disabled) return;
+    confirm.disabled = true;
+    const error = this.querySelector("#shop-bulk-error");
+    error.hidden = true;
+    try {
+      const result = await apiFetch("/company/shops/enable", {
+        method: "POST",
+        body: JSON.stringify({ partnerIds: [...this.selectedPartnerIds] }),
+      });
+      this.renderBulkResult(result);
+      confirm.hidden = true;
+      this.querySelector("#shop-bulk-cancel").textContent = "Schließen";
+      this.selectedPartnerIds.clear();
+      this.renderSelection();
+      this.load();
+    } catch (requestError) {
+      error.textContent = requestError.message;
+      error.hidden = false;
+      confirm.disabled = false;
+    }
+  }
+
+  renderBulkResult(result) {
+    const enabled = result.enabled.length;
+    const lines = [`<p><strong>${enabled === 1 ? "1 Webshop" : `${enabled} Webshops`} freigeschaltet.</strong></p>`];
+    if (result.skipped.length) {
+      lines.push(`<p>Übersprungen:</p><ul class="shop-bulk__skipped">${result.skipped
+        .map((entry) => `<li>${escapeHtml(entry.name ?? `Partner ${entry.partnerId}`)}: ${escapeHtml(entry.reason)}</li>`)
+        .join("")}</ul>`);
+    }
+    const box = this.querySelector("#shop-bulk-result");
+    box.innerHTML = lines.join("");
+    box.hidden = false;
+    this.querySelector("#shop-bulk-question").textContent = "Ergebnis";
+    this.querySelector("#shop-bulk-note").hidden = true;
   }
 
   // Release gate (shop-legal spec): production refuses release while legal texts are missing;
