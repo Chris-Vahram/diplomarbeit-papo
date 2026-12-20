@@ -19,6 +19,7 @@ import static org.hamcrest.Matchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // partner-own-order "Own customer per partner", customer-management "Own customer pinned and
 // protected", company-customer-management "Company sees own customers marked", customer-double-opt-in.
@@ -146,6 +147,33 @@ class OwnCustomerTest {
             }
             assertEquals(0, at.papo.partnerportal.order.Order.count("purpose is null"));
         });
+    }
+
+    // Deploy fix: a database from before partner-own-order keeps kunde_origin_check without SELF
+    // (schema strategy "update" never widens it); the migration must rebuild it before creating
+    // own customers, otherwise the backend does not start.
+    @Test
+    void migrationWidensOldOriginConstraintBeforeCreatingOwnCustomers() {
+        long id = createPartner(partnerBody("P-OWN-MIG", null, "Hauptstraße 9"));
+        QuarkusTransaction.requiringNew().run(() -> {
+            var em = Kunde.getEntityManager();
+            em.createNativeQuery("DELETE FROM kunde WHERE ownerpartner_id = ?1 AND origin = 'SELF'")
+                    .setParameter(1, id).executeUpdate();
+            em.createNativeQuery("ALTER TABLE kunde DROP CONSTRAINT "
+                    + OwnCustomerMigrationService.ORIGIN_CONSTRAINT).executeUpdate();
+            // NOT VALID: the other partners' own customers already exist in the test database.
+            em.createNativeQuery("ALTER TABLE kunde ADD CONSTRAINT "
+                    + OwnCustomerMigrationService.ORIGIN_CONSTRAINT
+                    + " CHECK (origin IN ('PORTAL', 'SHOP')) NOT VALID").executeUpdate();
+        });
+
+        migrationService.migrate();
+
+        assertEquals("Anna Huber", own(id).displayName());
+        String definition = QuarkusTransaction.requiringNew().call(() -> (String) Kunde.getEntityManager()
+                .createNativeQuery("select pg_get_constraintdef(oid) from pg_constraint where conname = ?1")
+                .setParameter(1, OwnCustomerMigrationService.ORIGIN_CONSTRAINT).getSingleResult());
+        assertTrue(definition.contains("SELF"), definition);
     }
 
     @Test
