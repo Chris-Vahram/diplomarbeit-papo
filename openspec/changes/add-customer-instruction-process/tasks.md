@@ -43,7 +43,14 @@ The 4C B1 tasks cover both flags and legacy unknown values. P4 now distinguishes
 Independent review identified eligible substitutes, actor changes on retries and replay after correction as risks.
 - [x] 4.1 Recheck candidates under lock before explicit closure.
 - [x] 4.2 Expose a durable result and one separate correction, blocking replay after correction.
-- [ ] 4.3 Verify races, tenancy, upgrade and rollback. Keep real postings disabled.
+- [x] 4.3 Verify races, tenancy, upgrade and rollback. Keep real postings disabled.
 
 Final review: check the assigned partner before disclosing correction state and reject embedded
 NUL characters in reasons before persistence. Both findings have regression tests.
+
+- Final package including #109: `./mvnw package -Dquarkus.http.test-port=8091`, 536 tests,
+  zero failures, errors or skips. Strict validation and whitespace check passed.
+- Local PostgreSQL 18 rehearsal with synthetic data (20.12.2026): a3b2cb8 → e84f7cf →
+  a3b2cb8 → e84f7cf. Case, assignment, confirmation and all four correction fields survived.
+  The old binary does not enforce the correction guard. Keep consumers offline during rollback.
+- No UI or real commission consumer is connected. Task 2.5 remains open.
