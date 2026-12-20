@@ -214,7 +214,7 @@ function renderNav() {
     <button type="button" class="profile-menu__button" aria-haspopup="true" aria-expanded="false">
       <span class="profile-menu__avatar" aria-hidden="true">${escapeHtml(initials(session.username))}</span>
       <span class="profile-menu__label">${escapeHtml(session.username)}</span>
-      <i data-lucide="chevrons-up-down" class="profile-menu__caret"></i>
+      <i data-lucide="ellipsis" class="profile-menu__caret"></i>
     </button>
     <div class="profile-menu__panel" hidden>
       <div class="profile-menu__identity">
