@@ -371,4 +371,57 @@ class ShopReviewServiceTest {
                 .when().get("/api/company/shop-reviews").then().statusCode(403);
         assertNotNull(tx(() -> reviewService.submission(shop(partnerId))));
     }
+
+    @Test
+    void revokingTheShopWithdrawsTheOpenSubmission() {
+        long partnerId = createPartner("Entzug");
+        assertEquals("submitted", publish(partnerId).result());
+        long[] review = TestShops.openReview(partnerId);
+
+        given().auth().oauth2(company()).when().post("/api/company/partners/" + partnerId + "/shop/revoke")
+                .then().statusCode(200);
+        assertTrue(events(partnerId).contains("WITHDRAWN"));
+        assertEquals(0L, (long) tx(() -> ShopSnapshot.count("shop = ?1 and kind = ?2", shop(partnerId),
+                ShopSnapshot.Kind.SUBMITTED)));
+        given().auth().oauth2(company()).contentType(ContentType.JSON).body(Map.of("snapshotId", review[1]))
+                .when().post(reviewPath(review[0]) + "/approve").then().statusCode(404);
+
+        // Enabled again: no old submission in the queue, the partner submits anew.
+        QuarkusTransaction.requiringNew().run(() -> shopService.enableInTransaction(partnerId, null, "test"));
+        given().auth().oauth2(company()).when().get("/api/company/partners/" + partnerId + "/shop")
+                .then().statusCode(200)
+                .body("status", is("NOT_RELEASED"))
+                .body("submission", nullValue());
+        given().auth().oauth2(company()).when().get("/api/company/shop-reviews").then().statusCode(200)
+                .body("id", not(hasItem((int) review[0])));
+    }
+
+    private void editHero(long partnerId, long pageId, java.util.function.Consumer<ObjectNode> change) {
+        ShopPageDetailDto page = tx(() -> editorService.page(partner(partnerId), pageId));
+        ObjectNode content = page.draft().deepCopy();
+        change.accept((ObjectNode) content.get("blocks").get(0).get("config"));
+        tx(() -> editorService.saveDraft(partner(partnerId), pageId,
+                new ShopEditorRequests.Draft(content, page.page().version())));
+    }
+
+    @Test
+    void anExactDifferenceTheChangeListIgnoresCanStillBePublished() {
+        long partnerId = releasedPartner("Leertext");
+        long homeId = tx(() -> editorService.pages(partner(partnerId)).pages().get(0).id());
+        // The live hero has no "alt" text ...
+        editHero(partnerId, homeId, config -> config.remove("alt"));
+        if (publish(partnerId).result().equals("submitted")) {
+            TestShops.approveOpen(partnerId);
+        }
+        // ... and the draft now has an empty one.
+        editHero(partnerId, homeId, config -> config.put("alt", ""));
+
+        ShopReviewDtos.PublishPreview preview = tx(() -> reviewService.preview(partner(partnerId)));
+        assertTrue(preview.changes().isEmpty());
+        assertEquals(false, preview.noChanges());
+        // Nothing the company would review: it goes live, and the draft is no longer "changed".
+        assertEquals("published", publish(partnerId).result());
+        given().auth().oauth2(company()).when().get("/api/company/partners/" + partnerId + "/shop")
+                .then().statusCode(200).body("draftChanged", is(false));
+    }
 }

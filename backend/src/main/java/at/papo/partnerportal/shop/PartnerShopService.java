@@ -9,6 +9,7 @@ import at.papo.partnerportal.partner.Partner;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.hibernate.exception.ConstraintViolationException;
@@ -201,8 +202,14 @@ public class PartnerShopService {
     @Transactional
     public PartnerShopDto revoke(Partner partner) {
         PartnerShop shop = requireEnabledForCompany(partner);
+        PartnerShop.getEntityManager().refresh(shop, LockModeType.PESSIMISTIC_WRITE);
+        if (!shop.enabled()) {
+            throw new ApiException(409, NOT_ENABLED_COMPANY);
+        }
         shop.revokedAt = Instant.now();
         shop.revokedBy = currentActor.name();
+        // An open submission ends with the enablement; re-enabling starts without it.
+        reviewService.closeOnRevoke(shop, currentActor.name());
         return toDto(shop);
     }
 

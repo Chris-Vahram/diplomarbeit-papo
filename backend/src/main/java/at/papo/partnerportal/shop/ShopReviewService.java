@@ -72,7 +72,7 @@ public class ShopReviewService {
                 draft);
         boolean full = needsFullReview(shop);
         ShopReviewCycle open = ShopReviewCycle.openFor(shop).orElse(null);
-        boolean noChanges = (!full && changes.isEmpty()) || (open != null && sameAsSubmission(shop, draft));
+        boolean noChanges = (!full && sameAsLive(shop, draft)) || (open != null && sameAsSubmission(shop, draft));
         boolean direct = open == null && !full && !policy.requiresReview(shop, changes);
         return new ShopReviewDtos.PublishPreview(direct ? "publish" : "submit", full || (open != null && isFull(open)),
                 open != null, noChanges, changes);
@@ -88,7 +88,7 @@ public class ShopReviewService {
                 draft);
         boolean full = needsFullReview(shop);
         ShopReviewCycle open = ShopReviewCycle.openFor(shop).orElse(null);
-        if (!full && changes.isEmpty()) {
+        if (!full && sameAsLive(shop, draft)) {
             throw new ApiException(409, ShopPublicationService.NO_CHANGES);
         }
         if (open != null && sameAsSubmission(shop, draft)) {
@@ -145,6 +145,14 @@ public class ShopReviewService {
         ShopReviewCycle cycle = ShopReviewCycle.openFor(shop).orElseThrow(() -> new ApiException(409, NO_SUBMISSION));
         close(cycle, ShopReviewCycle.Outcome.WITHDRAWN, actor, null);
         ShopReviewEvent.record(shop, ShopReviewEvent.Type.WITHDRAWN, actor, null);
+    }
+
+    // "Freischaltung zurücknehmen" (caller holds the shop lock): the open submission is withdrawn.
+    void closeOnRevoke(PartnerShop shop, String actor) {
+        ShopReviewCycle.openFor(shop).ifPresent(cycle -> {
+            close(cycle, ShopReviewCycle.Outcome.WITHDRAWN, actor, null);
+            ShopReviewEvent.record(shop, ShopReviewEvent.Type.WITHDRAWN, actor, null);
+        });
     }
 
     // ---- Company ----
@@ -244,6 +252,10 @@ public class ShopReviewService {
         if (!cycle.open()) {
             throw new ApiException(404, NOT_FOUND);
         }
+        // Enablement withdrawn while the company was deciding.
+        if (!cycle.shop.enabled()) {
+            throw new ApiException(409, PartnerShopService.NOT_ENABLED_COMPANY);
+        }
         if (snapshotId == null || submitted(cycle.shop).id != snapshotId.longValue()) {
             throw new ApiException(409, REPLACED);
         }
@@ -290,6 +302,12 @@ public class ShopReviewService {
     public List<ShopReviewDtos.Event> history(PartnerShop shop) {
         return ShopReviewEvent.<ShopReviewEvent>find("shop = ?1 order by createdAt desc, id desc", shop).stream()
                 .map(ShopReviewDtos.Event::of).toList();
+    }
+
+    // Exact comparison, the same as "Unveröffentlichte Änderungen"; ShopDiff may list nothing
+    // for a difference it treats as equal (empty text against a missing value).
+    private boolean sameAsLive(PartnerShop shop, ShopState draft) {
+        return pageService.snapshot(shop, ShopSnapshot.Kind.LIVE).filter(draft::sameAs).isPresent();
     }
 
     private boolean sameAsSubmission(PartnerShop shop, ShopState draft) {
