@@ -6504,7 +6504,6 @@ shop-design-panel .assistant-inline { margin: var(--spacing-1) 0 0; padding: var
 }
 
 .settings-card {
-  max-width: 44rem;
   padding: var(--spacing-5);
   border: 0.0625rem solid var(--border-default);
   border-radius: var(--radius-lg);
@@ -6517,7 +6516,7 @@ shop-design-panel .assistant-inline { margin: var(--spacing-1) 0 0; padding: var
 .settings-form__inline { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-2); }
 .settings-form__inline[hidden] { display: none; }
 .settings-form__inline input { width: 5rem; }
-.settings-form__recipients { display: grid; gap: var(--spacing-2); margin: 0; padding: var(--spacing-3); border: 0.0625rem solid var(--border-default); border-radius: var(--radius-md); }
+.settings-form__recipients { max-width: 32rem; display: grid; gap: var(--spacing-2); margin: 0; padding: var(--spacing-3); border: 0.0625rem solid var(--border-default); border-radius: var(--radius-md); }
 .settings-form__recipients .button-secondary[hidden] { display: none; }
 .settings-form__recipient { display: flex; align-items: flex-end; gap: var(--spacing-2); }
 .settings-form__recipient .form-field { flex: 1; }
