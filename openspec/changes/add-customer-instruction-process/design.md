@@ -56,3 +56,13 @@ The handoff exposes company, provisional service key, order and position referen
 partner, confirmation time and proof status. It contains no customer details or proof reference.
 No REST resource, production OrderService caller, actual proof upload, notification or commission
 consumer is connected. Live identity and correction rules remain open.
+
+## Pilot decision, 20.12.2026
+
+Chris requires a fresh check for every new unsuccessful closure. Under the company lock,
+lock candidates with unended ownership in partner ID order before checking their current training.
+Unavailability alone cannot justify closure. Keep the existing terminal row and version.
+Nullable correction fields retain both facts across restarts without a second payout path.
+The internal reader returns the original together with any correction. The consumer must
+deduplicate by company, service key and event kind in its booking transaction and suppress
+new bookings on corrected results. No live consumer, payment or pool rule is authorized.

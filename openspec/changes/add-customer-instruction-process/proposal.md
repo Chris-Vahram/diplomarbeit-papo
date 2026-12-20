@@ -21,3 +21,7 @@ None in this proposal. Changes to order capture and commission movements require
 ## Impact
 
 New tenant-scoped persistence, company and partner views, secured proof handling and the existing redirected mail infrastructure. Depends on 4C entitlement and an agreed order source. Separate from 4T.1 calculation and 4T.2 discount decisions.
+
+## Pilot extension, 20.12.2026
+Recheck eligibility before closure and provide a durable, correctable result to the internal
+commission consumer. Payment checks and bookings remain outside this change.

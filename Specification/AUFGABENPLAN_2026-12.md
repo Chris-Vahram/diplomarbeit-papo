@@ -58,9 +58,9 @@ Abschluss. Die [Fragenliste](../Documentation/Fragen_an_die_Firma.md) und die
 
 | Wer | Was unabhängig vorbereitet werden kann | Was noch fehlt |
 |---|---|---|
-| Tobias · 4T.1 | PP/QP aus Bestellpositionen anzeigen, vorläufige Werte kennzeichnen, versionierte Regeln und positive/negative Bewegungen planen. Verkaufsanteil und Bonus separat abbilden. | Firmenregeln und P1 für verbindliche Beträge. Für den tatsächlichen Bonus zusätzlich bestätigte Durchführung, Zahlungsdaten und P3. |
+| Tobias · 4T.1 | Provisionsmodell gemergt (#110). Bonusübergabe und einmalige Buchung gemeinsam prüfen. | Firmenregeln und P1 für verbindliche Beträge. Für den tatsächlichen Bonus zusätzlich bestätigte Durchführung, Zahlungsdaten und P3. |
 | Chris · 4C Teil B | Zwei getrennte Artikelmerkmale und Testfälle für die Berechtigung spezifizieren. Q4, Q6 und Q9 betreffen bereits umgesetzte Schulungen. | Firmenentscheidungen zu Besitz und Nachweis. Die Berechtigung nach §11.3 braucht keine Provisionsberechnung. |
-| Chris · 4C.2 | Statusfolge nach §11.5, Neuzuteilung, Bestätigung und Nachweis mit Beispieldaten planen. | Artikelmerkmale und Fachbereich zum Bestellzeitpunkt, Berechtigung aus 4C, Q8 und P2. Den Ausschluss beim rabattierten Geräteeigenkauf mit 4T.2 abstimmen. |
+| Chris · 4C.2 | Interner Pilot mit Neuzuteilung, Abschluss und Korrektur. Echte Nachweise und Kundenmail offen. | Artikelmerkmale und Fachbereich zum Bestellzeitpunkt, Berechtigung aus 4C, Q8 und P2. Den Ausschluss beim rabattierten Geräteeigenkauf mit 4T.2 abstimmen. |
 | Tobias · 4T.3 | Partnerwebsite unabhängig von der Provision bearbeiten. 3T ist gemergt. | Öffentliche Schulungssymbole folgen separat in 5T.1. |
 
 **Gemeinsame Schnittstelle vor der Umsetzung abstimmen.** Der Auftrag liefert Firma, Position,
@@ -69,8 +69,7 @@ Verkäufer, Fachbereich, Einschulungspflicht, gegebenenfalls Setkomponente und a
 Person, Bestätigungszeit und Nachweisstatus. 4T.1 verknüpft die Leistung mit der passenden Bewegung
 und prüft doppelte Freigaben. Rückabwicklungen referenzieren die ursprüngliche Bewegung.
 
-**Stand im Code bei db21be9.** OrderItem speichert PP, QP und Produktgruppe. Fachbereich und
-Einschulungspflicht fehlen als Momentaufnahme. CommissionRecord ordnet einer Bestellung genau
-einen Datensatz zu. CommissionService berechnet ihn aus Nettowert und Partnerprozentsatz.
-Ein zweiter Empfänger erfordert getrennte Bewegungen. Die bestehende Zuordnung einfach zu überschreiben
-würde den Verkaufsanteil verfälschen. Die Bonusberechnung bleibt eine spätere eigene Aufgabe.
+**Stand 20.12.2026.** #110 liefert Momentaufnahmen für Fachbereich und Einschulungspflicht.
+#111 ergänzt Eigenbestellungen. 4C.2 liefert im Pilot ein Ergebnis je Firma und Leistung sowie
+gegebenenfalls eine separate Korrektur. [Prüffälle und Abruf](../Documentation/Prueffaelle_Einschulung.md).
+Offen bleiben insbesondere die Anbindung echter Aufträge, Zahlungsprüfung und Buchung des Bonus.

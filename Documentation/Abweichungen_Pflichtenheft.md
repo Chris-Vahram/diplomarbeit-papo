@@ -466,6 +466,13 @@ Die [Fragen an die Firma](Fragen_an_die_Firma.md) bleiben bis zur Firmenantwort 
 - P4. Ein gemeinsames Partnerkonto belegt den Betrieb. Die Identität der ausführenden Person lässt sich
   daraus allein nicht ableiten. Vor der Bestätigung und Bonusübergabe die Nachweispflicht klären.
 
+**Pilotentscheidung von Chris am 20.12.2026, Firmenfreigabe offen.** Die Firma beendet die
+Suche ausdrücklich mit Grund. Das System prüft alle infrage kommenden Partner der Firma erneut.
+Bloße Nichterreichbarkeit genügt nicht. Zeitpunkt und Bearbeiter bleiben erhalten. Die Firma kann
+eine Bestätigung oder einen erfolglosen Abschluss einmal mit Grund korrigieren. Das Original bleibt
+erhalten. Weitere Freigaben sind gesperrt. 4T.1 prüft Zahlung und verarbeitet jede Meldung einmal.
+Die Entscheidungen über tatsächliche Poolzuführung und Gegenbuchung bleiben bei der Firma (A-13, P3).
+
 **Prüffall für die Abstimmung:** A verkauft, B wird zugeteilt, C übernimmt und bestätigt. A behält
 den Verkaufsanteil. B erhält keinen Bonus. Die Bestätigung von C darf auch bei doppelter Übermittlung
 höchstens eine endgültige Bonusfreigabe auslösen. Eine spätere Retoure muss derselben Leistung

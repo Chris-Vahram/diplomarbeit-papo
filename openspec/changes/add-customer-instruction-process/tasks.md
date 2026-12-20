@@ -37,3 +37,10 @@ The 4C B1 tasks cover both flags and legacy unknown values. P4 now distinguishes
   case, assignment history and confirmation stayed stored. No schema writes to production.
 - Strict OpenSpec validation and whitespace check passed. The internal pilot has no browser entry point.
   The agreed order producer, real proof/identity, notification and Tobias' consumer remain open.
+
+## 4. Pilot handoff, 20.12.2026
+
+Independent review identified eligible substitutes, actor changes on retries and replay after correction as risks.
+- [ ] 4.1 Recheck candidates under lock before explicit closure.
+- [ ] 4.2 Expose a durable result and one separate correction, blocking replay after correction.
+- [ ] 4.3 Verify races, tenancy, upgrade and rollback. Keep real postings disabled.
