@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-// shop-permissions "Presets" and "Company defaults": Advanced as fallback, derived preset,
+// shop-permissions "Presets" and "Company defaults": review as fallback, derived preset,
 // validation of a company's save.
 class ShopPermissionsTest {
 
@@ -45,14 +45,19 @@ class ShopPermissionsTest {
     }
 
     @Test
-    void withoutSettingsEverythingIsFreeAndAdvanced() {
+    void withoutSettingsEverythingNeedsReview() {
         ShopPermissions permissions = stored(null);
-        assertEquals(ShopPermissions.Preset.ADVANCED, permissions.preset());
+        // Every change is reviewed, as before the matrix; no preset matches.
+        for (ShopPermissionPoint point : ShopPermissionPoint.values()) {
+            assertEquals(Mode.REVIEW, permissions.mode(point), point.name());
+        }
+        assertEquals(ShopPermissions.Preset.CUSTOM, permissions.preset());
         assertEquals(3, permissions.freePagesMax);
         assertTrue(permissions.anyEditable());
         assertEquals("startseite-klar", permissions.template(ShopPageSlot.HOME));
         // Broken stored values never fail a read.
-        assertEquals(ShopPermissions.Preset.ADVANCED, stored("{\"COLORS\": {\"mode\": \"KAPUTT\"}}").preset());
+        assertEquals(Mode.REVIEW, stored("{\"COLORS\": {\"mode\": \"KAPUTT\"}}").mode(ShopPermissionPoint.COLORS));
+        assertEquals(ShopPermissions.Preset.ADVANCED, ShopPermissions.advanced(baseTheme()).preset());
     }
 
     @Test

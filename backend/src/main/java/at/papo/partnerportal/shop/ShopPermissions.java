@@ -16,8 +16,8 @@ import static at.papo.partnerportal.shop.ShopPermissionPolicy.Mode;
 
 // The company's permission matrix (endkundenshop-basic-mode Decision 1): one mode and, where the
 // point has one, a default per ShopPermissionPoint, stored as {"<POINT>": {"mode", "default"}} in
-// ShopSettings.permissions. Missing entries resolve to Advanced, so companies without settings
-// behave as before. The preset is never stored but derived from the modes.
+// ShopSettings.permissions. Missing entries resolve to "Partner mit Freigabe", so companies
+// without settings keep reviewing every change as before. The preset is never stored but derived from the modes.
 public final class ShopPermissions {
 
     public enum Preset { BASIC, ADVANCED, CUSTOM }
@@ -38,9 +38,11 @@ public final class ShopPermissions {
     int freePagesMax = MAX_FREE_PAGES;
     boolean inquiryForm;
 
-    // baseTheme: the shop default theme (theme.json), source of the design defaults.
+    // baseTheme: the shop default theme (theme.json), source of the design defaults. Every point
+    // starts as "Partner mit Freigabe": a company without settings keeps the review of every
+    // change it had before the matrix (shop-permissions "Companies without settings").
     private ShopPermissions(JsonNode baseTheme) {
-        Arrays.stream(ShopPermissionPoint.values()).forEach(point -> modes.put(point, Mode.FREE));
+        Arrays.stream(ShopPermissionPoint.values()).forEach(point -> modes.put(point, Mode.REVIEW));
         form = baseTheme.path("form").asText("klar");
         colors = baseTheme.get("colors").deepCopy();
         headingFont = baseTheme.path("headingFont").asText();
@@ -48,11 +50,16 @@ public final class ShopPermissions {
         TEMPLATE_SLOTS.forEach(slot -> templates.put(slot, slot.defaultTemplate));
     }
 
-    public static ShopPermissions advanced(JsonNode baseTheme) {
+    // Settings of a company that never saved any.
+    static ShopPermissions unset(JsonNode baseTheme) {
         return new ShopPermissions(baseTheme);
     }
 
-    // Stored value; unknown or invalid entries fall back to Advanced/defaults, never fail a read.
+    public static ShopPermissions advanced(JsonNode baseTheme) {
+        return new ShopPermissions(baseTheme).withPreset(Preset.ADVANCED);
+    }
+
+    // Stored value; unknown or invalid entries fall back to the unset state, never fail a read.
     static ShopPermissions stored(String json, JsonNode baseTheme, JsonNodeReader reader) {
         ShopPermissions permissions = new ShopPermissions(baseTheme);
         if (json == null || json.isBlank()) {

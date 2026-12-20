@@ -13,7 +13,7 @@ The shop builder gives partners many freedoms; every freedom means administratio
 - Default changes take effect immediately in all shops after confirmation („Betrifft 37 Shops“); defaults must pass the design assistant's contrast rules.
 - The server refuses draft changes to points set by the company. Every block, page and theme field belongs to exactly one point; this assignment feeds the review requirement of `add-shop-change-review`.
 - The builder shows only what the partner may change (palette, toolbar, fields, design tab, page management, template picker, setup dialog) and, if anything is hidden, the sentence „Weitere Gestaltung legt Ihr Unternehmen fest.“ If nothing is editable, „Mein Webshop“ offers only preview and submission.
-- Existing companies start with Advanced, so nothing changes for them.
+- Existing companies start with every point „Partner mit Freigabe“ (shown as „Angepasst“), so every change is reviewed as before and nothing changes for them.
 
 ## Capabilities
 

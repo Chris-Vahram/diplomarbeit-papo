@@ -15,7 +15,7 @@ A switch above the column „Freigabe nötig“ SHALL set or clear the review fl
 - **THEN** Texte and Bilder are „Partner mit Freigabe“ and points set by the company stay unchanged
 
 ### Requirement: Presets
-The page SHALL offer the presets Basic and Advanced at the top. Basic SHALL set Texte, Artikelauswahl and Ansprechpartner to „Partner mit Freigabe“ and all other points to „Firma legt fest“, with Eigene Seiten 0. Advanced SHALL set all points to „Partner frei“, with Eigene Seiten 3. Choosing a preset SHALL ask for confirmation if it changes any mode and SHALL NOT change defaults. The shown preset SHALL be derived from the modes: Basic or Advanced if all modes match, otherwise „Angepasst“. A company without stored settings SHALL be treated as Advanced.
+The page SHALL offer the presets Basic and Advanced at the top. Basic SHALL set Texte, Artikelauswahl and Ansprechpartner to „Partner mit Freigabe“ and all other points to „Firma legt fest“, with Eigene Seiten 0. Advanced SHALL set all points to „Partner frei“, with Eigene Seiten 3. Choosing a preset SHALL ask for confirmation if it changes any mode and SHALL NOT change defaults. The shown preset SHALL be derived from the modes: Basic or Advanced if all modes match, otherwise „Angepasst“. A company without stored settings SHALL have every point set to „Partner mit Freigabe“ with Eigene Seiten 3, so every change is reviewed as before; its preset SHALL show „Angepasst“.
 
 #### Scenario: Preset then individual change
 - **WHEN** the company chooses Basic and then sets „Artikelauswahl“ to „Partner frei“
@@ -23,7 +23,7 @@ The page SHALL offer the presets Basic and Advanced at the top. Basic SHALL set 
 
 #### Scenario: Existing company
 - **WHEN** a company that never saved shop settings opens „Shop-Einstellungen“
-- **THEN** Advanced is shown and all shops behave as before
+- **THEN** every point is „Partner mit Freigabe“, „Angepasst“ is shown and every change of its partners still needs review
 
 ### Requirement: Company defaults
 Each point SHALL have a company default: Gestaltungsstil a form, Farben the five theme colours, Schriften heading and body font, Vorlagen one catalogue template per mandatory page (which also defines structure, layout, texts and images of that page), Artikelauswahl „alle Artikel“ for article grids and the first three enabled articles for featured articles, Ansprechpartner the partner master data, Eigene Seiten a maximum of 0–3 online free pages, Navigation the template's menu names and order, SEO empty fields, Anfrageformular on or off. Farben je Abschnitt SHALL have no default; while set by the company, block colour overrides SHALL be ignored.

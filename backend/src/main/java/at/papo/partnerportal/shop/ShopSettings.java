@@ -41,7 +41,7 @@ public class ShopSettings extends PanacheEntity {
     public String reminderRecipients = "";
 
     // Permission matrix "Anpassungen durch Partner" as {"<POINT>": {"mode", "default"}}
-    // (ShopPermissions, endkundenshop-basic-mode Decision 1); null = Advanced.
+    // (ShopPermissions, endkundenshop-basic-mode Decision 1); null = every point with review.
     @JdbcTypeCode(SqlTypes.JSON)
     public String permissions;
 
