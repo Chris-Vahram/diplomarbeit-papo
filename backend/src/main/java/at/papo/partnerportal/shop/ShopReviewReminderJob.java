@@ -62,7 +62,10 @@ public class ShopReviewReminderJob {
                 mailService.queue(entry.getKey(), recipient, lines);
                 queued++;
             }
-            due.forEach(cycle -> cycle.lastRemindedOn = today);
+            // Only this column and only while still open: an approval, rejection or replacement
+            // committed meanwhile must not be overwritten with the state loaded above.
+            ShopReviewCycle.update("lastRemindedOn = ?1 where id in ?2 and closedAt is null", today,
+                    due.stream().map(cycle -> cycle.id).toList());
         }
         return queued;
     }
