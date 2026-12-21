@@ -54,3 +54,11 @@ NUL characters in reasons before persistence. Both findings have regression test
   a3b2cb8 → e84f7cf. Case, assignment, confirmation and all four correction fields survived.
   The old binary does not enforce the correction guard. Keep consumers offline during rollback.
 - No UI or real commission consumer is connected. Task 2.5 remains open.
+
+## 5. Change A – Aufteilung von 2.2, 21.12.2026
+
+- [x] 5.1 Bestelldaten und Grenzen des Piloten prüfen. Plan in design.md festhalten.
+- [ ] 5.2 Mit Tobias Herkunft der Kennung und Bestellwege, mit der Firma Q8 und Sonderfälle klären.
+- [ ] 5.3 Nach Implementierungsfreigabe gespeicherte Testpositionen lesend prüfen. Mandanten- und Ausschlusstests aus design.md ergänzen.
+- [ ] 5.4 Getrennte Kennungen und Wiederholbarkeit mit Kollisions- und Paralleltest absichern. Bei Schemaänderung Upgrade und Rollback prüfen.
+- [ ] 5.5 Erst nach Freigabe den Auslöser anbinden und die 4C-Berechtigungsprüfung einschließlich Berechtigungsverlust und Ersatz nach P2 testen. 2.2 bis dahin offen lassen.

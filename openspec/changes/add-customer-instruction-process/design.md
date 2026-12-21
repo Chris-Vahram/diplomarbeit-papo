@@ -66,3 +66,31 @@ Nullable correction fields retain both facts across restarts without a second pa
 The internal reader returns the original together with any correction. The consumer must
 deduplicate by company, service key and event kind in its booking transaction and suppress
 new bookings on corrected results. No live consumer, payment or pool rule is authorized.
+
+## A – Bestellanbindung, Plan vom 21.12.2026
+
+**Nur Planung.** Der interne Pilot bleibt unverändert. Keine Aktivierung im Bestellablauf.
+
+1. Gespeicherte Testposition ausschließlich über Firma, Auftrag und Position gemeinsam lesen.
+   Verkäufer aus dem Auftrag beziehen. Die Werte von OrderItem beim Kauf verwenden
+   (Fachbereich, requiresInstructionSnapshot, Menge, ownDiscountPercent) sowie Order.purpose.
+   Spätere Änderungen am Artikel dürfen das Ergebnis nicht beeinflussen.
+2. Zuerst lesend zwischen relevant, ausgeschlossen und ungeklärt unterscheiden.
+   Nur eindeutig belegte Einzelartikel mit Menge eins prüfen. Kein Rückschluss von Menge eins
+   auf einen Einzelartikel, solange die Kennzeichnung für Sets fehlt. Explizites Nein und
+   rabattierter Eigenkauf sind ausgeschlossen. Fehlende Pflichtangaben niemals als Nein werten.
+   Bei Kundenaufträgen ist ein leerer Eigenrabatt normal. Bei Eigenbedarf müssen Nullrabatt
+   und unbekannter Rabatt unterscheidbar bleiben. Freigabe für Nullrabatt offen.
+3. Vor dem ersten Schreibzugriff mit Tobias die Herkunft der Leistungskennung festlegen.
+   Synthetische Referenzen können dieselben Nummern haben wie Aufträge. Ein erneuter Versuch
+   darf weder eine Pilotbestätigung übernehmen noch einen zweiten echten Fall erzeugen.
+   Datenbank-Eindeutigkeit, Migration und Rollback getrennt prüfen.
+4. Erst nach Freigabe von Q8 den Auslöser, die zugelassenen Bestellwege und Wiederholungen
+   mit Tobias anbinden. P2 vor der automatischen Zuteilung klären. Keine rückwirkende Anlage
+   ohne Entscheidung. Firmenverwaltung (B), Partnernachweis (C), Mail (D) und Buchungen
+   separat testen und veröffentlichen.
+
+**Prüffälle für A.** Falsche Firma oder fremde Position, geänderter Artikel, fehlender
+Fachbereich, offene Einschulungspflicht, rabattierter Eigenkauf, Nullrabatt, Altbestand,
+Menge zwei, Set, gleich nummerierter Pilotfall und zwei gleichzeitige Auftragsmeldungen.
+Der lesende Schritt darf weder Fälle noch Mails oder Buchungen auslösen.
