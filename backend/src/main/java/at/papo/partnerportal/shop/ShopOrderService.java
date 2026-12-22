@@ -11,6 +11,7 @@ import at.papo.partnerportal.mail.OrderEmailService;
 import at.papo.partnerportal.order.OrderItemRequest;
 import at.papo.partnerportal.order.OrderOrigin;
 import at.papo.partnerportal.order.OrderService;
+import at.papo.partnerportal.training.CustomerInstructionService;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -46,6 +47,9 @@ public class ShopOrderService {
     private static final Pattern KEY = Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$");
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
     private static final Pattern PHONE = Pattern.compile("^[0-9+()/\\-. ]{4,}$");
+
+    @Inject
+    CustomerInstructionService instructionService;
 
     @Inject
     OrderService orderService;
@@ -100,6 +104,9 @@ public class ShopOrderService {
     private ShopOrderConfirmationDto create(long shopId, String key, KundeRequest customer, List<OrderItemRequest> items,
                                             String accountSubject) {
         PartnerShop shop = PartnerShop.findById(shopId);
+        if (!instructionService.lockForOrderPilot(shop.partner)) {
+            throw new ApiException(404, PartnerShopService.NOT_REACHABLE);
+        }
         // Stale key of the same shop past its lifetime (cleanup not yet run): free it for reuse.
         ShopOrderKey.delete("shop = ?1 and requestKey = ?2 and createdAt < ?3", shop, key, Instant.now().minus(KEY_LIFETIME));
         // Cart lines that left the catalogue get a dedicated answer, so the cart can mark them.

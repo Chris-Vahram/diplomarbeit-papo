@@ -19,6 +19,7 @@ import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.partner.PartnerService;
 import at.papo.partnerportal.product.Product;
 import at.papo.partnerportal.security.CurrentCompany;
+import at.papo.partnerportal.training.CustomerInstructionService;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
@@ -30,6 +31,9 @@ import java.util.stream.Collectors;
 
 @ApplicationScoped
 public class OrderService {
+
+    @Inject
+    CustomerInstructionService instructionService;
 
     // Forward-only: submitted -> reviewed -> fulfilled, no skips or reverts (order-management
     // spec). Dashboard/settlement totals count fulfilled orders only, so an allowed revert
@@ -166,6 +170,9 @@ public class OrderService {
     @Transactional
     public CreatedOrder createOrder(Partner partner, Kunde kunde, List<OrderItemRequest> items, OrderOrigin origin,
             Actor actor) {
+        if (!instructionService.lockForOrderPilot(partner)) {
+            throw new ApiException(409, "Partner ist inaktiv und kann keine neuen Bestellungen erhalten.");
+        }
         boolean own = kunde.origin == KundeOrigin.SELF;
         if (own && (origin != OrderOrigin.INTERNAL || actor == null)) {
             throw new ApiException(400, OWN_ORDER_NOT_IN_SHOP);
@@ -221,6 +228,7 @@ public class OrderService {
 
         order.applyTotalsFromItems();
         order.persist();
+        instructionService.startOrderPilot(order);
 
         // One provisional SALE movement per line in this transaction (commission-ledger spec): a
         // rejected or rolled-back order books nothing.

@@ -6,7 +6,7 @@
 ## 2. Essential implementation for the pilot and after remaining decisions
 
 - [x] 2.1 Implement and verify the internal persisted case, assignment history, entitlement checks and synthetic confirmation with idempotent handoff for standalone articles with quantity one. Test company-controlled replacement, tenant isolation and competing requests.
-- [ ] 2.2 Connect 4C eligibility and the agreed order source. Verify missing historical facts and exclusion handling without inferring current catalog data.
+- [ ] 2.2 Connect 4C eligibility and the production order source agreed with Tobias and approved by the company. Verify missing historical facts and exclusion handling without inferring current catalog data. Local test acceptance is tracked in 5.5.
 - [ ] 2.3 Implement company assignment, partner acceptance and proof with server-side permissions. Test cross-partner denial, invalid files, stale confirmation and reassignment.
 - [ ] 2.4 Add durable customer notification and retries under existing mail redirection. Test delivery failure, retry and no customer response.
 - [ ] 2.5 Verify the handoff with Tobias using a test consumer. Resolve P3 before real integration. Actual bonus posting remains separate.
@@ -58,7 +58,105 @@ NUL characters in reasons before persistence. Both findings have regression test
 ## 5. Change A – Aufteilung von 2.2, 21.12.2026
 
 - [x] 5.1 Bestelldaten und Grenzen des Piloten prüfen. Plan in design.md festhalten.
-- [ ] 5.2 Mit Tobias Herkunft der Kennung und Bestellwege, mit der Firma Q8 und Sonderfälle klären.
-- [ ] 5.3 Nach Implementierungsfreigabe gespeicherte Testpositionen lesend prüfen. Mandanten- und Ausschlusstests aus design.md ergänzen.
-- [ ] 5.4 Getrennte Kennungen und Wiederholbarkeit mit Kollisions- und Paralleltest absichern. Bei Schemaänderung Upgrade und Rollback prüfen.
-- [ ] 5.5 Erst nach Freigabe den Auslöser anbinden und die 4C-Berechtigungsprüfung einschließlich Berechtigungsverlust und Ersatz nach P2 testen. 2.2 bis dahin offen lassen.
+- [ ] 5.2 Mit Tobias den produktiven Herkunftsvertrag und die Bestellwege vereinbaren, mit der Firma Q8, P2 und Sonderfälle klären. Die lokale Entscheidung von Chris ersetzt diese Abstimmung nicht.
+- [x] 5.3 Nach Implementierungsfreigabe gespeicherte Testpositionen lesend prüfen. Mandanten- und Ausschlusstests aus design.md ergänzen.
+- [x] 5.4 Getrennte Kennungen und Wiederholbarkeit mit Kollisions- und Paralleltest absichern. Bei Schemaänderung Upgrade und Rollback prüfen.
+- [x] 5.5 Den von Chris am 22.12.2026 freigegebenen lokalen Bestellanschluss gemäß design.md und der Abnahmematrix umsetzen und prüfen, einschließlich 4C-Berechtigung, automatischem Ersatz und Berechtigungsverlust. A ist nach technischer Abnahme abgeschlossen; 5.2 und 2.2 bleiben bis zur gesonderten Freigabe offen.
+  - [x] 5.5.1 Lokale Aktivierungsgrenze, bestätigte Einzelartikel, interne Herkunft und Relevanzprüfung umsetzen und prüfen.
+  - [x] 5.5.2 Automatische Ersatzwahl unter Sperre umsetzen und prüfen: berechtigter Verkäufer zuerst, andernfalls geringste Zahl offener zugeteilter `order-test:`-Fälle je Firma und Partner, niedrigste ID bei Gleichstand. Firmenänderung und Berechtigungsverlust über bestehende interne Vorgänge prüfen.
+  - [x] 5.5.3 Bestellanschluss aller drei Wege in derselben Transaktion sowie Wiederholung, parallele Verarbeitung, Mandantentrennung und Rollback entlang der Abnahmematrix verifizieren.
+  - [x] 5.5.4 Unabhängige Diff-Prüfung, vollständige Testsuite und Paketbuild, strikte OpenSpec-Prüfung und Aktualisierung der Doku/Übergabe abschließen. Erst dann 5.5 abhaken.
+
+### Review und Prüfung von Change A
+
+- Der Verkäufer kann beim Lesen der Bestellung schon vor der Partnersperre geladen werden.
+  Nach Erwerb der Sperre wird sein Zustand aktualisiert. Der Test mit zwei Transaktionen
+  prüft, dass ein zwischenzeitlich deaktivierter Verkäufer keine Zuteilung erhält.
+- Die fokussierten Tests für CustomerInstructionService bestanden einschließlich paralleler
+  Fallanlage, gleicher Referenzen in beiden Quellen und mandantenfremder Positionsabfrage.
+  Keine Schemaänderung und kein Browserzugang. 5.2 und 5.5 bleiben für die echte Anbindung offen.
+- 21.12.2026: `./mvnw -Dtest=CustomerInstructionServiceTest -Dquarkus.http.test-port=8091 test` (16 Tests) und `./mvnw package -Dquarkus.http.test-port=8091` (601 Tests) erfolgreich. Jeweils 0 Fehler, 0 Fehlschläge und 0 übersprungen.
+
+### Reihenfolge ab 21.12.2026
+
+Chris stellt die Veröffentlichung zurück. Zuerst 5.2 und 5.5 abschließen. B beginnt erst,
+wenn der echte Bestellablauf mit Testdaten geprüft wurde. Die Prüfung umfasst die automatische
+Anlage genau eines Falls pro vereinbarter Leistung, keine Anlage bei zurückgerollter Bestellung,
+Ausschlüssen oder unzulässigem Mandantenzugriff sowie Wiederholungen und konkurrierende Aufrufe.
+Die produktive Aktivierung ist separat zu entscheiden. Empfehlung: erst mit nutzbarer Firmenverwaltung.
+
+Diese Reihenfolge wird durch die lokale Freigabe am 22.12.2026 präzisiert. B hängt von 5.5 ab,
+5.2 und 2.2 bleiben bis zur produktiven Abstimmung offen.
+
+### Weiterführender Planreview 21.12.2026
+
+- Unabhängiger Review (GPT-6.3 Astra, Low) empfiehlt Sperrreihenfolge Firma → Verkäufer vor
+  Fremdschlüssel-Flush, insbesondere bereits vor Kundenanlage im Shop, sowie getrennte
+  Testherkunft im bestehenden Eindeutigkeitsschlüssel. Die technischen Schritte und die
+  Abnahmematrix stehen in design.md. Die Bestätigung der fachlichen Pilotoptionen durch Chris
+  und die lokale Implementierung stehen noch aus; die Firmenantwort bleibt separat.
+- Wiederholung des Ausgangstests vor dem Anschluss: `./mvnw -Dtest=CustomerInstructionServiceTest -Dquarkus.http.test-port=8091 test`, 16 Tests, 0 Fehler, 0 Fehlschläge, 0 übersprungen. `openspec validate add-customer-instruction-process --strict` und `git diff --check` erfolgreich.
+
+### Lokale Freigabe 22.12.2026
+
+Chris hat Bestellerstellung, alle drei Bestellwege, ausdrücklich bestätigte Test-Einzelartikel
+mit Menge eins, die Behandlung der Eigenrabatte, automatische Ersatzzuteilung mit anschließender
+Änderungsmöglichkeit durch die Firma und minimale lokale Änderungen am Bestellcode freigegeben.
+Bei mehreren berechtigten Ersatzpartnern gilt die geringste Zahl offener zugeteilter Fälle aus
+dem lokalen Bestellanschluss pro Firma/Partner, bei Gleichstand die niedrigste Partner-ID.
+Der produktive Herkunftsvertrag und die Firmenentscheidung bleiben offen. Für den Beginn von B
+genügt der lokale Abschluss von 5.5 mit dokumentierten, bestandenen Prüfungen. Die übergeordnete
+2.2 und Firmenaufgabe 5.2 benötigen die ausstehenden Abstimmungen.
+
+### Implementierung und gezielte Prüfung 22.12.2026
+
+- Code in `CustomerInstructionService`, `OrderService` und `ShopOrderService` umgesetzt,
+  ohne neue Tabellen, Spalten oder öffentliche Schnittstellen. Aktivierung in DEV/TEST über die
+  serverseitige Liste `papo.instruction.pilot.articles` mit Paaren `Firma-ID:Artikel-ID`.
+  Standardmäßig leer; `LaunchMode.NORMAL` ist ausdrücklich gesperrt.
+- Plan-/Diff-Review und Sicherheitsreview (GPT-6.3 Astra) fanden eine mögliche veraltete
+  Aktivitätsprüfung nach Sperrerwerb; der erste REST-Test zeigte den abgelösten Verkäufer aus
+  dem Partnerlogin. Beide Fälle korrigiert: kanonischen Verkäufer sperren und aktualisieren,
+  Neuanlage bei Inaktivität abbrechen, für Shop wie nicht erreichbare Shops 404 liefern.
+  Wiederholungen bestehender Fälle dürfen die Zuteilung bei späterer Deaktivierung behalten.
+  Im abschließenden statischen Review keine Blocker.
+- `./mvnw -Dtest=CustomerInstructionServiceTest,OrderInstructionPilotIntegrationTest,CustomerInstructionOrderEntryPointTest -Dquarkus.http.test-port=8091 test`: **28 Tests**, 0 Fehler, 0 Fehlschläge, 0 übersprungen (PostgreSQL 18, Keycloak lokal in Dev Services). Alle Bestellwege einschließlich Gast/Shopkonto, Lastwahl, Quellkollision, manuelle Ersatzzuteilung, Berechtigungsverlust und vollständiger Rücklauf bei Rollback geprüft. Zweimaliger paralleler Shop-Checkout und parallele verschiedene Aufträge bestanden. Die neue Aktivitätsprüfung wurde mit einem bereits geladenen Partner und einer zweiten Transaktion zur Deaktivierung geprüft.
+- Der normal gepackte Modus ist durch die Codeprüfung der Laufzeitgrenze abgedeckt; die
+  Integrationstests laufen im Testmodus. Kein separater Start des gepackten Backends erfolgt.
+- Der erste Gesamt-`test`-Lauf nutzte versehentlich das lokale JDK 25; die JVM brach nach
+  135 bestandenen Tests im `CustomerExportResourceTest` mit Exit 134 ab. Wiederholung mit
+  dem Projekt-JDK 21.0.9 brach in der Sandbox an derselben Stelle mit Exit 134 ab.
+  Der außerhalb der Sandbox freigegebene Wiederholungslauf mit JDK 21.0.9 bestand auch den
+  Kundenexport und alle übrigen Prüfungen.
+- `JAVA_HOME=$(/usr/libexec/java_home -v 21) ./mvnw -Dquarkus.http.test-port=8091 test`
+  (außerhalb der Sandbox): **613 Tests**, 0 Fehler, 0 Fehlschläge, 0 übersprungen.
+  `JAVA_HOME=$(/usr/libexec/java_home -v 21) ./mvnw -DskipTests -Dquarkus.http.test-port=8091 package`:
+  BUILD SUCCESS, die bereits vollständig bestandene Testsuite wurde zum Packen nicht wiederholt.
+  `openspec validate add-customer-instruction-process --strict` und `git diff --check` erfolgreich.
+- Lokale technische Abnahme von A abgeschlossen. Keine Schemaänderung; kein neuer
+  PostgreSQL-Schema-Rollback nötig. Firma und Tobias klären weiterhin 5.2 und 2.2 vor
+  produktiver Anlage. B kann auf dem geprüften lokalen Stand geplant werden.
+
+## Planungsübergabe für B, C und D am 22.12.2026
+
+Stand: **12/21 Aufgaben abgeschlossen**. Für B liegt im `design.md` ein Planungsentwurf mit
+Entscheidungspunkten, Wiederverwendung des bestehenden internen Services und Abnahmematrix vor.
+Der [A–D-Aufgabenplan](../../../Specification/AUFGABENPLAN_2026-12.md#4c2--reihenfolge-a-bis-d)
+enthält die Ausführungsreihenfolge B0–B3, C, D und die gespeicherte Modell-/Datei-Zuständigkeit.
+
+- Als Nächstes B0 (Teilumfang von 2.3/3.1) mit Chris bestätigen. Agent GPT-6.2 Sol High präzisiert
+  Proposal, Design, relevante Capability-Szenarien und B-Unteraufgaben; ein unabhängiger
+  Planreview prüft die Vertrauensgrenzen. Erst dann REST-/DTO-Vertrag, Backend, Firmenoberfläche
+  und Abnahmetests freigeben. Die existierenden Schreiboperationen sind als geprüfte Bausteine
+  verfügbar. Keine B-Aufgabe wurde heute implementiert oder als abgeschlossen markiert.
+- C vervollständigt den Partner-/Nachweisteil von 2.3/3.1 nach B. D gehört zu 2.4 nach C.
+  2.5 benötigt den gemeinsamen Testverbraucher mit Tobias, 1.1/1.2/2.2/5.2 die ausstehenden
+  betrieblichen/technischen Entscheidungen; 3.2 den Abschlussreview, ggf. Schema-Rollback,
+  Gesamttest und Archivierung erst bei abgeschlossenem Scope.
+- Der zusätzliche angeforderte Übergabereview war wegen des Modelllimits nicht ausführbar.
+  Der Orchestrator hat Ist-Code, Aufgaben und Prüfbelege abgeglichen; der unabhängige B-Planreview
+  vor der Implementierung bleibt offen.
+- Dokumentationsprüfung: 20 neue/aktualisierte relative Markdown-Links und Überschriftenziele
+  geprüft, `openspec validate add-customer-instruction-process --strict` sowie `git diff --check`
+  erfolgreich. Aufgaben bleiben 12/21; in dieser Übergabearbeit keine Backend- oder Frontendänderung
+  und keine erneute Laufzeitprüfung.

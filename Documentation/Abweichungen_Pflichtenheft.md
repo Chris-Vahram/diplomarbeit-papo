@@ -473,6 +473,25 @@ eine Bestätigung oder einen erfolglosen Abschluss einmal mit Grund korrigieren.
 erhalten. Weitere Freigaben sind gesperrt. 4T.1 prüft Zahlung und verarbeitet jede Meldung einmal.
 Die Entscheidungen über tatsächliche Poolzuführung und Gegenbuchung bleiben bei der Firma (A-13, P3).
 
+**Change A vom 21.12.2026, nur für interne Tests.** Chris erlaubt die ausdrückliche
+Fallanlage aus gespeicherten Testbestellungen. Ein Einzelartikel muss im Test bestätigt sein
+und Menge eins haben. Bei Eigenbedarf mit Nullrabatt oder fehlender Rabattangabe bleibt die
+Entscheidung offen. Die produktive Anlage und die Behandlung von Sets warten auf Q8.
+Synthetische Fälle und gespeicherte Testfälle haben getrennte Leistungskennungen.
+
+**Ergänzende lokale Pilotentscheidung von Chris am 22.12.2026.** Der Bestellanschluss soll
+bei allen drei Bestellwegen mit ausdrücklich bestätigten Test-Einzelartikeln und Menge eins
+auslösen. Nullrabatt und fehlender Rabatt bleiben bei Eigenbedarf ungeklärt. Der berechtigte
+Verkäufer wird bevorzugt, sonst wählt das System unter den berechtigten Ersatzpartnern derselben
+Firma und desselben Fachbereichs den Partner mit den wenigsten offenen Zuteilungen aus dem
+lokalen Bestelltest. Bei Gleichstand entscheidet die niedrigste Partner-ID. Manueller Ersatz
+durch die Firma bleibt möglich. Ohne berechtigten Partner bleibt der Vorgang zur Bearbeitung offen.
+Die automatische Anlage ist für ausdrücklich freigegebene lokale Testartikel umgesetzt und
+am 22.12.2026 mit 28 gezielten und 613 Gesamtprüfungen abgenommen. Im gepackten Normalbetrieb
+bleibt die Automatik aus. Nächster Schritt ist die Firmenverwaltung B, anschließend Partnerablauf
+und Nachweis C sowie Kundenmail D. Q8, P2 und die Herkunft der produktiven Leistungskennung
+bleiben vor Echtbetrieb mit Firma und Tobias zu klären. P4 bleibt vor echtem Identitätsnachweis offen.
+
 **Prüffall für die Abstimmung:** A verkauft, B wird zugeteilt, C übernimmt und bestätigt. A behält
 den Verkaufsanteil. B erhält keinen Bonus. Die Bestätigung von C darf auch bei doppelter Übermittlung
 höchstens eine endgültige Bonusfreigabe auslösen. Eine spätere Retoure muss derselben Leistung

@@ -94,3 +94,233 @@ new bookings on corrected results. No live consumer, payment or pool rule is aut
 Fachbereich, offene Einschulungspflicht, rabattierter Eigenkauf, Nullrabatt, Altbestand,
 Menge zwei, Set, gleich nummerierter Pilotfall und zwei gleichzeitige Auftragsmeldungen.
 Der lesende Schritt darf weder Fälle noch Mails oder Buchungen auslösen.
+
+### Freigabe für den internen Test am 21.12.2026
+
+Chris hat die Prüfung und Fallanlage im Test freigegeben. Die aufrufende Testumgebung muss
+den Einzelartikel ausdrücklich bestätigen. Menge eins allein reicht nicht. Bei Eigenbedarf
+bleibt ein Nullrabatt ebenso wie ein fehlender Rabatt ungeklärt. Ein positiver Eigenrabatt
+oder eine ausdrücklich verneinte Einschulungspflicht schließt den Fall aus.
+
+Die Testposition wird über Firma des Verkäufers, Auftrag und Position gemeinsam gelesen.
+Der synthetische Pilot akzeptiert ausschließlich positive Referenzen. Gespeicherte Testfälle
+verwenden deshalb intern die negierte Auftragsnummer im bestehenden Eindeutigkeitsschlüssel.
+Nach außen bleiben die Nummern positiv und der Leistungsschlüssel lautet
+`stored-test:<Auftrag>:<Position>`. Die bestehende Firmensperre serialisiert die Anlage.
+Keine Schemaänderung. Vor einer produktiven Nutzung müssen Tobias und Chris eine dauerhafte
+Herkunftskennzeichnung und die Verarbeitung bestehender Daten vereinbaren. Keine Freigabe
+für den produktiven Auslöser, Mengen über eins oder Sets.
+
+### Abgrenzung von technischer Anbindung und Produktivbetrieb
+
+Vor Beginn von B soll der echte Bestellweg mit Testdaten bis zur Fallanlage geprüft sein.
+Dazu müssen Auslöser, Bestellwege und Kennung vereinbart sein. Ein fehlgeschlagener Auftrag
+darf keinen verwaisten Fall hinterlassen. Die technische Abnahme erteilt keine Betriebsfreigabe.
+Die Aktivierung erst mit B ist eine Empfehlung, damit die Firma offene Fälle bearbeiten kann.
+
+### Technischer Anschluss für die lokale Abnahme — Planreview 21.12.2026
+
+**Vorschlag zur Entscheidung durch Chris.** Tobias hat in D12 des Changes
+`add-career-levels-and-commission-ledger` die Bestellerstellung als Datenquelle vorgeschlagen.
+Der zu prüfende lokale Anschluss umfasst Partnerportal, manuelle Firmenbestellung und Shop,
+sofern Chris diese Wege bestätigt. Die Firma muss Q8 und P2 für den Echtbetrieb noch beantworten.
+Die offene Auswahl betrifft auch das Setmerkmal und Eigenbestellungen ohne Rabatt.
+
+1. Standardmäßig deaktivierter, ausschließlich lokal nutzbarer Testanschluss. Eine explizite
+   serverseitige Liste bestätigter Test-Einzelartikel (Firma und Artikel-ID) begrenzt die Anlage.
+   Weder Artikelname noch Menge allein beweisen die Einstufung. Nach Datenbank-Neuanlage muss
+   die Liste erneut mit den Testdaten abgeglichen werden. Ohne bestätigte Einstufung, vollständige
+   Momentaufnahme und Menge eins bleibt die Position ungeklärt. Altaufträge werden nicht nachgetragen.
+2. Der gemeinsame Auslöser liegt nach `order.persist()` in `OrderService.createOrder`, in derselben
+   Transaktion wie Bestellpositionen, Verkaufsbewegungen, Bestätigung und Bestellmail-Aufträge.
+   Bei einem Fehler rollen auch Fall und Zuteilungshistorie zurück. Für den eingeschalteten Pilot
+   zuerst Firma, dann Verkäufer sperren, bevor Fremdschlüssel geschrieben werden. Beim Shop muss
+   das bereits vor der Kundenanlage und dem Zugriff auf den Bestell-Wiederholungsschlüssel erfolgen.
+   Der Planreview identifizierte andernfalls mögliche PostgreSQL-Sperrkonflikte beim Hochstufen
+   gleichzeitig gehaltener Sperren.
+3. Für die isolierte Abnahme bleibt der vorhandene Datenbankschlüssel erhalten. Die drei Quellen
+   werden durch die Vorzeichen der internen Auftrags- und Positionsreferenz unterschieden:
+   synthetisch (+,+), gespeicherter Test (-,+), echter Bestellpfad mit Testdaten (+,-).
+   Die nach außen gelieferten Referenzen sind positiv; die dritte Quelle erhält `order-test:`.
+   Der Eindeutigkeitsschlüssel bleibt (Firma, Auftragsreferenz, Positionsreferenz).
+   Vor Echtbetrieb sind eine dauerhafte Herkunftskennzeichnung und Datenmigration abzustimmen.
+4. Die bisherige Berechtigungsprüfung bleibt Grundlage. Nach Sperrerwerb bereits geladene
+   Partner aktualisieren, anschließend prüfen. Berechtigter Verkäufer wird zugeteilt, andernfalls
+   entsteht ein Fall zur manuellen Zuteilung durch die Firma, sofern Chris P2 bestätigt.
+   Bei Ersatz und Bestätigung wird erneut geprüft. Wiederholung verändert die bestehende Zuteilung
+   oder Bestätigung nicht.
+5. Abnahme durch echte Bestellaufrufe der bestätigten Wege mit Testdaten, inklusive eindeutiger
+   Herkunft trotz gleicher Referenzen, paralleler Bestellungen und Wiederholungen derselben Leistung,
+   expliziter Ausschlüsse, unvollständiger Positionen, Berechtigungsverlust, Ersatz, fremder Firma
+   und erzwungenem Rollback nach der Fallanlage. Beim Shop auch den doppelten Checkout-Schlüssel
+   prüfen. Zwei verschiedene Aufträge erzeugen zwei Leistungen; der Wiederholungsschutz je Leistung
+   ersetzt keine allgemeine Deduplizierung neuer interner Aufträge.
+
+Nach den gezielten Prüfungen folgen unabhängiger Diff-Review, vollständiger Backend-Paketbuild,
+strikte OpenSpec-Prüfung und Aktualisierung der Übergabe. Change B beginnt erst nach bestandener
+Abnahme des lokalen Anschlusses. Die produktive Aktivierung bleibt gesondert offen.
+
+### Bestätigte lokale Entscheidungen vom 22.12.2026
+
+Chris hat den Anschluss bei Bestellerstellung an allen drei Bestellwegen für lokale Testdaten
+freigegeben. Nur ausdrücklich bestätigte Einzelartikel mit Menge eins sind zugelassen.
+Nullrabatt und fehlender Rabatt bei Eigenbedarf bleiben ungeklärt, positive Eigenrabatte sind
+ausgeschlossen. Der berechtigte Verkäufer erhält Vorrang. Falls er unberechtigt ist, sucht das
+System automatisch den berechtigten Ersatzpartner mit den wenigsten offenen Fällen aus dem lokalen
+Bestellanschluss. Bei Gleichstand entscheidet die niedrigste Partner-ID. Die Firma kann die
+Zuteilung später über den vorhandenen Vorgang ändern. Ohne berechtigte Person bleibt der Fall in
+`ZUTEILUNG_ERFORDERLICH`.
+Chris hat die minimalen lokalen Änderungen an Tobias' gemeinsamem Bestellcode erlaubt.
+Diese Freigabe gilt für die technische A-Abnahme. Q8, P2 und die dauerhafte Herkunftskennung
+für produktive Fälle bleiben zu vereinbaren, einschließlich Behandlung alter Aufträge, Sets,
+mehrerer Geräte, Nullrabatt und verbindlicher Ersatzregeln.
+
+#### Lokale Umsetzung
+
+1. Eine standardmäßig leere, serverseitig konfigurierte Liste bestätigter Test-Einzelartikel
+   enthält Firma und Artikel-ID. Die Automatik ist ausschließlich bei Quarkus-Entwicklungs- oder
+   Testbetrieb nutzbar und bleibt bei normalem gepacktem Betrieb auch mit gesetzter Liste aus.
+   Aus der Liste folgt ausschließlich der lokale Nachweis des Einzelartikels. Die neue
+   Bestellposition liefert Fachbereich, Einschulungspflicht, Menge und Eigenrabatt aus der
+   gespeicherten Momentaufnahme. Auftragszweck, Verkäufer und Firma stammen vom Auftrag.
+   Kein Clientparameter bewirkt Fallanlage oder Auswahl der Firma. Ausschlüsse und ungeklärte
+   Positionen werden ohne Fall übersprungen; eine gemischte Bestellung kann relevante und nicht
+   relevante Positionen enthalten.
+2. `OrderResource` und `CompanyOrderResource` führen zur bestehenden Transaktion
+   `OrderService.createForPartner` und weiter nach `createOrder`. `PublicShopResource` und
+   `ShopCustomerResource` führen über `ShopOrderService.submit` zum selben Bestellkern.
+   Bei aktivem Testanschluss sperrt der Bestellkern zuerst die Firma und den Verkäufer vor dem
+   ersten Schreibzugriff (`legalTextArchive.storeCurrent`). Im Shop erfolgt die Sperre bereits
+   in `ShopOrderService.create`, vor dem Löschen alter Wiederholungsschlüssel und der Kundenanlage.
+   Nach `order.persist()` wird für die relevanten Positionen der interne Einschulungsvorgang
+   in derselben Transaktion aufgerufen, einschließlich Fall und Zuteilungshistorie. Eine
+   nachfolgende Ausnahme rollt die gesamte Bestellung einschließlich Fall zurück. Alle normalen
+   Folgeoperationen bleiben erhalten, insbesondere SALE-Bewegungen, Bestellbestätigung und
+   bestehende Bestellmail-Aufträge. Kein neuer Aufruf bei Statusänderung oder beim Start.
+3. Die interne Kennung für den angeschlossenen Testpfad ist (+Auftrag, -Position), nach außen
+   `order-test:<Auftrag>:<Position>` und positive Referenzen. Beide bisherigen Quellen bleiben
+   erhalten. Auch die Handoff-Ergebnisse für erfolgreiche Bestätigung und erfolglosen Abschluss
+   liefern positive Referenzen. Eine identische Wiederholung liefert den bestehenden Fall
+   samt aktuellem Zustand, ohne Zuteilung, Bestätigung oder Abschluss neu anzulegen. Die
+   bestehende Firmensperre und der Datenbank-Eindeutigkeitsschlüssel sichern dies ab.
+4. Die Prüfung `PartnerTrainingService.eligibleForInstruction` bleibt maßgeblich. Wenn der
+   Verkäufer nicht berechtigt ist, werden nur Kandidaten derselben Firma mit unendetem Warenbesitz
+   im Fachbereich ermittelt; tatsächliche Berechtigung unter Sperre prüfen. Grundschulung
+   und qualifizierender Warenbesitz sind erforderlich, eine aktuelle Wiederholung ist nach
+   bestehender 4C-Regel keine zusätzliche Voraussetzung. Kandidaten werden in Partner-ID-Reihenfolge
+   gesperrt und geladene Partner danach aktualisiert. Die Sperrreihenfolge bleibt vom Ranking
+   unabhängig. Anschließend wird die Last aller berechtigten Ersatzpartner in einer gruppierten
+   Abfrage je Firma und zugeteiltem Partner bestimmt. Gezählt werden ausschließlich offene Fälle
+   (`ZUGETEILT`) der dritten Herkunft (positive Auftrags- und negative Positionsreferenz), über
+   alle Fachbereiche des Partners. Ein Partner ohne solche Fälle hat Last null. Die niedrigste
+   Last gewinnt, bei Gleichstand die niedrigste ID. Synthetische und gespeicherte Testfälle,
+   abgeschlossene, bestätigte und unzugeteilte Fälle zählen nicht. Der berechtigte Verkäufer
+   hat unabhängig von seiner Last Vorrang. Die automatische Zuteilung verwendet die bestehende
+   Fall- und Historienlogik. Eine spätere Änderung durch die Firma und die synthetische
+   Bestätigung prüfen die aktuelle Berechtigung und Revision erneut. Ein unberechtigter Verkäufer
+   mit berechtigtem Ersatz behält seine bestehenden Verkaufsbewegungen, ein Einschulungsbonus
+   oder automatischer erfolgloser Abschluss entsteht in A nicht.
+
+Alle Testdaten bleiben lokal. Keine Schemaänderung vorgesehen. Die bestehende Pilotkennung mit
+positiven internen Referenzen kann die spätere produktive Herkunftskennzeichnung nicht ersetzen.
+Eine spätere Migration betrifft alle drei Testquellen und wird im produktiven Herkunftsvertrag
+geregelt. Andere Testquellen behalten ihre bisherige automatische Verkäufer- und manuelle
+Ersatzzuteilung, soweit für sie keine gesonderte Änderung beschlossen wurde.
+
+#### Abnahmematrix für 5.5
+
+Die Prüfungen verwenden PostgreSQL und die vorhandenen Quarkus-Testkonventionen. Die bestehenden
+Tests `CustomerInstructionServiceTest`, `OrderResourceTest`, `ShopOrderResourceTest`, `OwnOrderTest`,
+`OrderLineSnapshotTest` und Tests für Bestellbestätigung, Mail und Berechtigung bilden die Grundlage.
+Neue Prüfungen müssen die automatische Anlage über die eigentlichen Bestellaufrufe und die
+persistierten Fälle nachweisen. Die Abnahmekriterien gelten auch für eine Bestellung mit mehreren
+unterschiedlichen Positionen.
+
+| Prüfbereich | Erwartetes Ergebnis |
+| --- | --- |
+| Deaktivierte Automatik und normaler gepackter Betrieb | Bestellungen bleiben möglich, auch eine gesetzte Bestätigungsliste kann im normalen Betrieb keine Fälle auslösen. |
+| Partnerportal, manuelle Firmenbestellung, Shop (Gast und Kontokundenpfad) | Eine relevante neue Kundenposition ergibt genau einen Fall mit korrektem Verkäufer, Fachbereich, Firma, `order-test:`-Kennung und Zuteilungshistorie. |
+| Mehrere Positionen, keine ausdrückliche Einzelartikelbestätigung, Menge größer eins, Set, alte/fehlende Momentaufnahme, falsche Firma des Fachbereichs | Nur vollständige zugelassene Einzelpositionen erzeugen Fälle; keine Ableitung historischer Angaben aus dem aktuellen Artikel. |
+| Nein, rabattierter Eigenbedarf, Eigenbedarf ohne/mit Nullrabatt | Nein und positiver Rabatt sind ausgeschlossen; fehlender und Nullrabatt bleiben ungeklärt; keine Fallanlage. |
+| Verkäufer berechtigt / unberechtigt | Berechtigter Verkäufer erhält Vorrang auch bei höherer Falllast; andernfalls nur gültiger Ersatz derselben Firma und desselben Fachbereichs. Ohne gültigen Ersatz bleibt der Fall unzugeteilt. |
+| Ersatzlast und Gleichstand | Bei unterschiedlicher Last gewinnt der Partner mit weniger offenen zugeteilten `order-test:`-Fällen; bei gleicher Last die niedrigste ID. Ein weiterer Fall berücksichtigt die bereits erfolgte Zuteilung. Andere Testquellen, bestätigte/abgeschlossene/unzugeteilte Fälle und fremde Firmen beeinflussen die Rangfolge nicht. |
+| Sperren, Berechtigungsverlust, Ersatz durch Firma | Aktuelle Berechtigung nach Sperrerwerb; inaktive Partner oder fehlende Grundschulung bzw. fehlender gültiger Besitz werden ausgeschlossen. Interne Umzuteilung ändert Historie/Revision des vorhandenen Falls, eine veraltete oder nicht mehr berechtigte Bestätigung scheitert. |
+| Mandantengrenze | Fremder Artikel, Auftrag, Position oder Kandidat kann keine fremde Fallanlage oder Zuteilung bewirken; unveränderte Berechtigung am Bestelleinstieg. |
+| Quellenkollision, Wiederholung, Bestellstatus und Altaufträge | Identische numerische Referenzen in allen drei Testquellen ergeben getrennte Fälle; wiederholte Verarbeitung desselben Auftrags liefert denselben Fall ohne neue Historie. Handoff behält positive Referenzen. Statuswechsel und vorhandene Aufträge erzeugen keine neuen Fälle. |
+| Parallele Bestellungen | Zwei getrennte Bestellungen ergeben jeweils einen Fall pro relevanter Position. Gleichzeitig wiederholter Shop-Checkout-Schlüssel innerhalb seiner Gültigkeit erzeugt nur einen Auftrag mit seinen Fällen, Zuteilungen und regulären Folgeoperationen. Kein Sperrkonflikt zwischen konkurrierenden A-Aufrufen; parallele Änderungen der tatsächlichen Berechtigung zusätzlich prüfen. |
+| Erzwungener Fehler nach der Fallanlage | Kein neuer Auftrag, Fall, keine neue Historie, SALE-Bewegung oder Bestellmail-Auftrag verbleibt nach dem Rollback. Normale Bestellverarbeitung bleibt bei erfolgreicher Bestellung vollständig erhalten. Keine Einschulungsmail, Bonus- oder Poolbuchung. |
+
+Nach den gezielten Prüfungen folgen die vollständige Backend-Testsuite und der Paketbuild
+(`./mvnw test -Dquarkus.http.test-port=8091`, `./mvnw package -Dquarkus.http.test-port=8091`
+im Verzeichnis `backend`), unabhängiger Diff-Review, `openspec validate add-customer-instruction-process --strict`
+und `git diff --check`. Ohne Schemaänderung entfällt eine neue Schema-Migrationsprobe. Die
+Prüfergebnisse und etwaige Review-Korrekturen gehören in `tasks.md`, die Übergabe und den
+A–D-Aufgabenplan. Erst dann ist 5.5 und damit A lokal abgeschlossen. 5.2 und 2.2 bleiben offen.
+
+## B – Firmenverwaltung, Planungsübergabe 22.12.2026
+
+**Planungsbereit, noch keine freigegebene B-Implementierung.** A wurde lokal mit 28 gezielten
+und 613 Gesamtprüfungen abgenommen. Die Firma soll die entstandenen Fälle finden, bearbeiten
+und ihren Verlauf nachvollziehen können. Die bereits geprüften Schreiboperationen und die
+automatische Zuteilung sind die Grundlage. Die folgenden Empfehlungen sind im nächsten B0-Plan
+zu bestätigen; sie verändern keine bereits getroffene Pilotentscheidung.
+
+| Gegenstand | Empfehlung für den B-Pilot / offene Entscheidung |
+|---|---|
+| Oberfläche | Eigene Firmenansicht „Einschulungen“ mit Liste, Filter und Fall-Details. Eine Navigation zur Bestellung nur bei eindeutig verknüpfter Bestelltestposition. Platzierung und erforderliche sichtbare Felder mit Chris abstimmen; bestehendes PAPO-Design verwenden. |
+| Sichtbare Quellen | Lokale `order-test:`-Fälle aus A als normaler Firmenpilot. Die bisherigen synthetischen/stored-test-Fälle bleiben intern für Regressionen; gegebenenfalls klar getrennte Testansicht ausdrücklich entscheiden. Keine Rückverknüpfung eines synthetischen Referenzpaars auf reale Bestell- oder Kundendaten. |
+| Freigabe | Firmen-API und Oberfläche zunächst für DEV/TEST und die vorgesehenen Testdaten. Entscheiden, wie der Testzugang in der UI erkennbar ist und wie er sich bei deaktiviertem A-Auslöser verhält. Empfehlung: bestehende lokale Testfälle bleiben in DEV/TEST bearbeitbar, auch wenn keine neuen angelegt werden. Produktive Sichtbarkeit und Quelle gemeinsam mit B-Freigabe planen. |
+| Liste/Detail | Fall-ID, positive Auftrags-/Positionsreferenz, Verkäufer, Fachbereich, zugeteilter Partner, Status, Revision, Zeitpunkt, Zuteilungsverlauf, gegebenenfalls Abschluss/Korrektur. Filter nach Status, Fachbereich und Partner; Sortierung mit stabiler ID als Gleichstand. Kundendaten aus dem bestellten Auftragssnapshot nur soweit für die Firmenaufgabe notwendig. Fehlende oder fremde Referenzen dürfen keine Daten fremder Aufträge liefern. Artikelbezeichnung nur mit tatsächlich vorhandener Historie als Snapshot bezeichnen. |
+| Aktionen | Zuteilen/Ersetzen über vorhandenes `replace`, ausdrücklicher erfolgloser Abschluss über `closeWithoutEligiblePerson`, Original/Korrektur über `result` und `correctPilot`. Keine neue Durchführung oder Nachweisbestätigung durch die Firmenansicht. Entscheiden, ob neben der bestehenden Zuteilungshistorie ein Grund bei manuellem Ersatz nötig ist. |
+| Status | Der Ist-Code kennt `ZUTEILUNG_ERFORDERLICH`, `ZUGETEILT`, `NACHWEIS_VORHANDEN`, `KEINE_BERECHTIGTE_PERSON`. Eine Korrektur ist ein separat gespeicherter Zustand des Ergebnisses, kein neuer Status. Für B vorhandene Zustände und zulässige Aktionen anzeigen; weitere Annahme-/Termin-/Durchführungszustände erst in C planen. |
+
+### Technischer Startpunkt für B0/B1
+
+- `CustomerInstructionService` und `CustomerInstruction`/`InstructionAssignment` sind die
+  bestehenden Schreib- und Historienquellen. Die Schreiboperationen sperren Firma und betroffene
+  Partner, nutzen `revision` und prüfen den aktuellen Status, die Berechtigung und den Mandanten.
+  Die Firma darf keine bereits bestätigte oder erfolglos abgeschlossene Leistung neu zuteilen.
+  Eine Korrektur erhält das Original mit Zeitpunkt/Bearbeiter/Grund und sperrt weitere Freigaben.
+- Neue Firmen-Resource und DTOs nach vorhandenen Mustern, z. B. `CompanyPartnerTrainingResource`.
+  `CurrentCompany.resolve()` und `CurrentActor.name()` aus dem Login beziehen. Keine übergebene
+  Firmen-ID oder Bearbeiteridentität akzeptieren. Fall-ID und erwartete Revision für Schreibzugriffe,
+  Validierung nach Jakarta Bean Validation. Partnerkandidaten immer auf die Firma begrenzen.
+- Ein Kandidaten-Lesezugriff darf nur Vorschläge liefern. Die Entscheidung erfolgt erneut unter
+  der bestehenden Sperre beim Speichern; ein inzwischen unberechtigter Partner wird abgewiesen.
+  Bestehende automatische Lastwahl bei der Fallanlage bleibt erhalten. Bei späterem manuellen
+  Ersatz ändert sich genau derselbe Fall samt Historie; Verkäufer und Leistungsschlüssel bleiben.
+- Für den Auftragsbezug ausschließlich `order-test:`-Herkunft mit positiver Bestell-/negativer
+  interner Positionsreferenz verarbeiten, die anschließend gemeinsam mit Firma und Position
+  gegen die gespeicherte Bestellung geprüft wird. Interne Vorzeichen bleiben Teil des Pilotvertrags;
+  DTOs liefern positive Referenzen. Bei einem fehlenden gültigen Bezug keinen fremden Auftragsinhalt
+  ableiten. Vor produktiver Nutzung expliziten Herkunfts-/Migrationsvertrag abstimmen (5.2/2.2).
+- B nach bestätigtem Lese-/Schreibvertrag ohne neue Schemafelder bevorzugen. Falls Chris neue
+  fachliche Angaben verlangt, deren Datenmodell, Migration/Rollback und Tests vorab festlegen.
+
+### Abnahmekriterien, im B-Plan zu konkretisieren
+
+| Fall | Zu prüfen |
+|---|---|
+| Fallliste und Details | Neue tatsächliche Testbestellung in A erzeugt sichtbaren Fall in der eigenen Firma; Filter, Status und Verlauf stimmen nach Reload. Status ohne Fall bleibt sauber leer. |
+| Zugriff | Firma A kann weder Liste/Detail/Historie von Firma B sehen noch deren Fall, Kandidat oder Auftragsposition ändern. Partnerzugang erhält keine Firmenrechte. Synthetische Kollision zeigt keine fremden Bestelldaten. |
+| Zuteilung | Berechtigter Kandidat zugeteilt, Historie und Revision aktualisiert; anderer Fachbereich, inaktiv, fehlende Grundschulung/Besitz oder inzwischen verlorene Berechtigung führen zu Fehler. Automatische Zuteilung aus A kann gezielt geändert werden. |
+| Revision und Konkurrenz | Zwei Schreibversuche mit derselben Revision dürfen nicht beide wirken. Nach einer Änderung aktuelle Daten zeigen und alte Form zurückweisen. Wiederholung erfolgreicher terminaler Aktion behält das Ergebnis. |
+| Erfolgloser Abschluss | Nur ausdrücklich mit gültigem Grund und wenn aktuell kein berechtigter Kandidat besteht. Ein danach berechtigter Kandidat darf nicht automatisch eine weitere Leistung/Bonus erzeugen. |
+| Korrektur | Original und getrennte Korrektur mit Grund, Bearbeiter, Datum sichtbar; kein weiterer Ergebnisabruf als neue Freigabe, keine Neuzuteilung eines abgeschlossenen Falls. |
+| Oberfläche | 1280 und 390 px, verständliche deutsche Lade-, Leer-, Fehler- und Konfliktzustände. Schutz vor Doppelklick, veralteter Dialoginhalt und Wechsel zwischen Fall-/Firmenansichten. |
+
+### Abhängigkeiten nach B
+
+C benötigt nach B einen geprüften Partner-Zugriffsvertrag. Vor der C-Implementierung P4
+(persönliche Identifikation trotz gemeinsamem Partnerkonto), Annahme-/Termin-/Durchführungsstatus,
+Änderbarkeit nach Annahme, Mindestangaben, Art/Größe/Aufbewahrung der Belege und Zugriff nach
+Neuzuteilung klären. Vorhandene Upload-Validierung und private Ablage prüfen. Für lokale
+Testfälle dürfen Annahmen ausdrücklich mit Chris festgelegt werden; echter Identitätsnachweis
+und produktive Freigabe hängen von der Firmenantwort ab. `confirmPilot` ist bisher synthetisch.
+
+D folgt nach gültigem, gespeichertem C-Bestätigungsereignis. Vor D Text, Empfänger,
+einmaligen Versandauftrag, Wiederholung, Testumleitung und Sichtbarkeit von Fehlern planen.
+Kundenantwort bleibt optional. Gemeinsamer Testverbraucher mit Tobias muss Original und Korrektur
+einmalig verarbeiten; Zahlung, Bonus, Pool, Storno und Retouren bleiben eigene Firmenfragen.
+Die detaillierte Aufgaben- und Modellverteilung steht im
+[A–D-Aufgabenplan](../../../Specification/AUFGABENPLAN_2026-12.md#4c2--reihenfolge-a-bis-d).

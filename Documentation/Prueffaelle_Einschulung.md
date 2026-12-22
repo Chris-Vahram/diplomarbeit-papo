@@ -3,17 +3,17 @@
 Alle Beispiele sind synthetisch. Sie dienen der Abstimmung zwischen Chris und Tobias.
 Offene Erwartungen erst nach einer Entscheidung als Anwendungstests übernehmen.
 
-## Wer wartet auf wen? Stand 18.12.2026
+## Wer wartet auf wen? Stand 22.12.2026
 
 | Arbeit | Stand | Wer die nächste Voraussetzung liefert |
 |---|---|---|
 | 4C Teil A · Schulungen | Gemergt in #97 | Firma bestätigt später Q4, Q6 und Q9 |
 | 4C B1 · Zwei Artikelmerkmale | Implementiert und live (#104), CI und Deploy grün | Erledigt |
-| 4C B2 · Besitz und Berechtigung | Pilot lokal umgesetzt, Prüffälle vorhanden | Chris prüft den PR-Umfang. Die Firma klärt mindestens Q2/Q3 und bestätigt, welche Artikel qualifizieren. Die Merkmale aus B1 sind auf main. |
-| 4C.2 · Zuteilung, Bestätigung, Nachweis, Mail | OpenSpec-Entwurf auf main, Anwendung fehlt | Chris liefert 4C B2. Chris und Tobias vereinbaren den Bestellsnapshot und den Übergabedatensatz. Die Firma entscheidet über Q8, P2 und P4. |
-| 4T.1 · Verkaufsprovision | Im Aufgabenplan, kein öffentlicher Umsetzungs-PR gefunden | Tobias kann PP/QP-Anzeige und Bewegungsmodell vorbereiten. Verbindliche Beträge brauchen Firmenregeln, insbesondere P1. |
+| 4C B2 · Besitz und Berechtigung | Pilot gemergt (#106) | Firma bestätigt Beispiele, Belegarten und Wiederfreigabe. |
+| 4C.2 · Einschulung | Pilot (#107, #115) und lokal abgenommener Bestellanschluss A (22.12., 28 gezielte und 613 Gesamtprüfungen) | Chris kann B planen. Firma entscheidet Q8, P2 und P4. Tobias und Chris klären den produktiven Auftragsweg. |
+| 4T.1 · Verkaufsprovision | Gemergt (#110) | Verbindliche Beträge brauchen Firmenregeln, insbesondere P1. |
 | 4T.1 · Einschulungsbonus | Integration offen | Chris liefert die bestätigte Leistung und den ausführenden Partner. Tobias liefert Zahlungs- und Korrekturlogik. Firma klärt P1/P3. |
-| 4T.2 · Eigenbestellung | Hängt an 4T.1 | Tobias klärt, wie der tatsächlich gewährte Eigenrabatt am Auftrag erkennbar ist. Für 4C.2 kann ein Testdatensatz diesen Wert bereits liefern. |
+| 4T.2 · Eigenbestellung | Gemergt (#111) | Der angewendete Eigenrabatt steht in OrderItem.ownDiscountPercent. Nullrabatt bleibt für die Einschulung ungeklärt. |
 | 4T.3 und 5T | Im Aufgabenplan | 4T.3 kann auf Basis von 3T starten. 5T.1 braucht die Partnerseite und den relevanten 4C-Stand. 5T.2 braucht Provisionsbewegungen für Storno und Retouren. |
 
 Tobias blockiert die Besitzpflege B2 nicht. Chris blockiert das Bewegungsmodell und die
@@ -41,11 +41,54 @@ Q1 bleibt bei der Firma. Für den Pilot reichen synthetische, ausdrücklich eing
 Bei echten Artikeln braucht es bestätigte Zuordnungen. Die Firmenfragen bleiben in der
 [Fragenliste](Fragen_an_die_Firma.md).
 
+## Ergänzende Pilotentscheidungen von Chris am 22.12.2026
+
+Für den lokalen Anschluss von Change A an den Bestellablauf gelten folgende Entscheidungen:
+
+| Bezug | Auswahl für den lokalen Bestelltest |
+|---|---|
+| Q8 | Bei Bestellerstellung im Partnerportal, bei manueller Firmenbestellung und im Shop. Nur ausdrücklich bestätigte Test-Einzelartikel mit Menge eins. Keine nachträgliche Anlage für Altaufträge. |
+| Eigenrabatt | Ein positiver Eigenrabatt schließt den Fall aus. Bei Nullrabatt oder fehlender Rabattangabe eines Eigenauftrags bleibt die Entscheidung offen. |
+| P2 | Berechtigter Verkäufer zuerst. Sonst wählt das System einen berechtigten Ersatzpartner derselben Firma und desselben Fachbereichs mit den wenigsten offenen Zuteilungen aus dem lokalen Bestelltest. Bei Gleichstand entscheidet die niedrigste Partner-ID. Die Firma kann den Ersatz ändern. |
+| Berechtigungsverlust | Bei Zuteilung, Ersatz und Bestätigung wird die Berechtigung geprüft. Ohne geeigneten Partner bleibt der Fall offen und muss durch die Firma bearbeitet werden. |
+| Bestellcode | Chris erlaubt die lokale, minimale Anbindung an den von Tobias vorgeschlagenen Bestellauslöser. |
+
+Die älteren synthetischen und ausdrücklich angelegten Testpositionen behalten ihre bisherige
+Zuteilungsregel. Ein konkretes Testbeispiel mit zwei gleichermaßen berechtigten Ersatzpartnern:
+A hat einen offenen lokalen Bestellfall, B hat keinen. Der nächste Fall eines unberechtigten
+Verkäufers wird B zugeteilt. Beim folgenden Gleichstand entscheidet die Partner-ID. Eine
+Wiederholung derselben Bestellpositionsmeldung ändert die Zuteilung nicht, auch nach manuellem Ersatz.
+Die Firmenfragen zu Q8, P2, P4 und den späteren Bonusregeln bleiben für den Echtbetrieb offen.
+
+## Prüffälle für die nächste Planung der Firmenverwaltung B
+
+Die Fallanlage aus echten lokalen Testbestellungen ist technisch abgenommen. Für B sollen
+die folgenden Szenarien bei der Spezifikationsfreigabe in die konkrete API-/Browser-Abnahme
+übernommen werden (siehe [B-Planungsentwurf](../openspec/changes/add-customer-instruction-process/design.md#b--firmenverwaltung-planungsübergabe-22122026)).
+
+- Berechtigter Verkäufer erscheint als automatisch zugeteilter Partner. Ein unberechtigter Verkäufer
+  hat entweder den automatisch gewählten Ersatzpartner oder einen Fall zur Zuteilung.
+- Die Firma ersetzt die Zuteilung durch einen aktuell berechtigten Partner. Bei einem konkurrierenden
+  zweiten Antrag mit der alten Revision bleibt die erste Zuteilung erhalten. Der Verlauf zeigt beide
+  tatsächlichen Bearbeitungsschritte. Belastbare Auswahlkriterien sind der bestehenden P2-Pilotregel
+  entnommen; die Firma bestätigt sie vor Echtbetrieb.
+- Die Firma versucht zu schließen, obwohl noch ein berechtigter Kandidat existiert. Die Aktion
+  scheitert. Erst ohne berechtigte Person ist der ausdrücklich begründete Abschluss möglich.
+- Eine abgeschlossene oder synthetisch bestätigte Testleistung wird einmal korrigiert. Das Original
+  bleibt sichtbar, der Vorgang darf nicht erneut als Freigabe verarbeitet werden.
+- Firma Zwei kann weder Auftragsdetails, Fälle, Verlauf noch Kandidaten von Firma Eins abrufen oder
+  ändern. Gleich nummerierte synthetische Testfälle dürfen keine echten Bestelldetails anzeigen.
+- Die lokale Firmenoberfläche wird bei Desktop- und Mobilgröße sowie Fehler, Reload, Konflikt und
+  Doppelklick geprüft. Die genauen Anzeige- und Aktionsfelder sind Teil von B0.
+
+P4, tatsächlicher Nachweis und Kundenbenachrichtigung werden erst in C/D spezifiziert. Q8, P2
+und die produktive Herkunft bleiben für die Firmenfreigabe offen.
+
 ## Fragen direkt an Tobias
 
-1. Welcher Bestellcode liefert den gespeicherten Fachbereich und die Einschulungspflicht? Wer ergänzt den Snapshot und ab welchem Ereignis liest 4C.2 ihn?
+1. Ab welchem Ereignis und für welche Bestellwege liest 4C.2 die gespeicherte Position produktiv? Wie trennen wir produktive Leistungskennungen von den drei Testquellen? Der lokale Anschluss bei Bestellerstellung ist seit 22.12. geprüft.
 2. Kann 4T.1 eine bestätigte Leistung aus einem Testdatensatz verarbeiten? Als Schlüssel schlage ich Firma und stabile Leistungskennung vor. Als Inhalt Auftragsposition, ausführender Partner, Bestätigungszeit und Nachweisstatus. P4 kann eine zusätzliche Referenz erforderlich machen.
-3. Wo liefert 4T.2 den angewendeten Eigenrabatt, und woher kommen Teilretoure und Storno? Wer prüft den fachlichen Ausschluss und wer verknüpft die Korrektur mit der ursprünglichen Bewegung?
+3. Woher kommen Teilretoure und Storno? Wer prüft den fachlichen Ausschluss und wer verknüpft die Korrektur mit der ursprünglichen Bewegung?
 
 | Antwort | Datum / Verantwortlich |
 |---|---|
@@ -55,7 +98,7 @@ Bei echten Artikeln braucht es bestätigte Zuordnungen. Die Firmenfragen bleiben
 
 ## Sonstige offene Arbeit
 
-- Nachweis-Paralleltest lokal vorhanden. Gezielte Tests grün. Voller lokaler Paketlauf der Folgearbeit mit Keycloak-Fehlern. Eigenen PR erst nach Klärung der Prüfung vorbereiten.
+- Der Paralleltest für den Nachweis ist mit #108 gemergt. Die offene Nachweisfrage A-06 bleibt separat.
 - Thesis-Change wartet auf Tobis Prüfung von Text und Screenshots und den gemeinsamen Abgleich der Nachweise.
 - BMD-Partnernummern warten auf anonymisierte Beispieldaten oder verbindliche Formatregeln sowie Bestätigung der OIDC-Zuordnung.
 - Order-Mail-Change wartet auf den abschließenden Empfänger- und Zustellnachweis. Den alten Checklistenpunkt mit dem bereits dokumentierten SMTP-Betrieb abgleichen.

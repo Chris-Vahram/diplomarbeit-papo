@@ -1,13 +1,144 @@
 # PAPO – Next-Session-Context
 
-**Stand:** 20.12.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
+**Stand:** 22.12.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
 Stabile Regeln stehen in `AGENTS.md` und `CLAUDE.md`. Der beschlossene/noch zu
 beschließende Ausbau ist in [PRODUCT_COMPLETION_PLAN.md](PRODUCT_COMPLETION_PLAN.md)
 geordnet. Dieses Dokument bleibt der einzige operative Session-Handoff.
 
-## Stand 20.12.2026 — hier einsteigen
+## Stand 22.12.2026 — hier einsteigen
 
-`origin/main` steht auf `62e9344`. Gemergt sind Nachweise (#93/#94), Export Partner und Artikel (#95),
+**Change A lokal abgeschlossen.** Auf `feat/instruction-order-source` (HEAD `7cfd1723`)
+liegt die gesamte bisherige Umsetzung uncommittet. Bestehende Änderungen, Stashes, das private
+Register und lokale Dateien erhalten. Chris hat Commit, Push und Merge zurückgestellt.
+Zuerst Git- und OpenSpec-Stand verifizieren. Commit-Vorschlag: `Bestellanbindung für Einschulung lokal absichern`.
+
+- Chris hat Bestellerstellung für Partnerportal, Firmenbestellung und Shop bestätigt, ausschließlich
+  ausdrücklich bestätigte Test-Einzelartikel mit Menge eins. Bei eigenen Bestellungen bleiben
+  Nullrabatt und fehlender Rabatt ungeklärt; positiver Eigenrabatt schließt den Fall aus.
+- Berechtigter Verkäufer zuerst; sonst automatisch berechtigter Ersatz derselben Firma und
+  desselben Fachbereichs mit den wenigsten offenen Zuteilungen des neuen Bestelltests.
+  Gleichstand: niedrigste Partner-ID. Firma kann die Zuteilung ändern. Ohne geeigneten
+  Ersatz bleibt der Fall offen. Q8 und P2 bleiben vor Echtbetrieb bei der Firma offen.
+- Der neue Aufruf läuft in derselben Bestelltransaktion. Firma und Verkäufer werden vor den
+  Schreibzugriffen gesperrt. Der Testanschluss ist standardmäßig deaktiviert und ausschließlich
+  im DEV-/TEST-Modus nutzbar. Konfiguration `papo.instruction.pilot.articles` als Kommaliste
+  `Firma-ID:Artikel-ID` mit den ausdrücklich bestätigten Testartikeln. Neuer Leistungsschlüssel
+  `order-test:<Auftrag>:<Position>`, getrennt von den beiden bisherigen Testquellen.
+- **Prüfung:** `./mvnw -Dtest=CustomerInstructionServiceTest,OrderInstructionPilotIntegrationTest,CustomerInstructionOrderEntryPointTest -Dquarkus.http.test-port=8091 test` (28/28),
+  `JAVA_HOME=$(/usr/libexec/java_home -v 21) ./mvnw -Dquarkus.http.test-port=8091 test`
+  (613/613 außerhalb der Sandbox) und `JAVA_HOME=$(/usr/libexec/java_home -v 21) ./mvnw -DskipTests -Dquarkus.http.test-port=8091 package` erfolgreich.
+  Der Exporttest hatte innerhalb der Sandbox mit JDK 25 und JDK 21 jeweils die JVM abgebrochen;
+  außerhalb vollständig grün. Unabhängiger Review und Sicherheitsreview abgeschlossen.
+  Keine Schemaänderung. Details in [tasks.md](../openspec/changes/add-customer-instruction-process/tasks.md).
+- **Nächstes Paket B:** Firmenverwaltung für die lokalen Fälle planen und prüfen. 5.5 ist
+  vollständig erledigt. 5.2 und die übergeordnete 2.2 bleiben bis zur gesonderten produktiven
+  Abstimmung mit Firma und Tobias offen. Erst nach B, C und D den gesamten Change abschließen.
+  Für B die neue automatische und manuelle Zuteilungsregel und die bestehende Ergebnis-/Korrekturlogik berücksichtigen.
+  Keine echte Fallautomatik oder Bonusbuchung ohne die jeweilige Firmenfreigabe.
+
+### Konkreter Einstieg in die nächste Sitzung
+
+1. `AGENTS.md` und diesen Handoff lesen; `git status -sb`, `git stash list`, `git diff`,
+   `git rev-parse --short HEAD`, `openspec list --json` prüfen. Der geprüfte Snapshot ist
+   `feat/instruction-order-source` auf `7cfd172`, Basis `origin/main` `02ffb96`, zwei vorhandene
+   Stashes. A-Code und die zwei neuen Testklassen sind noch lokal/uncommittet. Keine Dateien oder
+   Stashes verwerfen, keinen Commit/Push/Merge oder Branchwechsel ohne Chris' Auftrag durchführen.
+2. [A–D-Aufgabenplan](AUFGABENPLAN_2026-12.md#4c2--reihenfolge-a-bis-d) lesen. Dort stehen B0–B3,
+   C, D und der gemeinsame Test mit Tobias sowie eine konkrete Modell- und Datei-Zuständigkeit.
+   Als technische Grundlage [B-Planungsentwurf](../openspec/changes/add-customer-instruction-process/design.md#b--firmenverwaltung-planungsübergabe-22122026),
+   [OpenSpec-Tasks](../openspec/changes/add-customer-instruction-process/tasks.md),
+   [Prüffälle](../Documentation/Prueffaelle_Einschulung.md) und A-12 abgleichen.
+3. **Zuerst B0:** Firma-Ansicht und Herkunfts-/Sichtbarkeitsgrenze, Listen-/Detailfelder, Filter,
+   berechtigte Kandidaten, erlaubte Aktionen, Revision, Status und Testdaten festlegen. Bei offenen
+   fachlichen Entscheidungen Chris über Auswahlfragen mit Empfehlung fragen und auf **alle**
+   Antworten warten; das Auswahlfenster bleibt nur während der laufenden Sitzung offen.
+   Bereits bestätigte A-Regeln und die Ersatzwahl nicht erneut abfragen. Die Empfehlung lautet,
+   B zunächst auf `order-test:`-Fälle aus A zu begrenzen. Entscheidung und Planreview festhalten.
+4. Nach B0 neuen REST-/DTO-Vertrag und Testaufgaben freigeben. Die interne Zuteilung, erneute
+   Berechtigungsprüfung, erfolglose Suche mit Abschlussgrund, Revision, Ergebnis und Korrektur
+   sind bereits implementiert und als Bausteine für B verfügbar. Die Firmen-Resource, Listen-/
+   Detailabfragen, Kandidatenanzeige und Firmenoberfläche sind noch zu planen/umzusetzen. Vor B-Code
+   mit Chris klären, wie A und B angesichts des uncommitteten A-Stands getrennt werden.
+5. B umsetzen und Backendtest, Review, Browser 1280/390 px sowie Paketbuild abschließen. Erst
+   danach C (Partnerablauf und Nachweis) mit P4 und den Statusübergängen planen, dann D (Mail).
+   Firmenfreigaben Q8/P2/P4, P1/P3/BP und produktive Herkunft bleiben separat offen. Kein B-09- oder
+   Bonus-Implementierungsauftrag aus dieser Übergabe ableiten.
+
+### Geplanter Agenteneinsatz und tatsächliche Arbeit an A
+
+Die [Modellmatrix und Ownership](AUFGABENPLAN_2026-12.md#modell--und-aufgabenverteilung-für-die-nächsten-pakete)
+ist verbindlicher Ausgangspunkt für die nächste technische Sitzung (globale AGENTS.md-Regeln).
+Orchestrator Sol 6.2 Medium, B0-Planung Sol 6.2 High, Plan-/Diff-Review Astra 6.3 Low,
+Backend Terra 6.1 High, funktionales Frontend und Capability-Tests Luna 6 High, Securityreview
+Astra 6.3 High. Frontend und Backend erst bei stabiler DTO-Schnittstelle parallel bearbeiten;
+Tobias verantwortet die visuelle Gestaltung. Eine Person/ein Agent je Schreibbereich.
+
+Abgeschlossen in A: Sol-Planungsagent hat die bestätigten Entscheidungen und OpenSpec-5.5
+ausgearbeitet; Terra-Implementierungsagent hat die drei Bestelleinstiege und Fallanlage
+angeschlossen; Luna-Testagent hat die Service-Integrationstests erstellt; Astra-Plan-/Diff- und
+Securityreviews haben insbesondere Sperrreihenfolge, detached Partner, Aktivitätsprüfung und
+öffentliche Shop-Fehlerantwort geprüft. Der Orchestrator hat echte REST-Testwege, Rollback,
+Reassign/Loss, zusätzliche Mandanten-/Paralleltests, Reviewfixes, Gesamttests und Kontextupdates
+abgeschlossen. Keine offenen A-Implementierungsbefunde. Der zusätzliche Übergabereview für B
+scheiterte am Modelllimit; der unabhängige B0-Planreview ist künftig noch durchzuführen.
+
+### Offene Changes, verifiziert am 22.12.2026
+
+| Change | Stand | Nächster Schritt / Eigentümer |
+|---|---:|---|
+| `add-customer-instruction-process` | 12/21 | Chris: B0 jetzt planungsbereit. C/D danach. 5.2 und 2.2 warten auf produktive Abstimmung. |
+| `add-partner-training-model` | 16/18 | Chris/Firma: 4.3/4.5, akzeptierte Besitzbelege und Wiederfreigabe klären; Pilot bereits umgesetzt. |
+| `unify-shop-publication` | 21/21 | Tobias: vollständig laut OpenSpec; Status/Archivierung mit ihm abgleichen. |
+| `send-order-emails` | 5/6 | Echte Empfänger und abschließender Zustellnachweis nach Freigabe. |
+| `decouple-partner-number-from-login` | 0/4 | Wartet auf BMD-Daten/Formatregeln. |
+| `complete-thesis-documentation` | 4/6 | Tobias prüft UI-Texte/Screenshots, Chris und Tobias bestätigen gemeinsam die fachliche Vollständigkeit. |
+
+**Lokal reproduzieren:** Testport 8091, Projekt-JDK 21. Der Sandbox-Exportabbruch (vgl. oben)
+wurde mit freigegebenem Lauf außerhalb der Sandbox gelöst; beim nächsten Problem den tatsächlichen
+Fehler neu diagnostizieren. Die vollständige Testsuite zählt 613, Package lief danach mit
+`-DskipTests`. `graphify`-Codeindex ist seit A aktualisiert. Die semantische Dokumentextraktion
+für die neue Übergabe steht noch aus, weil das konfigurierte lokale Modell `qwen2.5:14b` nicht
+installiert ist. Die aktuellen Quellen direkt lesen. Kein Live- oder Browsernachweis für A nötig,
+weil A ausschließlich Backend und interne Testbestellwege betrifft; B hat eine Browserabnahme.
+WorkAddict ist bis zur A-Abnahme aktualisiert, Freigabe-Wartezeit wurde ausgeklammert. Weitere
+Projektzeit bei Arbeitsende nach Abgleich der vorhandenen Einträge erfassen. Die Übergabedoku
+und Modellzuordnung wurden am 22.12. nochmals aktualisiert; Markdown-Ziele, OpenSpec und
+Whitespace geprüft. Der bisherige A-Prüfstand bleibt maßgeblich.
+
+## Stand 21.12.2026 — vorheriger Stand
+
+**Neustart.** Auf `feat/instruction-order-source` liegt die Umsetzung von A lokal und
+uncommittet auf dem Planungscommit `7cfd1723`. Chris hat Commit, Push und Merge zurückgestellt.
+Zuerst `git status -sb`, `git stash list`, `openspec list` und `git diff` prüfen.
+Den Arbeitsstand erhalten. Kein Branchwechsel, Stash oder Veröffentlichen ohne neuen Auftrag.
+`prompt-register.md`, private Dateien, Stashes und lokale Hilfsdateien unangetastet lassen.
+
+**Zuerst A vollständig anbinden, erst danach B beginnen.** Der Testzugang ist fertig.
+Der automatische Aufruf aus dem echten Bestellablauf fehlt. Nächste Schritte in
+[Aufgaben 5.2 und 5.5](../openspec/changes/add-customer-instruction-process/tasks.md)
+und im [A–D-Plan](AUFGABENPLAN_2026-12.md#4c2--reihenfolge-a-bis-d):
+
+**Planreview der nächsten Anschlussstufe, 21.12.2026:** Die drei Bestellwege verwenden
+`OrderService.createOrder`. Der ergänzte technische Plan steht in `design.md`, einschließlich
+Sperrreihenfolge vor dem ersten Fremdschlüssel-Flush und getrennten Kennungen für die drei
+Testquellen. Chris' Auswahl zu Auslöser/Bestellwegen, bestätigten Einzelartikeln, Nullrabatt,
+P2 und lokaler Änderung des Bestellcodes steht aus. Vorab erneut 16/16 Einschulungstests,
+strikte OpenSpec-Validierung und `git diff --check` erfolgreich. WorkAddict-Planungsblock
+eingetragen. Kein neuer Implementierungsstand seit dieser Prüfung.
+
+1. Mit Tobias den Auslöser, die Bestellwege, die Herkunft der Leistungskennung und die
+   Zuständigkeit für den Aufruf festlegen. Vor Änderungen an seinem Bestellcode abstimmen.
+2. Q8, P2, Nullrabatt sowie die Behandlung alter und unvollständiger Positionen klären.
+   Bei fehlenden Entscheidungen Chris per Auswahlfenster fragen. Pilotannahmen nicht als
+   Firmenfreigabe verwenden.
+3. Nach Freigabe den echten Bestellpfad lokal mit Testdaten durchspielen. Von der
+   Bestellung bis zur Zuteilung prüfen, einschließlich Ausschlüssen, Rollback, Wiederholung,
+   paralleler Verarbeitung und Mandantentrennung. Erst nach dieser Abnahme B beginnen.
+4. Empfehlung zur gesonderten Freigabe: Produktivbetrieb erst einschalten, wenn die Firma
+   Fälle über B sehen und bearbeiten kann. Bis dahin keine automatischen echten Fälle.
+   Danach C (Durchführung und Nachweis), D (Mail) und gemeinsamer Test mit Tobias.
+
+**Ausgangsstand vor A** war `02ffb96d` mit #116–#118. Gemergt sind Nachweise (#93/#94), Export Partner und Artikel (#95),
 Landingpage-Archiv (#96), Schulungen Teil A (#97), Bestellbestätigung (#98), 2T.a (#99),
 2T.b Bestellsnapshots (#100) und 3T Firmenübersicht (#101). Siehe [Aufgabenplan](AUFGABENPLAN_2026-12.md).
 
@@ -16,10 +147,15 @@ Landingpage-Archiv (#96), Schulungen Teil A (#97), Bestellbestätigung (#98), 2T
 - **4C/4T** zuerst die [Abstimmung im Aufgabenplan](AUFGABENPLAN_2026-12.md) lesen.
   [Fragen mit Antwortfeldern](../Documentation/Fragen_an_die_Firma.md) und
   [vorläufige Annahmen in A-12](../Documentation/Abweichungen_Pflichtenheft.md) gemeinsam prüfen.
-  4C Teil A und Doku 3.2 sind gemergt. 4C B1 ist gemergt und live (#104). B2 ist live (#106). Firmenfreigabe offen. Prüfungen in [tasks.md](../openspec/changes/add-partner-training-model/tasks.md). 4C.2 ist als `add-customer-instruction-process` geplant. Der interne Pilot mit Fall, Zuteilungshistorie und synthetischer Bestätigung ist gemergt (#107). Die echten Integrationen bleiben offen. Chris hat den [Pilotumfang](../Documentation/Prueffaelle_Einschulung.md) festgelegt. Firmenfreigaben und technische Übergabe bleiben offen. Die beiden Artikelmerkmale sind im Import und Export gemergt (#109).
+  4C Teil A und Doku 3.2 sind gemergt. 4C B1 ist gemergt und live (#104). B2 ist live (#106). Firmenfreigabe offen. Prüfungen in [tasks.md](../openspec/changes/add-partner-training-model/tasks.md). 4C.2 läuft unter `add-customer-instruction-process`. Der interne Pilot mit Fall, Zuteilungshistorie und synthetischer Bestätigung ist gemergt (#107). Die echten Integrationen bleiben offen. Chris hat den [Pilotumfang](../Documentation/Prueffaelle_Einschulung.md) festgelegt. Firmenfreigaben und technische Übergabe bleiben offen. Die beiden Artikelmerkmale sind im Import und Export gemergt (#109).
 - **4T.1 und 4T.2** sind gemergt (#110, #111). Die Firmenfragen A-13 und A-14 stehen bereits
-  in der gemeinsamen Liste. Für 4C.2 sind die erneute Berechtigungsprüfung, ein dauerhaftes Ergebnis
-  und eine separate Korrektur im Pilot vorgesehen. Als Nächstes den Abruf mit Tobias testen.
+  in der gemeinsamen Liste. #115 enthält die erneute Berechtigungsprüfung, das dauerhafte Ergebnis
+  und eine separate Korrektur. Den Abruf mit Tobias testen.
+- **Change A** auf `feat/instruction-order-source` ergänzt die interne Prüfung und Anlage für
+  gespeicherte Testpositionen. Geprüft mit 16 gezielten und 601 Pakettests, alle grün.
+  Der Verkäufer wird nach der Sperre erneut geladen. Die Kennung `stored-test:` dient nur dem Test. Vor Aktivierung
+  Q8, P2, Herkunft der Leistungskennung und Bestellwege mit Firma und Tobias klären.
+  Siehe [Aufgaben 5.2–5.5](../openspec/changes/add-customer-instruction-process/tasks.md).
   Keine echte Bonusbuchung vor Klärung von P1 und P3.
 
 ## Stand 10.12.2026 — vorheriger Stand (1C und 2C.1 live)

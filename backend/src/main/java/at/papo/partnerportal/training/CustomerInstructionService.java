@@ -4,18 +4,29 @@ import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.category.SpecialistArea;
 import at.papo.partnerportal.category.SpecialistAreaService;
 import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.order.Order;
+import at.papo.partnerportal.order.OrderItem;
+import at.papo.partnerportal.order.OrderPurpose;
 import at.papo.partnerportal.partner.Partner;
+import io.quarkus.runtime.LaunchMode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
+import org.eclipse.microprofile.config.ConfigProvider;
 
 import java.time.Instant;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
-// Internal pilot service. No live order producer or public endpoint is connected.
+// Internal pilot service; order integration is restricted to local opt-in test articles.
 @ApplicationScoped
 public class CustomerInstructionService {
 
@@ -28,6 +39,8 @@ public class CustomerInstructionService {
     }
 
     public enum Outcome { DURCHGEFUEHRT, KEINE_BERECHTIGTE_PERSON }
+
+    enum Relevance { RELEVANT, EXCLUDED, UNRESOLVED }
 
     // One consumer handles both outcomes (D13): performingPartnerId and reason are null/set by outcome;
     // completedAt is the confirmation or closing time.
@@ -48,6 +61,105 @@ public class CustomerInstructionService {
             throw new ApiException(400, "Für den Pilot ist ein eindeutiger Einzelartikel mit Menge eins erforderlich.");
         }
         CompanyProfile company = lockCompany(companyId);
+        return start(company, order, false);
+    }
+
+    @Transactional
+    Relevance previewStored(Long companyId, Long orderId, Long positionId, boolean standaloneConfirmed) {
+        return relevance(storedItem(companyId, orderId, positionId), standaloneConfirmed, companyId);
+    }
+
+    @Transactional
+    Optional<Assignment> startStored(Long companyId, Long orderId, Long positionId, boolean standaloneConfirmed) {
+        CompanyProfile company = lockCompany(companyId);
+        OrderItem item = storedItem(companyId, orderId, positionId);
+        if (relevance(item, standaloneConfirmed, companyId) != Relevance.RELEVANT) {
+            return Optional.empty();
+        }
+        // Synthetic pilot IDs are positive. Reserve negative order references for stored test cases only.
+        return start(company, new PilotOrder(-orderId, positionId, item.order.partner.id,
+                item.specialistArea.id, 1, false, true, false), false);
+    }
+
+    private OrderItem storedItem(Long companyId, Long orderId, Long positionId) {
+        if (!positive(companyId) || !positive(orderId) || !positive(positionId)) {
+            throw new ApiException(404, "Bestellposition nicht gefunden.");
+        }
+        OrderItem item = OrderItem.find("from OrderItem i where i.id = ?1 and i.order.id = ?2 and i.order.partner.company.id = ?3",
+                positionId, orderId, companyId).firstResult();
+        if (item == null) {
+            throw new ApiException(404, "Bestellposition nicht gefunden.");
+        }
+        return item;
+    }
+
+    private Relevance relevance(OrderItem item, boolean standaloneConfirmed, Long companyId) {
+        if (Boolean.FALSE.equals(item.requiresInstructionSnapshot)
+                || (item.order.purpose == OrderPurpose.OWN && item.ownDiscountPercent != null
+                && item.ownDiscountPercent.signum() > 0)) {
+            return Relevance.EXCLUDED;
+        }
+        if (!standaloneConfirmed || item.quantity != 1 || item.order.purpose != OrderPurpose.CUSTOMER
+                || item.ownDiscountPercent != null || !Boolean.TRUE.equals(item.requiresInstructionSnapshot) || item.specialistArea == null
+                || !companyId.equals(item.specialistArea.company.id)) {
+            return Relevance.UNRESOLVED;
+        }
+        return Relevance.RELEVANT;
+    }
+
+    private Set<String> pilotArticles(Long companyId) {
+        if (LaunchMode.current() == LaunchMode.NORMAL) {
+            return Set.of();
+        }
+        String configured = ConfigProvider.getConfig()
+                .getOptionalValue("papo.instruction.pilot.articles", String.class).orElse("");
+        String prefix = companyId + ":";
+        return Arrays.stream(configured.split(",")).map(String::strip)
+                .filter(entry -> entry.startsWith(prefix)).collect(Collectors.toUnmodifiableSet());
+    }
+
+    @Transactional(Transactional.TxType.MANDATORY)
+    public boolean lockForOrderPilot(Partner partner) {
+        if (pilotArticles(partner.company.id).isEmpty()) {
+            return true;
+        }
+        CompanyProfile company = lockCompany(partner.company.id);
+        Partner seller = lockPartner(company, partner.id);
+        entityManager.refresh(seller);
+        return seller.active;
+    }
+
+    @Transactional(Transactional.TxType.MANDATORY)
+    public void startOrderPilot(Order order) {
+        if (LaunchMode.current() == LaunchMode.NORMAL) return;
+        if (order == null || order.partner == null || order.partner.company == null) {
+            throw new IllegalArgumentException("Order and seller required");
+        }
+        Set<String> configured = pilotArticles(order.partner.company.id);
+        if (configured.isEmpty()) {
+            return;
+        }
+        if (!entityManager.contains(order) || !positive(order.id) || !positive(order.partner.id)) {
+            throw new IllegalArgumentException("Managed order required");
+        }
+        CompanyProfile company = lockCompany(order.partner.company.id);
+        Partner seller = lockPartner(company, order.partner.id);
+        entityManager.refresh(seller);
+        for (OrderItem item : order.items) {
+            if (!entityManager.contains(item) || item.order == null || !order.id.equals(item.order.id)
+                    || !positive(item.id) || item.product == null || !positive(item.product.id)
+                    || item.product.company == null || !company.id.equals(item.product.company.id)) {
+                throw new IllegalArgumentException("Managed order item required");
+            }
+            if (configured.contains(company.id + ":" + item.product.id)
+                    && relevance(item, true, company.id) == Relevance.RELEVANT) {
+                start(company, new PilotOrder(order.id, -item.id, order.partner.id,
+                        item.specialistArea.id, 1, false, true, false), true);
+            }
+        }
+    }
+
+    private Optional<Assignment> start(CompanyProfile company, PilotOrder order, boolean orderPilot) {
         CustomerInstruction existing = CustomerInstruction.find(
                 "company = ?1 and orderReference = ?2 and positionReference = ?3",
                 company, order.orderReference(), order.positionReference()).firstResult();
@@ -63,9 +175,14 @@ public class CustomerInstructionService {
             return Optional.empty();
         }
         Partner seller = lockPartner(company, order.sellerId());
+        // Loading the order may have cached the seller before the lock was acquired.
+        entityManager.refresh(seller);
         SpecialistArea area = SpecialistArea.find("id = ?1 and company = ?2", order.areaId(), company).firstResult();
         if (area == null) {
             throw new ApiException(404, "Fachbereich nicht gefunden.");
+        }
+        if (orderPilot) {
+            entityManager.refresh(area);
         }
         CustomerInstruction instruction = new CustomerInstruction();
         instruction.company = company;
@@ -77,6 +194,25 @@ public class CustomerInstructionService {
         instruction.persist();
         if (trainingService.eligibleForInstruction(seller, area)) {
             assign(instruction, seller, "pilot-automatic");
+        } else if (orderPilot) {
+            var candidates = Partner.<Partner>find("""
+                    company = ?1 and id in (select o.partner.id from PartnerOwnership o
+                        where o.company = ?1 and o.specialistArea = ?2 and o.endedOn is null)
+                    order by id
+                    """, company, area).withLock(LockModeType.PESSIMISTIC_WRITE).list();
+            candidates.forEach(entityManager::refresh);
+            var counts = entityManager.createQuery("""
+                    select i.assignedPartner.id, count(i) from CustomerInstruction i
+                    where i.company = :company and i.orderReference > 0 and i.positionReference < 0
+                        and i.status = :status group by i.assignedPartner.id
+                    """, Object[].class).setParameter("company", company)
+                    .setParameter("status", CustomerInstruction.Status.ZUGETEILT).getResultList();
+            Map<Long, Long> workload = new HashMap<>();
+            counts.forEach(row -> workload.put((Long) row[0], (Long) row[1]));
+            candidates.stream().filter(p -> trainingService.eligibleForInstruction(p, area))
+                    .min(Comparator.comparingLong((Partner p) -> workload.getOrDefault(p.id, 0L))
+                            .thenComparing(p -> p.id))
+                    .ifPresent(p -> assign(instruction, p, "pilot-automatic"));
         }
         entityManager.flush();
         return Optional.of(dto(instruction));
@@ -94,6 +230,8 @@ public class CustomerInstructionService {
         }
         rejectClosed(instruction);
         Partner partner = lockPartner(instruction.company, partnerId);
+        entityManager.refresh(partner);
+        entityManager.refresh(instruction.specialistArea);
         if (!trainingService.eligibleForInstruction(partner, instruction.specialistArea)) {
             throw new ApiException(400, "Der Partner ist für diesen Fachbereich nicht einschulungsberechtigt.");
         }
@@ -167,6 +305,8 @@ public class CustomerInstructionService {
                 order by id
                 """, instruction.company, instruction.specialistArea)
                 .withLock(LockModeType.PESSIMISTIC_WRITE).list();
+        candidates.forEach(entityManager::refresh);
+        entityManager.refresh(instruction.specialistArea);
         if (candidates.stream().anyMatch(p -> trainingService.eligibleForInstruction(p, instruction.specialistArea))) {
             throw new ApiException(409, "Es gibt noch einen berechtigten Partner in diesem Fachbereich.");
         }
@@ -257,6 +397,8 @@ public class CustomerInstructionService {
             throw new ApiException(409, "Die Einschulung wurde bereits bestätigt.");
         }
         Partner partner = lockPartner(instruction.company, partnerId);
+        entityManager.refresh(partner);
+        entityManager.refresh(instruction.specialistArea);
         if (!trainingService.eligibleForInstruction(partner, instruction.specialistArea)) {
             throw new ApiException(409, "Die Einschulungsberechtigung muss erneut geprüft werden.");
         }
@@ -269,12 +411,12 @@ public class CustomerInstructionService {
 
     private static PilotHandoff handoff(CustomerInstruction instruction) {
         if (instruction.status == CustomerInstruction.Status.KEINE_BERECHTIGTE_PERSON) {
-            return new PilotHandoff(instruction.company.id, serviceKey(instruction), instruction.orderReference,
-                    instruction.positionReference, null, instruction.closedAt, instruction.status,
+            return new PilotHandoff(instruction.company.id, serviceKey(instruction), Math.abs(instruction.orderReference),
+                    Math.abs(instruction.positionReference), null, instruction.closedAt, instruction.status,
                     Outcome.KEINE_BERECHTIGTE_PERSON, instruction.closeReason);
         }
         return new PilotHandoff(instruction.company.id, serviceKey(instruction),
-                instruction.orderReference, instruction.positionReference, instruction.assignedPartner.id,
+                Math.abs(instruction.orderReference), Math.abs(instruction.positionReference), instruction.assignedPartner.id,
                 instruction.confirmedAt, instruction.status, Outcome.DURCHGEFUEHRT, null);
     }
 
@@ -325,7 +467,12 @@ public class CustomerInstructionService {
     }
 
     private static String serviceKey(CustomerInstruction instruction) {
-        return instruction.orderReference + ":" + instruction.positionReference;
+        if (instruction.positionReference < 0) {
+            return "order-test:" + instruction.orderReference + ":" + -instruction.positionReference;
+        }
+        return instruction.orderReference < 0
+                ? "stored-test:" + -instruction.orderReference + ":" + instruction.positionReference
+                : instruction.orderReference + ":" + instruction.positionReference;
     }
 
     private static Assignment dto(CustomerInstruction instruction) {

@@ -342,7 +342,7 @@ einen gespeicherten `ProductImage`-Datensatz.
 
 `qualifiesOwnership` und `requiresInstruction` sind zwei unabhängige optionale Ja/Nein-Werte.
 `null` bedeutet „Offen“. Nur qualifizierender Besitz verlangt bei der Artikelpflege einen
-Fachbereich. Neue Importartikel können beide Werte über optionale Excel/CSV-Spalten setzen. Fehlende, leere oder als Offen bezeichnete Werte bleiben offen. Die Einstufung löst keine Bestellaktion aus.
+Fachbereich. Neue Importartikel können beide Werte über optionale Excel/CSV-Spalten setzen. Fehlende, leere oder als Offen bezeichnete Werte bleiben offen. Die Artikelpflege allein löst keine Bestellaktion aus.
 
 ### PartnerOwnership
 
@@ -357,13 +357,25 @@ Grundschulung und mindestens einem aktiven, qualifizierenden, nicht prüfpflicht
 
 ### CustomerInstruction und InstructionAssignment (lokaler Pilot)
 
-Ein Einschulungsfall speichert Firma, synthetische Auftrags- und Positionsreferenz, Verkäufer,
+Ein Einschulungsfall speichert Firma, Auftrags- und Positionsreferenz, Verkäufer,
 Fachbereich, Zuteilung, Status und Revision. Die Kombination aus Firma und beiden Referenzen
 ist eindeutig. Jede Zuteilung erzeugt einen Historieneintrag mit Partner, Bearbeiter und Zeitpunkt.
 Eine synthetische Bestätigung speichert die ursprüngliche Zuteilungsrevision, Person, Belegreferenz
 und Zeitpunkt in derselben Transaktion wie die Berechtigungsprüfung. Ein identischer Wiederholungsversuch
-liefert dieselbe Übergabe. Auftragsintegration, echter Identitätsnachweis, Kundenmail und Provisionsbuchung
-sind noch offen.
+liefert dieselbe Übergabe. Der ausdrückliche Abschluss ohne berechtigte Person und die einmalige
+separate Korrektur bewahren Original, Zeitpunkt, Bearbeiter und Grund.
+
+**Lokaler Bestellanschluss A, 22.12.2026:** Drei Testquellen sind durch die vorhandenen
+Referenzspalten getrennt (synthetisch `+Auftrag/+Position`, gespeicherter Test
+`-Auftrag/+Position`, Bestelltest `+Auftrag/-Position`). API-interne Übergaben liefern für die
+letzten beiden Quellen `stored-test:` bzw. `order-test:` und positive Referenzen. A nutzt
+gespeicherte Bestellmomentaufnahmen und eine ausdrücklich bestätigte Liste von Firma/Artikel-ID;
+die Fallanlage erfolgt im selben Transaktionskontext wie die Bestellung. Berechtigter Verkäufer
+zuerst, sonst berechtigter Ersatz mit geringster offener Bestelltestlast, bei Gleichstand kleinste ID.
+Keine neue Schemaänderung. Der Auslöser ist standardmäßig aus und auf DEV/TEST begrenzt.
+Die spätere dauerhafte produktive Herkunftskennung, Firmen-/Partneroberfläche, echter
+Identitätsnachweis, Kundenmail und Provisionsbuchung sind noch offen. Siehe A–D im
+[Aufgabenplan](../Specification/AUFGABENPLAN_2026-12.md#4c2--reihenfolge-a-bis-d).
 
 ### ArticleCategory
 Eine von der Firma verwaltete Artikelkategorie. `name` wird nach Trim und

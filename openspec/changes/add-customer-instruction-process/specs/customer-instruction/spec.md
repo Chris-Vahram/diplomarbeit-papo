@@ -74,3 +74,81 @@ The pilot SHALL expose one durable original per company and service key, with at
 #### Scenario: Concurrent corrections
 - **WHEN** two different corrections race
 - **THEN** one succeeds and the other returns 409
+
+### Requirement: Assess and start stored test positions internally
+The system SHALL scope a stored test line by company, order and position together. Preview SHALL
+be read-only. Only a separately confirmed standalone customer line with quantity one, a positive
+instruction flag, a matching company area and no own discount field SHALL start a test case.
+
+#### Scenario: Explicit exclusion or ambiguous facts
+- **WHEN** a line expressly excludes instruction or an own order carries a positive discount
+- **THEN** it is excluded and no case is created
+- **AND** otherwise missing facts, zero own discount, unknown standalone status and larger quantities remain unresolved
+
+#### Scenario: Historical snapshot and isolation
+- **WHEN** a catalog entry changes after a sale
+- **THEN** the stored line's instruction requirement and area determine the assessment
+- **AND** a mismatched tenant or order and position pair returns 404
+
+#### Scenario: Parallel delivery and matching synthetic references
+- **WHEN** two internal calls start the same eligible test position with the same numeric references as a synthetic case
+- **THEN** they return one stored test case distinct from the synthetic case
+- **AND** the handoff preserves positive references and a separate stored-test service key
+
+### Requirement: Start instruction cases through the local order path
+The test integration SHALL be disabled by default and SHALL run only in development or test mode.
+It SHALL start cases transactionally when a new order is created through the partner portal, manual
+company order or shop. It SHALL use only the order's stored facts and a server-side allowlist of
+explicitly confirmed standalone test articles scoped by company and article ID. The relevance rules
+for stored test positions SHALL also apply to this source. Existing orders SHALL remain untouched.
+
+#### Scenario: Creation in each supported order path
+- **WHEN** each of the three order paths creates a customer order containing a confirmed standalone test article with quantity one, a matching company area, an affirmative instruction flag and no own discount field
+- **THEN** one test instruction case is recorded for each relevant position in the same transaction as the order
+- **AND** no instruction bonus or instruction notification is produced
+
+#### Scenario: Local test integration disabled or unknown relevance
+- **WHEN** the local integration is disabled, the application runs in normal packaged mode or a position fails the agreed test criteria
+- **THEN** ordinary order processing continues without automatically creating an instruction case
+- **AND** an explicit negative instruction flag or a positive own-purchase discount is excluded, while a zero or missing own-purchase discount, unknown standalone status, missing snapshots and quantities greater than one remain unresolved
+
+#### Scenario: Existing or rejected order
+- **WHEN** an existing order changes status, a new order is rejected or the creation transaction rolls back after the case was recorded
+- **THEN** no new instruction case or assignment history remains for that event
+
+#### Scenario: Distinct sources and repeated delivery
+- **WHEN** the same order-path test position is processed twice and its numeric references match those of either other test source
+- **THEN** both order-path deliveries return the same case, distinct from the synthetic and stored test cases
+- **AND** an existing assignment or terminal outcome stays intact and the handoff uses positive references and the `order-test:` service key
+
+#### Scenario: Repeated shop submission or separate orders
+- **WHEN** the shop submits the same valid checkout key concurrently within its lifetime
+- **THEN** the committed order, cases and assignment history exist only once
+- **AND** separate successful orders have separate case identities
+
+#### Scenario: Where test article is confirmed
+- **WHEN** an article is allowlisted for a different company or a requested order position belongs to a different tenant
+- **THEN** no local case is derived from that foreign data
+
+### Requirement: Automatically assign a replacement in the local order path
+The local order integration SHALL prefer the eligible seller. Otherwise it SHALL select an eligible
+replacement in the same company and Fachbereich by the fewest open assigned cases from the local
+order source, then by the lowest partner ID. Eligibility and case load SHALL be determined under
+lock using the current 4C rules and persisted assignments. The company SHALL retain the existing
+internal ability to replace the assignee subject to revision and eligibility checks. A lack of
+eligible candidates SHALL leave the case open for assignment.
+
+#### Scenario: Seller has precedence
+- **WHEN** both seller and replacement are eligible and the replacement has fewer open local order cases
+- **THEN** the seller is assigned
+
+#### Scenario: Workload and tie-break
+- **WHEN** an ineligible seller has several eligible replacements
+- **THEN** the eligible replacement with the fewest assigned open local order cases across the company's Fachbereiche is selected, using the lowest partner ID for a tie
+- **AND** synthetic cases, stored test cases, confirmed cases, closed cases and unassigned cases do not count toward that load
+- **AND** a later assignment accounts for already persisted open local order assignments
+
+#### Scenario: No eligible replacement or stale reassignment
+- **WHEN** no replacement is eligible
+- **THEN** the case remains `ZUTEILUNG_ERFORDERLICH` and no automatically released outcome exists
+- **AND** when the company validly changes an assignment, the previous assignee cannot confirm using the old revision
