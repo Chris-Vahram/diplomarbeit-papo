@@ -30,8 +30,8 @@ Stashes sind unverändert lokal.
 **Nächste Schritte, drei Stränge parallel (Chris, 22.12.2026):**
 
 1. **2.5 Übergabe an die Provision:** Vorschlag im Design von `add-customer-instruction-process`, Aufgaben 10.1 bis 10.3.
-   Wartet auf Tobias' Antwort, vorher keine Umsetzung.
-2. **Persönliche Partner-Logins:** neuer Change `add-personal-partner-logins`, Entscheidungen von Chris liegen vor. Danach folgen
+   Tobias hat am 22.12.2026 zugestimmt und wünscht zusätzlich das Durchführungsdatum. 10.2 und 10.3 sind umsetzungsbereit.
+2. **Persönliche Partner-Logins:** neuer Change `add-personal-partner-logins`, Entscheidungen von Chris liegen vor, Tobias ist einverstanden. Umsetzungsbereit. Danach folgen
    als eigene Changes Änderungsprotokoll, Rollen Admin/Mitarbeiter und Einladung per E-Mail.
 3. **Firmentermin:** [Fragebogen](../Documentation/Firmentermin_Fragebogen.md) mit 8 Pflichtfragen und
    [Zusatzblatt Teamprovision](../Documentation/Firmentermin_Zusatzblatt_Teamprovision.md). Termin offen.
@@ -124,7 +124,7 @@ scheiterte am Modelllimit; der unabhängige B0-Planreview ist künftig noch durc
 
 | Change | Stand | Nächster Schritt / Eigentümer |
 |---|---:|---|
-| `add-customer-instruction-process` | 32/41 | Chris: A bis D gemergt (#119), 2.5 wartet auf Tobias. 5.2 und 2.2 warten auf produktive Abstimmung. |
+| `add-customer-instruction-process` | 32/41 | Chris: A bis D gemergt (#119), 2.5 von Tobias bestätigt, 10.2 und 10.3 offen. 5.2 und 2.2 warten auf produktive Abstimmung. |
 | `add-partner-training-model` | 16/18 | Chris/Firma: 4.3/4.5, akzeptierte Besitzbelege und Wiederfreigabe klären; Pilot bereits umgesetzt. |
 | `unify-shop-publication` | 21/21 | Tobias: vollständig laut OpenSpec; Status/Archivierung mit ihm abgleichen. |
 | `send-order-emails` | 5/6 | Echte Empfänger und abschließender Zustellnachweis nach Freigabe. |

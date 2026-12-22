@@ -499,9 +499,9 @@ Technische Festlegungen:
   unter einer geteilten Zeilensperre. Getrenntes Prüfen und Laden konnte während einer Neuzuteilung Daten des neuen
   Stands an den bisherigen Partner geben.
 
-## Übergabe an die Provision (2.5) – Vorschlag, 22.12.2026
+## Übergabe an die Provision (2.5), 22.12.2026
 
-**Wartet auf Tobias' Zustimmung.** Chris hat entschieden: nur ein automatischer Test, kein sichtbarer Teil im Portal; die
+**Tobias hat am 22.12.2026 grundsätzlich zugestimmt.** Chris hat entschieden: nur ein automatischer Test, kein sichtbarer Teil im Portal; die
 Provision holt fertige Ergebnisse ab, damit ein Fehler dort keine Bestätigung verhindert.
 
 - **Lücke heute:** `result(companyId, caseId)` verlangt die Fallnummer. Neu wäre eine interne Abfrage, die alle fertigen
@@ -512,4 +512,11 @@ Provision holt fertige Ergebnisse ab, damit ein Fehler dort keine Bestätigung v
 - **Korrektur:** Vor der Verarbeitung entfällt die Freigabe. Danach verweist die Gegenbuchung auf das Original.
 - **Testverbraucher:** nur im Testcode, mit eigener Tabelle. Er spielt nach: zweimal abholen, gleichzeitig abholen, Absturz vor
   dem Speichern, Korrektur vorher und nachher, Abschluss ohne berechtigte Person, zwei Firmen mit gleicher Leistungskennung.
+- **Durchführungsdatum:** Die Übergabe liefert auf Wunsch von Tobias zusätzlich `performedOn`, den Tag der Durchführung aus
+  dem Nachweis. `completedAt` ist nur der Zeitpunkt der Bestätigung oder des Abschlusses. Bei einem Abschluss ohne
+  berechtigte Person und bei älteren synthetischen Fällen ohne Nachweis bleibt `performedOn` leer.
+- **Zuständigkeit:** Tobias baut das eindeutige Speichern mit der Bonusbuchung in die Provision ein. Die Felder dafür gibt es
+  dort heute noch nicht. Bis dahin prüft der Testverbraucher den Vertrag.
+- **Neue Zuteilung nach einer Korrektur:** heute nicht möglich. Entscheidet sich die Firma dafür (Frage 26 im
+  [Fragebogen](../../../Documentation/Firmentermin_Fragebogen.md)), braucht der Schlüssel zusätzlich eine laufende Nummer.
 - **Nicht enthalten:** Betrag, Satz (BP8), Zahlungsprüfung (K7, P1), Rückabwicklung (P3), Bonuspool, echte Buchung.

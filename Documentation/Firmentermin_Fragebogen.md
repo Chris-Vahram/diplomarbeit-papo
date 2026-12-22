@@ -176,8 +176,8 @@ Antwort: ______________________________________________________________ (E3)
 
 **15. Wie wird die im Pflichtenheft genannte Schwelle gezählt?**  
 Beispiel: Mit der dritten Eigenbestellung überschreitet ein Partner die Schwelle.  
-Heute im Portal: Gezählt wird fortlaufend aus abgeschlossenen Eigenbestellungen. Erst danach folgende Bestellungen
-werden rabattiert.  
+Heute im Portal: Gezählt werden ein Startwert, den die Firma je Partner einträgt, und fortlaufend alle abgeschlossenen
+Eigenbestellungen. Erst danach folgende Bestellungen werden rabattiert.  
 Zeitraum: ☐ gesamte Partnerschaft ☐ je Abrechnungsjahr · Auslösende Bestellung: ☐ schon rabattiert ☐ noch nicht ☐ nur der Teil über der Schwelle  
 Antwort: ______________________________________________________________ (E4, E5)
 
@@ -375,7 +375,9 @@ Das Projekt-Repository ist öffentlich. Bitte Unterlagen nur direkt übergeben u
 - [ ] **Beispielbeleg** für ein eigenes Gerät eines Partners, anonymisiert (Q2)
 - [ ] **Einschulungsformular**, falls es eines gibt (P4, C0)
 - [ ] **Ein durchgerechnetes Beispiel** mit Verkauf durch A, Einschulung durch B und Teilrückgabe (P1, P3)
-- [ ] **Karrierestufen** mit Grenzen und Sätzen, dazu Startstufen bestehender Partner, vertraulich (K5, BP8)
+- [ ] **Karrierestufen** mit Grenzen, dazu Startstufen bestehender Partner, vertraulich (K5)
+- [ ] **Zuordnung der Artikel zu den Provisionsmodellen**, vertraulich (K6)
+- [ ] **Sätze je Karrierestufe und Provisionsmodell**, inklusive Einschulungsbonus, vertraulich (P1, BP8)
 - [ ] **AGB und Widerrufsbelehrung** in der gültigen Fassung (A-08)
 - [ ] **Texte für E-Mails** nach Einschulung und Korrektur, dazu Kontakt für Kunden und Empfänger der Bestell-Mails (D0)
 - [ ] **Liste der Partnernachweise**, die Sie verlangen (A-06)
