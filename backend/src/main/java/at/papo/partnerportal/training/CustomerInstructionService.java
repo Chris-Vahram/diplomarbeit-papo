@@ -367,7 +367,30 @@ public class CustomerInstructionService {
     public record PilotCorrection(Long companyId, String serviceKey, Instant correctedAt, String reason, String actor) {
     }
 
-    public record PilotResult(PilotHandoff original, PilotCorrection correction) {
+    // performedOn is the day of the instruction from the proof; original.completedAt is only the time of the
+    // confirmation or closing. null for closed cases and synthetic confirmations without a proof.
+    public record PilotResult(PilotHandoff original, LocalDate performedOn, PilotCorrection correction) {
+    }
+
+    // Hand-over to the commission ledger (task 2.5, agreed with Tobias on 22.12.2026): every finished order
+    // case of the company with its correction, in a fixed order. The consumer fetches and stores company,
+    // service key and kind uniquely in its own transaction. No cursor, because a correction can follow
+    // much later for an old case.
+    // ponytail: returns all finished cases on every call; filter by the consumer's keys once volumes matter.
+    @Transactional
+    public List<PilotResult> results(Long companyId) {
+        if (!pilotMode()) {
+            return List.of();
+        }
+        List<CustomerInstruction> finished = CustomerInstruction.list("company.id = ?1 and orderReference > 0 "
+                + "and positionReference < 0 and (confirmedAt is not null or closedAt is not null) order by id", companyId);
+        Map<Long, LocalDate> performedOn = InstructionProof.performedOn(finished);
+        return finished.stream().map(i -> result(i, performedOn.get(i.id))).toList();
+    }
+
+    private static PilotResult result(CustomerInstruction instruction, LocalDate performedOn) {
+        return new PilotResult(handoff(instruction), performedOn,
+                instruction.correctedAt == null ? null : correction(instruction));
     }
 
     @Transactional
@@ -376,8 +399,7 @@ public class CustomerInstructionService {
         if (instruction.confirmedAt == null && instruction.closedAt == null) {
             return Optional.empty();
         }
-        return Optional.of(new PilotResult(handoff(instruction),
-                instruction.correctedAt == null ? null : correction(instruction)));
+        return Optional.of(result(instruction, InstructionProof.performedOn(List.of(instruction)).get(caseId)));
     }
 
     @Transactional

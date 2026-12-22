@@ -265,5 +265,9 @@ GPT-Matrix; unabhängige Reviews in getrenntem Kontext.
 ## 10. Übergabe an die Provision (Teil von 2.5), 22.12.2026
 
 - [x] 10.1 Zustimmung von Tobias zum Vorschlag in design.md einholen und Antworten festhalten.
-- [ ] 10.2 Interne Abfrage aller fertigen Ergebnisse einer Firma ergänzen, `performedOn` mitliefern und prüfen.
-- [ ] 10.3 Testverbraucher mit den Fällen aus design.md, nur im Testcode.
+- [x] 10.2 Interne Abfrage aller fertigen Ergebnisse einer Firma ergänzen, `performedOn` mitliefern und prüfen.
+- [x] 10.3 Testverbraucher mit den Fällen aus design.md, nur im Testcode.
+  - 22.12.2026: `InstructionResultHandoffTest` mit 7 Tests. Volle Suite 647 Tests ohne Fehler, danach nur noch dieser Test
+    verschärft und erneut bestanden. Review (Opus 5.6, getrennter Kontext): kein Fehler im Produktivcode, drei Schwächen im
+    Test behoben. Gegenprobe: Ohne Firmenfilter schlägt der Test fehl. Keine Schemaänderung.
+  - 2.5 bleibt offen, bis Tobias den Test gesehen hat. P3 ist vor der echten Buchung zu klären.
