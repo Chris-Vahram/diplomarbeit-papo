@@ -324,3 +324,70 @@ Kundenantwort bleibt optional. Gemeinsamer Testverbraucher mit Tobias muss Origi
 einmalig verarbeiten; Zahlung, Bonus, Pool, Storno und Retouren bleiben eigene Firmenfragen.
 Die detaillierte Aufgaben- und Modellverteilung steht im
 [A–D-Aufgabenplan](../../../Specification/AUFGABENPLAN_2026-12.md#4c2--reihenfolge-a-bis-d).
+
+## B0 – Bestätigter Vertrag für die Firmenverwaltung, 22.12.2026
+
+Ersetzt die Empfehlungen der Planungsübergabe, wo sie abweichen. Entscheidungen von Chris:
+
+| Gegenstand | Entscheidung |
+|---|---|
+| Quellen | Nur `order-test:`-Fälle (`orderReference > 0`, `positionReference < 0`). Synthetische und stored-test-Fälle liefern über diese API 404, lesend und schreibend. |
+| Verfügbarkeit | Nur DEV/TEST. Im Normalbetrieb antwortet jede Route der Firma mit 404; Menüpunkt und Route gibt es im Frontend nur lokal (`isLocalDev`). Bestehende Fälle bleiben bearbeitbar, wenn `papo.instruction.pilot.articles` leer ist. |
+| Kundendaten | Name und volle Lieferadresse aus der Momentaufnahme der Bestellung, nur im Falldetail. Die Liste zeigt keine Kundendaten. |
+| Grund beim Zuteilen/Ersetzen | Optional, leer = kein Grund, sonst 3 bis 500 Zeichen. Neue nullable Spalte. |
+| Git | A ist lokal committet (`b2ffaa4`), B folgt als eigener Commit auf demselben Branch. |
+
+### REST-Vertrag
+
+Rolle `company`; Firma aus `CurrentCompany`, Bearbeiter aus `CurrentActor`. Alle Schreibzugriffe
+liefern das neue Detail zurück.
+
+| Route | Inhalt |
+|---|---|
+| `GET /api/company/instructions` | Zeilen, neueste zuerst (`createdAt`, dann `id`, absteigend) |
+| `GET /api/company/instructions/{id}` | Detail |
+| `PUT /api/company/instructions/{id}/assignment` | `{revision, partnerId, reason?}` → `replace` |
+| `POST /api/company/instructions/{id}/closure` | `{revision, reason}` → `closeWithoutEligiblePerson` |
+| `POST /api/company/instructions/{id}/correction` | `{revision, reason}` → `correctPilot` |
+
+- **Zeile:** `id, orderId, articleName, areaId, areaName, sellerId, sellerName, assignedPartnerId,
+  assignedPartnerName, status, corrected, createdAt`.
+- **Detail:** `row, revision, articleNumber, customerName, deliveryAddress, history[], candidates[],
+  result, correction`. `history`: Partnername, Zeitpunkt, Bearbeiter (`null` = automatisch), Grund.
+  `candidates` nur bei offenen Fällen: berechtigte Partner mit ID, Name, Partnernummer und Zahl offener
+  Bestelltestfälle, sortiert nach Last und ID wie bei der automatischen Wahl. `result`: Zeitpunkt,
+  Bearbeiter, Grund (nur beim Abschluss). `correction`: Zeitpunkt, Bearbeiter, Grund.
+- Artikelname und -nummer sind der heutige Stand, die Bestellposition speichert keinen Namen.
+- Der Auftragsbezug wird immer über Position, Auftrag **und** Firma gemeinsam gelesen. Fehlt die
+  Position, bleiben Artikel- und Kundenfelder `null`; der Fall bleibt bearbeitbar.
+
+### Umsetzung
+
+- `CompanyInstructionService` kapselt Lesen und die Prüfung „eigener Bestelltestfall“. Diese Prüfung ist
+  eine Zählabfrage: Ein vorab geladener Fall bliebe im Persistenzkontext und die Revisionsprüfung nach der
+  Firmensperre würde den alten Stand vergleichen. Die Herkunftsspalten sind unveränderlich, die Prüfung
+  braucht daher keine Sperre.
+- Die Schreibregeln bleiben in `CustomerInstructionService`. Kandidatenabfrage und Lastzählung aus A werden
+  dort zu gemeinsamen Hilfsmethoden; die Kandidatenliste im Detail liest ohne Sperre und ist ein Vorschlag.
+- Die Auswahl des bereits zugeteilten Partners ändert nichts und erzeugt keinen Verlauf. Die Oberfläche
+  bietet ihn nicht an.
+- Aktionen in der Oberfläche: offen → zuteilen/ersetzen; offen ohne Kandidaten → erfolglos abschließen;
+  Ergebnis ohne Korrektur → korrigieren. Nach jeder fachlich abgelehnten Aktion (400, 404, 409) lädt die
+  Ansicht den Fall neu, denn verlorene Berechtigung meldet `replace` mit 400.
+- Reihenfolge der Prüfungen: Betriebsmodus, Firma, Eingaben, Herkunft, danach die vorhandenen Regeln.
+  `revision` ist im DTO ein `Long` und Pflicht; ein fehlender Wert darf nicht als 0 gelten.
+- Ein Grund wird getrimmt und wie bei Abschluss und Korrektur auf Länge und NUL-Zeichen geprüft, mit
+  eigener Meldung.
+- Schema: `instruction_assignment.reason varchar(500) null`, durch Hibernate `update` ergänzt. Der alte
+  Stand ignoriert die Spalte; Rollback ohne SQL.
+
+- Filter: Status und Fachbereich als Auswahl, „Zugeteilt an“ als Textfilter. Eine Auswahl der Partner würde
+  sich mit jeder Zuteilung ändern und die gesetzten Filter löschen.
+
+### Abnahme
+
+Die Matrix der Planungsübergabe gilt mit diesen Ergänzungen: Fremde und nicht-`order-test:`-Fälle ergeben
+bei allen fünf Routen 404; Partnerrolle 403; Grund wird gespeichert und angezeigt; gepacktes Backend liefert
+404; fehlende Position bleibt sichtbar und zuteilbar; wiederholter Abschluss und wiederholte Korrektur
+liefern dasselbe Ergebnis; „Auslöser später aus“ wird im Test zur Laufzeit geprüft, weil DEV das Schema bei
+jedem Start neu anlegt; PostgreSQL-Upgrade A → B, Rollback auf A und erneutes B erhalten Fall und Verlauf.

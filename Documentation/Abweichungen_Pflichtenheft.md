@@ -497,6 +497,11 @@ den Verkaufsanteil. B erhält keinen Bonus. Die Bestätigung von C darf auch bei
 höchstens eine endgültige Bonusfreigabe auslösen. Eine spätere Retoure muss derselben Leistung
 zugeordnet werden können. Die Höhe der Korrektur ist fachlich zu klären.
 
+**Change B vom 22.12.2026, nur lokal.** Die Firma verwaltet Fälle aus lokalen Testbestellungen auf der Seite
+„Einschulungen“: zuteilen oder ersetzen, ohne berechtigte Person abschließen, einmal korrigieren. Ein Grund beim
+Zuteilen ist freiwillig. Das Falldetail zeigt Name und Lieferadresse aus der gespeicherten Bestellung. Außerhalb
+des Entwicklungs- und Testbetriebs ist die Funktion gesperrt. P2 und Q8 bleiben für den Echtbetrieb offen.
+
 ---
 
 ## A-13 — Bonuspool: Qualifikation und Zuführung
@@ -546,7 +551,7 @@ Zuführung in den Pool folgt mit der Buchung des Einschulungsbonus; dafür fehlt
 
 **Stand 19.12.2026:** Umgesetzt sind das Pool-Konto je Firma mit Stand, Verlauf und Summen nach Art (Seite
 „Provision“, Ansicht „Bonuspool“), manuelle Zuflüsse, Verwendungen und Korrekturen mit Grund sowie der Endstatus
-„Keine berechtigte Person“ im Einschulungsvorgang (nur Backend, da es noch keine Firmenansicht der Vorgänge gibt). Eine
+„Keine berechtigte Person“ im Einschulungsvorgang (Firmenansicht seit 22.12.2026 nur im lokalen Testbetrieb). Eine
 Verwendung über den Stand hinaus wird abgelehnt. Die automatische Zuführung des Einschulungsbonus fehlt weiterhin.
 
 **Rückfragen an die Firma:** [Fragen an die Firma, Abschnitt „Bonuspool“](Fragen_an_die_Firma.md).

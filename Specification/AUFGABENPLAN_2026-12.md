@@ -30,7 +30,7 @@ Erledigt: DOI mit Ermächtigung (Punkt 3), durchsichtiger Dialog (Punkt 2), 0C.1
 | 3C.2 | Datenexport Endkunden | Punkt 13 | XS | Chris | 3C.1, 2T | `add-customer-export` gemergt (#103), live geprüft (17.12.). Excel für bestätigte Portal-Endkunden, Suche und Filter über alle Seiten. |
 | 3T | Endkunden-Übersicht für die Firma | Punkt 4 | M | Tobias | 2T | umgesetzt (15.12.2026, `company-endcustomer-overview`; A-11) |
 | 4C | Datenmodell Schulung und Warenbesitz (Fachbereiche, Einschulungsberechtigung), nur Modell + Firmenpflege | §11, Modul B | L | Chris | 1C | `add-partner-training-model` Teil A (Schulungen) gemergt (PR #97). Doku-Aufgabe 3.2 erledigt (#102, A-12). B1 gemergt (#104). B2 gemergt (#106), CI grün (Pilot). Firmenfreigabe für Q1–Q3, Q5, Q7 und Q10 offen. |
-| 4C.2 | Einschulungsvorgang (Zuteilung, Status, Nachweis, Kundenmail) | §11.4–11.6 | M–L | Chris | 4C, **4T.1**; *Firmenregeln* | Pilot (#107, #115), Change A lokal vollständig abgenommen am 22.12. (28/28 Fokus, 613/613 Gesamt). B zur Planung bereit; produktiver Auslöser, Firmen-/Partneroberfläche, Nachweise und Mail offen. |
+| 4C.2 | Einschulungsvorgang (Zuteilung, Status, Nachweis, Kundenmail) | §11.4–11.6 | M–L | Chris | 4C, **4T.1**; *Firmenregeln* | Pilot (#107, #115), Change A lokal vollständig abgenommen am 22.12. (28/28 Fokus, 613/613 Gesamt). Change B (Firmenverwaltung) lokal abgenommen am 22.12.; produktiver Auslöser, Partneroberfläche, Nachweise und Mail offen. |
 | 4T.1 | Provision neu (PP-Basis, Karrierestufen, Bewegungen, „Vorläufige Werte“) | Punkt 8; §6, §10 | XL | Tobias | 1C; *Firmenregeln* | umgesetzt und archiviert (19.12.2026, PR #110), Annahmen K1–K6 bis zur Firmenantwort |
 | 4T.2 | Eigenbestellung des Partners | Punkt 1; §10.2 | M | Tobias | 4T.1 | erledigt, abgenommen und archiviert 19.12.2026 (`partner-internal-order`) |
 | 4T.3 | Partnerwebsite vereinfachen (Bild, Kontakt, Begrüßung; Freigabe durch Firma) | Punkt 14, 15 | L | Tobias | 3T | offen |
@@ -45,7 +45,7 @@ UID-Checkbox bei Selbstregistrierung (Punkt 11), Endkunde wird Partner (Punkt 17
 
 ## 4C.2 – Reihenfolge A bis D
 
-**A ist seit 22.12.2026 lokal angebunden und technisch abgenommen. Als Nächstes B planen.**
+**A und B sind seit 22.12.2026 lokal umgesetzt und technisch abgenommen. Als Nächstes C planen (C0).**
 Den produktiven Betrieb separat freigeben. Empfohlen ist die Aktivierung
 erst mit verfügbarer Firmenverwaltung, damit kein Fall unbeachtet bleibt. Die Kennzeichnungen 4C B1 und B2 bezeichnen die bereits
 umgesetzten Artikelmerkmale und die Besitzpflege. Die folgenden Buchstaben gehören zu 4C.2.
@@ -61,6 +61,9 @@ und [Prüffälle](../Documentation/Prueffaelle_Einschulung.md) vor jeder Teilfre
 | D · Kundenmail (S–M) | Nach Bestätigung genau einen dauerhaften Versandauftrag erzeugen. Fehler mit Wiederholung prüfen, ohne die Bestätigung zu verlieren. | Bestätigungsereignis aus C. Bestehende Testumleitung beibehalten. Text und Empfänger abstimmen. Kundenantwort optional, Link separat. |
 
 ### Arbeitsplan für die nächste Sitzung ab 22.12.2026
+
+**Nachtrag 22.12.2026:** B0 bis B3 sind erledigt (OpenSpec-Aufgaben 6.1 bis 6.5). Die Zeilen zu B
+beschreiben den Plan vor der Umsetzung. Weiter mit C0.
 
 Die offene OpenSpec-Änderung `add-customer-instruction-process` steht nach A bei **12/21 Aufgaben**.
 5.5 einschließlich 5.5.1–5.5.4 ist erledigt. 5.2 und 2.2 betreffen die spätere produktive
@@ -79,6 +82,10 @@ Implementierungsaufgaben. `tasks.md` bleibt der Fortschrittsnachweis.
 | Gemeinsame Abnahme mit 4T.1 | Testverbraucher und Korrektur mit Tobias, Wiederholung, Storno/Retoure, Zahlung und Pool sauber trennen. 5.2/2.2 und 1.1/1.2 anhand der Firmenantworten schließen; 2.5/3.2 abnehmen. | Testvertrag nach C/D, produktiver Bonus und Rückabwicklung warten auf P1/P3 und BP1–BP8. |
 
 #### Modell- und Aufgabenverteilung für die nächsten Pakete
+
+**Änderung durch Chris am 22.12.2026:** In Claude-Sitzungen übernimmt hauptsächlich Claude Opus 5.6
+Planung, Backend, Frontend und Tests. Plan-, Diff- und Sicherheitsreviews laufen weiter unabhängig in
+getrenntem Kontext. Die folgende Matrix gilt für Codex-Sitzungen.
 
 Die gespeicherte Modellmatrix aus AGENTS.md gilt weiter. Modelle werden pro klar abgegrenztem
 Auftrag eingesetzt und nur so weit parallelisiert, wie die Schreibbereiche getrennt sind.

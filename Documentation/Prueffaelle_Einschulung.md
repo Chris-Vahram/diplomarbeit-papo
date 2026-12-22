@@ -60,7 +60,10 @@ Verkäufers wird B zugeteilt. Beim folgenden Gleichstand entscheidet die Partner
 Wiederholung derselben Bestellpositionsmeldung ändert die Zuteilung nicht, auch nach manuellem Ersatz.
 Die Firmenfragen zu Q8, P2, P4 und den späteren Bonusregeln bleiben für den Echtbetrieb offen.
 
-## Prüffälle für die nächste Planung der Firmenverwaltung B
+## Prüffälle für die Firmenverwaltung B
+
+**Stand 22.12.2026:** Lokal umgesetzt und geprüft. Chris hat entschieden: nur Fälle aus lokalen
+Testbestellungen in DEV/TEST, Kundenname und volle Lieferadresse im Falldetail, Grund beim Zuteilen optional.
 
 Die Fallanlage aus echten lokalen Testbestellungen ist technisch abgenommen. Für B sollen
 die folgenden Szenarien bei der Spezifikationsfreigabe in die konkrete API-/Browser-Abnahme

@@ -160,3 +160,35 @@ enthält die Ausführungsreihenfolge B0–B3, C, D und die gespeicherte Modell-/
   geprüft, `openspec validate add-customer-instruction-process --strict` sowie `git diff --check`
   erfolgreich. Aufgaben bleiben 12/21; in dieser Übergabearbeit keine Backend- oder Frontendänderung
   und keine erneute Laufzeitprüfung.
+
+## 6. Change B – Firmenverwaltung (Teil von 2.3 und 3.1), 22.12.2026
+
+Vertrag: design.md, Abschnitt „B0“. Umsetzung mit Claude Opus 5.6 auf Wunsch von Chris statt der
+GPT-Matrix; unabhängige Reviews in getrenntem Kontext.
+
+- [x] 6.1 B0: Entscheidungen von Chris, REST-Vertrag und Szenarien festhalten.
+- [x] 6.2 Unabhängiger Planreview, Befunde einarbeiten.
+  - 22.12.2026, Opus 5.6 in getrenntem Kontext, nur lesend: keine Blocker. Eingearbeitet: Pflichtfeld `revision`,
+    Neuladen auch nach 400, NUL-Prüfung beim Grund, Prüfreihenfolge, Laufzeittest für den Auslöser, fehlende Position und Wiederholungen.
+- [x] 6.3 B1: Firmen-API, Grund im Verlauf, gemeinsame Kandidatenabfrage. REST-Tests für Rechte, Mandanten, Herkunft, Revision, Konkurrenz, Abschluss und Korrektur.
+- [x] 6.4 B2: Seite „Einschulungen“ mit Liste, Filtern, Detail und Aktionen, nur lokal sichtbar.
+- [x] 6.5 B3: Vollständiger Backend-Build, unabhängiger Diff- und Sicherheitsreview, Browser 1280/390 px, PostgreSQL-Upgrade/Rollback, gepacktes Backend liefert 404, Doku und Handoff.
+
+### Prüfung von Change B, 22.12.2026
+
+- **Tests:** 620 Tests, 0 Fehler, 0 Fehlschläge, 0 übersprungen (JDK 21, `./mvnw test`, in zwei parallelen
+  Hälften mit 341 und 279 Tests auf Port 8091 und 8092). Neu ist `CompanyInstructionResourceTest` mit 7 Tests,
+  nach den Reviewkorrekturen erneut bestanden. `./mvnw -DskipTests package` erfolgreich.
+- **Diff- und Sicherheitsreview** (Opus 5.6, getrennter Kontext, nur lesend): keine Blocker, keine
+  Sicherheitsbefunde. Behoben: verspätete Detailantwort konnte einen geschlossenen Dialog wieder öffnen oder
+  einen neueren Stand ersetzen; Zuteilung löschte gesetzte Filter. Tests für Kundennamen in der Liste und
+  Bestellung einer fremden Firma ergänzt.
+- **Browser** (Chromium, 1280 und 390 px, echte lokale Testbestellungen): Liste, Filter, Zuteilung, Konflikt mit
+  Neuladen, Doppelklick mit genau einer Anfrage, Abschluss, Korrektur, Escaping, Firma Zwei leer, Partner ohne
+  Menüpunkt. Kein seitliches Scrollen der Seite; die Tabelle ist bei 1280 px 9 px breiter als ihr Rahmen und
+  scrollt darin.
+- **PostgreSQL 16**, gepackte Stände A (`b2ffaa4`) → B → A → B auf eigener Probedatenbank: Fall, Verlauf und Grund
+  bleiben erhalten, A schreibt nach dem Rollback weiter. Kein SQL nötig.
+- **Normalbetrieb:** Das gepackte Backend liefert für alle fünf Routen 404, auch mit gesetzter Artikelliste.
+- 2.3 und 3.1 bleiben offen: Partnerannahme, Nachweis und Partneransicht gehören zu C. Die visuelle Abnahme
+  durch Tobias steht aus.

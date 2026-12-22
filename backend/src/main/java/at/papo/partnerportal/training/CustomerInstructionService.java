@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -39,6 +40,8 @@ public class CustomerInstructionService {
     }
 
     public enum Outcome { DURCHGEFUEHRT, KEINE_BERECHTIGTE_PERSON }
+
+    static final String AUTOMATIC = "pilot-automatic";
 
     enum Relevance { RELEVANT, EXCLUDED, UNRESOLVED }
 
@@ -193,33 +196,54 @@ public class CustomerInstructionService {
         instruction.status = CustomerInstruction.Status.ZUTEILUNG_ERFORDERLICH;
         instruction.persist();
         if (trainingService.eligibleForInstruction(seller, area)) {
-            assign(instruction, seller, "pilot-automatic");
+            assign(instruction, seller, AUTOMATIC, null);
         } else if (orderPilot) {
-            var candidates = Partner.<Partner>find("""
-                    company = ?1 and id in (select o.partner.id from PartnerOwnership o
-                        where o.company = ?1 and o.specialistArea = ?2 and o.endedOn is null)
-                    order by id
-                    """, company, area).withLock(LockModeType.PESSIMISTIC_WRITE).list();
+            var candidates = ownersInArea(company, area, LockModeType.PESSIMISTIC_WRITE);
             candidates.forEach(entityManager::refresh);
-            var counts = entityManager.createQuery("""
-                    select i.assignedPartner.id, count(i) from CustomerInstruction i
-                    where i.company = :company and i.orderReference > 0 and i.positionReference < 0
-                        and i.status = :status group by i.assignedPartner.id
-                    """, Object[].class).setParameter("company", company)
-                    .setParameter("status", CustomerInstruction.Status.ZUGETEILT).getResultList();
-            Map<Long, Long> workload = new HashMap<>();
-            counts.forEach(row -> workload.put((Long) row[0], (Long) row[1]));
+            Map<Long, Long> workload = openOrderCases(company);
             candidates.stream().filter(p -> trainingService.eligibleForInstruction(p, area))
                     .min(Comparator.comparingLong((Partner p) -> workload.getOrDefault(p.id, 0L))
                             .thenComparing(p -> p.id))
-                    .ifPresent(p -> assign(instruction, p, "pilot-automatic"));
+                    .ifPresent(p -> assign(instruction, p, AUTOMATIC, null));
         }
         entityManager.flush();
         return Optional.of(dto(instruction));
     }
 
+    // Partners of the company with running ownership in the area. Eligibility is checked separately.
+    List<Partner> ownersInArea(CompanyProfile company, SpecialistArea area, LockModeType lock) {
+        return Partner.<Partner>find("""
+                company = ?1 and id in (select o.partner.id from PartnerOwnership o
+                    where o.company = ?1 and o.specialistArea = ?2 and o.endedOn is null)
+                order by id
+                """, company, area).withLock(lock).list();
+    }
+
+    // Open assigned cases of the local order source per partner.
+    Map<Long, Long> openOrderCases(CompanyProfile company) {
+        Map<Long, Long> workload = new HashMap<>();
+        entityManager.createQuery("""
+                select i.assignedPartner.id, count(i) from CustomerInstruction i
+                where i.company = :company and i.orderReference > 0 and i.positionReference < 0
+                    and i.status = :status group by i.assignedPartner.id
+                """, Object[].class).setParameter("company", company)
+                .setParameter("status", CustomerInstruction.Status.ZUGETEILT).getResultList()
+                .forEach(row -> workload.put((Long) row[0], (Long) row[1]));
+        return workload;
+    }
+
     @Transactional
     public Assignment replace(Long companyId, Long caseId, long expectedRevision, Long partnerId, String actor) {
+        return replace(companyId, caseId, expectedRevision, partnerId, actor, null);
+    }
+
+    @Transactional
+    public Assignment replace(Long companyId, Long caseId, long expectedRevision, Long partnerId, String actor,
+            String reason) {
+        String text = reason == null || reason.isBlank() ? null : reason.strip();
+        if (text != null && !validReason(text)) {
+            throw new ApiException(400, "Der Grund muss 3 bis 500 Zeichen lang sein.");
+        }
         if (!positive(partnerId) || !validReference(actor)) {
             throw new ApiException(400, "Partner und Bearbeiter angeben.");
         }
@@ -236,7 +260,7 @@ public class CustomerInstructionService {
             throw new ApiException(400, "Der Partner ist für diesen Fachbereich nicht einschulungsberechtigt.");
         }
         if (instruction.assignedPartner == null || !instruction.assignedPartner.id.equals(partnerId)) {
-            assign(instruction, partner, actor);
+            assign(instruction, partner, actor, text);
             entityManager.flush();
         }
         return dto(instruction);
@@ -299,12 +323,7 @@ public class CustomerInstructionService {
         }
         checkRevision(instruction, expectedRevision);
         // Ownership changes take the company lock. Training changes take the partner lock.
-        var candidates = Partner.<Partner>find("""
-                company = ?1 and id in (select o.partner.id from PartnerOwnership o
-                    where o.company = ?1 and o.specialistArea = ?2 and o.endedOn is null)
-                order by id
-                """, instruction.company, instruction.specialistArea)
-                .withLock(LockModeType.PESSIMISTIC_WRITE).list();
+        var candidates = ownersInArea(instruction.company, instruction.specialistArea, LockModeType.PESSIMISTIC_WRITE);
         candidates.forEach(entityManager::refresh);
         entityManager.refresh(instruction.specialistArea);
         if (candidates.stream().anyMatch(p -> trainingService.eligibleForInstruction(p, instruction.specialistArea))) {
@@ -369,13 +388,17 @@ public class CustomerInstructionService {
 
     private static String validateReason(String reason, String actor) {
         String text = reason == null ? "" : reason.strip();
-        if (text.length() < 3 || text.length() > 500 || text.indexOf(0) >= 0) {
+        if (!validReason(text)) {
             throw new ApiException(400, "Bitte einen Grund angeben.");
         }
         if (!validReference(actor)) {
             throw new ApiException(400, "Partner und Bearbeiter angeben.");
         }
         return text;
+    }
+
+    private static boolean validReason(String text) {
+        return text.length() >= 3 && text.length() <= 500 && text.indexOf(0) < 0;
     }
 
     private static void rejectClosed(CustomerInstruction instruction) {
@@ -446,13 +469,14 @@ public class CustomerInstructionService {
         return result;
     }
 
-    private static void assign(CustomerInstruction instruction, Partner partner, String actor) {
+    private static void assign(CustomerInstruction instruction, Partner partner, String actor, String reason) {
         instruction.assignedPartner = partner;
         instruction.status = CustomerInstruction.Status.ZUGETEILT;
         InstructionAssignment history = new InstructionAssignment();
         history.instruction = instruction;
         history.partner = partner;
         history.assignedBy = actor;
+        history.reason = reason;
         history.persist();
     }
 

@@ -5,7 +5,27 @@ Stabile Regeln stehen in `AGENTS.md` und `CLAUDE.md`. Der beschlossene/noch zu
 beschließende Ausbau ist in [PRODUCT_COMPLETION_PLAN.md](PRODUCT_COMPLETION_PLAN.md)
 geordnet. Dieses Dokument bleibt der einzige operative Session-Handoff.
 
-## Stand 22.12.2026 — hier einsteigen
+## Stand 22.12.2026 (B abgeschlossen) — hier einsteigen
+
+**Change A und B von 4C.2 sind lokal abgenommen** auf `feat/instruction-order-source`, je ein Commit
+(A: `b2ffaa4`). Nicht gepusht, kein PR. `prompt-register.md`, `.agents/skills/*`, Screenshots und die beiden
+Stashes sind unverändert lokal.
+
+- **B:** Seite „Einschulungen“ der Firma mit Liste, Filtern, Detail, Zuteilen/Ersetzen (Grund optional),
+  Abschluss ohne berechtigte Person und einmaliger Korrektur. Nur Fälle aus lokalen Testbestellungen, nur
+  DEV/TEST; gepackt antwortet die API mit 404 und der Menüpunkt fehlt.
+- **Vertrag und Prüfbelege:** `design.md` Abschnitt B0 und `tasks.md` Abschnitt 6 im Change
+  `add-customer-instruction-process`.
+- **Lokal ausprobieren:** Backend mit `PAPO_INSTRUCTION_PILOT_ARTICLES=1:<Artikel-ID>` starten. Der Artikel
+  braucht Fachbereich und „Einschulung erforderlich“. DEV legt die Datenbank bei jedem Start neu an.
+- **Modelle:** In Claude-Sitzungen hauptsächlich Opus 5.6 (Chris, 22.12.2026).
+
+**Nächster Schritt: C0** (Partnerablauf und Nachweis planen). Vorher mit Chris klären: P4 (persönliche
+Bestätigung trotz gemeinsamem Partnerkonto) als Pilotannahme, Status für Annahme/Termin/Durchführung,
+Neuzuteilung nach Annahme, erlaubte Belege. Danach D (Kundenmail). 2.2, 5.2, Q8, P2, P4, P1 und P3 bleiben
+für den Echtbetrieb bei Firma und Tobias offen.
+
+## Stand 22.12.2026 (vor B) — vorheriger Stand
 
 **Change A lokal abgeschlossen.** Auf `feat/instruction-order-source` (HEAD `7cfd1723`)
 liegt die gesamte bisherige Umsetzung uncommittet. Bestehende Änderungen, Stashes, das private
@@ -86,7 +106,7 @@ scheiterte am Modelllimit; der unabhängige B0-Planreview ist künftig noch durc
 
 | Change | Stand | Nächster Schritt / Eigentümer |
 |---|---:|---|
-| `add-customer-instruction-process` | 12/21 | Chris: B0 jetzt planungsbereit. C/D danach. 5.2 und 2.2 warten auf produktive Abstimmung. |
+| `add-customer-instruction-process` | 17/26 | Chris: A und B lokal fertig, C0 als Nächstes, danach D. 5.2 und 2.2 warten auf produktive Abstimmung. |
 | `add-partner-training-model` | 16/18 | Chris/Firma: 4.3/4.5, akzeptierte Besitzbelege und Wiederfreigabe klären; Pilot bereits umgesetzt. |
 | `unify-shop-publication` | 21/21 | Tobias: vollständig laut OpenSpec; Status/Archivierung mit ihm abgleichen. |
 | `send-order-emails` | 5/6 | Echte Empfänger und abschließender Zustellnachweis nach Freigabe. |

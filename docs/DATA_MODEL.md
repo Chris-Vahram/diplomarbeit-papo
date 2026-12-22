@@ -373,7 +373,13 @@ gespeicherte Bestellmomentaufnahmen und eine ausdrücklich bestätigte Liste von
 die Fallanlage erfolgt im selben Transaktionskontext wie die Bestellung. Berechtigter Verkäufer
 zuerst, sonst berechtigter Ersatz mit geringster offener Bestelltestlast, bei Gleichstand kleinste ID.
 Keine neue Schemaänderung. Der Auslöser ist standardmäßig aus und auf DEV/TEST begrenzt.
-Die spätere dauerhafte produktive Herkunftskennung, Firmen-/Partneroberfläche, echter
+
+**Firmenverwaltung B, 22.12.2026:** `instruction_assignment.reason` (nullable, höchstens 500 Zeichen)
+speichert den optionalen Grund einer manuellen Zuteilung. Die Firmen-API `/api/company/instructions`
+liest und ändert nur Bestelltestfälle der eigenen Firma, ausschließlich in DEV/TEST. Name und
+Lieferadresse des Endkunden kommen aus der Momentaufnahme der Bestellung.
+
+Die spätere dauerhafte produktive Herkunftskennung, Partneroberfläche, echter
 Identitätsnachweis, Kundenmail und Provisionsbuchung sind noch offen. Siehe A–D im
 [Aufgabenplan](../Specification/AUFGABENPLAN_2026-12.md#4c2--reihenfolge-a-bis-d).
 

@@ -44,3 +44,10 @@ Die Firma kann die Zuteilung über den vorhandenen internen Vorgang ändern. Ohn
 bleibt der Fall offen. Chris erlaubt die dafür notwendigen lokalen Änderungen am gemeinsamen
 Bestellcode von Tobias. Der produktive Herkunftsvertrag, Q8 und P2 warten weiterhin auf die
 Abstimmung beziehungsweise Firmenfreigabe. B beginnt nach bestandener technischer A-Abnahme.
+
+## Change B – Firmenverwaltung, 22.12.2026
+
+Die Firma erhält die Ansicht „Einschulungen“ für Fälle aus lokalen Testbestellungen: Liste mit Filtern,
+Falldetail, Zuteilen/Ersetzen mit optionalem Grund, erfolgloser Abschluss und einmalige Korrektur.
+Nur in DEV/TEST. Eine neue nullable Spalte `instruction_assignment.reason`. Keine Bestätigung,
+kein Nachweis, keine Mail und keine Bonusbuchung.

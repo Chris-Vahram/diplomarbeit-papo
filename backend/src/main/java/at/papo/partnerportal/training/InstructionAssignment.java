@@ -28,4 +28,8 @@ public class InstructionAssignment extends PanacheEntity {
 
     @Column(nullable = false, updatable = false)
     public String assignedBy;
+
+    // Optional reason of a manual assignment by the company; null for automatic ones.
+    @Column(updatable = false, length = 500)
+    public String reason;
 }

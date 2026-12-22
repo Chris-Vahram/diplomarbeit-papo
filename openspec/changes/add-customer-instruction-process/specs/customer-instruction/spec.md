@@ -134,9 +134,7 @@ for stored test positions SHALL also apply to this source. Existing orders SHALL
 The local order integration SHALL prefer the eligible seller. Otherwise it SHALL select an eligible
 replacement in the same company and Fachbereich by the fewest open assigned cases from the local
 order source, then by the lowest partner ID. Eligibility and case load SHALL be determined under
-lock using the current 4C rules and persisted assignments. The company SHALL retain the existing
-internal ability to replace the assignee subject to revision and eligibility checks. A lack of
-eligible candidates SHALL leave the case open for assignment.
+lock using the current 4C rules and persisted assignments.
 
 #### Scenario: Seller has precedence
 - **WHEN** both seller and replacement are eligible and the replacement has fewer open local order cases
@@ -150,5 +148,46 @@ eligible candidates SHALL leave the case open for assignment.
 
 #### Scenario: No eligible replacement or stale reassignment
 - **WHEN** no replacement is eligible
-- **THEN** the case remains `ZUTEILUNG_ERFORDERLICH` and no automatically released outcome exists
-- **AND** when the company validly changes an assignment, the previous assignee cannot confirm using the old revision
+- **THEN** the case remains `ZUTEILUNG_ERFORDERLICH` for assignment by the company and no automatically released outcome exists
+- **AND** the company can still replace the assignee subject to revision and eligibility checks; after a valid change the previous assignee cannot confirm using the old revision
+
+### Requirement: Company manages local order cases
+In development and test mode the system SHALL let a company user list, inspect, assign, close and correct
+the instruction cases of the own company that originate from the local order path. In normal packaged mode
+these functions SHALL be unavailable. Company and actor SHALL come from the login only.
+
+#### Scenario: List and detail
+- **WHEN** a company user opens the instruction list and a case created by a local test order
+- **THEN** the list shows order, article, Fachbereich, seller, assigned partner, status and creation time without customer data
+- **AND** the detail adds the customer name and delivery address stored with the order, the assignment history, the current eligible candidates and any result and correction
+
+#### Scenario: Other sources and tenants
+- **WHEN** a company user reads or changes a case of another company, a synthetic case or a stored test case
+- **THEN** the system returns 404 and changes nothing
+- **AND** order data is only shown if position, order and company match together
+
+#### Scenario: Access by a partner or in normal mode
+- **WHEN** a partner user calls the company instruction functions
+- **THEN** the system returns 403
+- **AND** in normal packaged mode a company user receives 404
+
+#### Scenario: Trigger disabled later
+- **WHEN** the local order trigger is switched off after cases were created
+- **THEN** the existing cases remain visible and editable in development and test mode
+
+### Requirement: Company assignment with optional reason
+The system SHALL store an optional reason of 3 to 500 characters with each manual assignment and SHALL
+recheck revision, status and eligibility when saving.
+
+#### Scenario: Manual replacement
+- **WHEN** the company assigns another eligible partner at the current revision, with or without a reason
+- **THEN** the same case shows the new partner and the history shows partner, time, actor and the reason if given
+- **AND** automatic assignments are shown as automatic
+
+#### Scenario: Stale or competing assignment
+- **WHEN** two assignments are submitted with the same revision
+- **THEN** one succeeds and the other returns 409 without a history entry
+
+#### Scenario: Candidate lost eligibility
+- **WHEN** a suggested candidate is no longer eligible at saving
+- **THEN** the assignment is rejected and the case stays unchanged
