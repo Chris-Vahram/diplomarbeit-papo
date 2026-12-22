@@ -5,10 +5,11 @@ Stabile Regeln stehen in `AGENTS.md` und `CLAUDE.md`. Der beschlossene/noch zu
 beschließende Ausbau ist in [PRODUCT_COMPLETION_PLAN.md](PRODUCT_COMPLETION_PLAN.md)
 geordnet. Dieses Dokument bleibt der einzige operative Session-Handoff.
 
-## Stand 22.12.2026 (D abgeschlossen) — hier einsteigen
+## Stand 22.12.2026 (4C.2 A bis D gemergt) — hier einsteigen
 
-**Change A bis D von 4C.2 sind lokal abgenommen** auf `feat/instruction-order-source`, je ein Commit
-(A: `b2ffaa4`, B: `51d1407`, C: `7230a2e`, D: `57b1b72`), danach die Korrekturen aus dem Codex-Gesamtreview. Nicht gepusht, kein PR. `prompt-register.md`, `.agents/skills/*`, Screenshots und die beiden
+**Change A bis D von 4C.2 sind lokal abgenommen**, je ein Commit
+(A: `b2ffaa4`, B: `51d1407`, C: `7230a2e`, D: `57b1b72`), danach die Korrekturen aus dem Codex-Gesamtreview. **PR #119 ist seit 22.12.2026 auf `main` (`e251250`) und deployt.** Deploy grün; öffentliche Seiten 200, Firmenprofil- und
+Einschulungsrouten ohne Login 401. Mit Login wurde auf der VM nicht geprüft. `prompt-register.md`, `.agents/skills/*`, Screenshots und die beiden
 Stashes sind unverändert lokal.
 
 - **B:** Seite „Einschulungen“ der Firma mit Liste, Filtern, Detail, Zuteilen/Ersetzen (Grund optional),
@@ -26,8 +27,7 @@ Stashes sind unverändert lokal.
   braucht Fachbereich und „Einschulung erforderlich“. DEV legt die Datenbank bei jedem Start neu an.
 - **Modelle:** In Claude-Sitzungen hauptsächlich Opus 5.6 (Chris, 22.12.2026).
 
-**Nächster Schritt: 2.5**, Übergabe von Ergebnis und Korrektur mit Tobias an einem Testverbraucher prüfen. Davor oder
-danach entscheidet Chris über Push und PR. Offen bleiben 1.1, 1.2, 2.2, 5.2 und der Abschluss 3.2; Q8, P2, P4, P1 und P3
+**Nächster Schritt: 2.5**, Übergabe von Ergebnis und Korrektur mit Tobias an einem Testverbraucher prüfen. Offen bleiben 1.1, 1.2, 2.2, 5.2 und der Abschluss 3.2; Q8, P2, P4, P1 und P3
 liegen für den Echtbetrieb bei Firma und Tobias. Gegenbestätigung durch den Endkunden ist ein späterer eigener Schritt.
 Fachliche Fragen stellt Claude Chris sofort im Auswahlfenster (Wunsch vom 22.12.2026).
 
