@@ -230,3 +230,37 @@ always with the name of the performing person, the date and the explicit confirm
 - **WHEN** the identical confirmation is sent twice, also concurrently
 - **THEN** one confirmation and one proof exist
 - **AND** a different confirmation of the same case returns 409
+
+### Requirement: Notify after confirmation
+The system SHALL queue one e-mail to the end customer and one to the company in the same transaction as the
+confirmation of a local order case and SHALL send them through the existing outbox with its test redirection and retries.
+
+#### Scenario: Confirmed with a paper form
+- **WHEN** the partner confirms with note and paper form
+- **THEN** the end customer receives article, order number, date, performing person, partner, note, company contact and the form as attachment
+- **AND** the company receives the same facts and the customer name without attachment
+
+#### Scenario: Notice before confirming
+- **WHEN** the partner opens the confirmation form
+- **THEN** it states that note and paper form are sent to the end customer
+
+#### Scenario: Delivery problem or missing address
+- **WHEN** sending fails or the end customer has no valid address
+- **THEN** the confirmation stays valid and the company sees the reason in the case
+- **AND** the company can send again, also after adding an address, and concurrent requests queue the mail once
+
+### Requirement: Correction notice to the end customer
+After a correction the system SHALL inform the end customer if the first e-mail was already sent, and SHALL include
+the reason only if the company chose so for this case.
+
+#### Scenario: Corrected after sending
+- **WHEN** the company corrects a confirmed case whose customer e-mail was sent
+- **THEN** exactly one correction e-mail goes to the end customer, without the reason unless it was selected
+
+#### Scenario: Corrected before sending
+- **WHEN** the customer or company e-mail is still waiting, clearly failed or was skipped
+- **THEN** it is stopped, no correction e-mail is sent and the case shows why
+
+#### Scenario: Delivery unknown
+- **WHEN** an attempt of the first customer e-mail ended without a clear answer and the company corrects the case
+- **THEN** the first e-mail is not repeated and the correction e-mail is sent

@@ -6,6 +6,7 @@ import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.category.SpecialistArea;
 import at.papo.partnerportal.common.Address;
 import at.papo.partnerportal.customer.Kunde;
+import at.papo.partnerportal.mail.InstructionEmail;
 import at.papo.partnerportal.order.Order;
 import at.papo.partnerportal.order.OrderItem;
 import at.papo.partnerportal.partner.Partner;
@@ -87,6 +88,7 @@ abstract class InstructionCaseTestBase {
         if (previousConfig == null) System.clearProperty(PILOT_ARTICLES);
         else System.setProperty(PILOT_ARTICLES, previousConfig);
         QuarkusTransaction.requiringNew().run(() -> {
+            InstructionEmail.delete("instruction.specialistArea.id", areaId);
             InstructionProof.delete("instruction.specialistArea.id", areaId);
             InstructionAssignment.delete("instruction.specialistArea.id", areaId);
             CustomerInstruction.delete("specialistArea.id", areaId);

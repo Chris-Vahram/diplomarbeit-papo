@@ -58,3 +58,10 @@ Der zugeteilte Partner sieht seine Fälle aus lokalen Testbestellungen unter „
 trägt optional einen Termin ein und bestätigt die Durchführung per Onlineformular oder hochgeladenem
 Papierformular. Die Firma sieht Annahme, Termin und Nachweis im Fall. Nur DEV/TEST. Neue Tabelle
 `instruction_proof` und drei nullable Spalten an `instruction_assignment`. Keine Kundenmail, keine Bonusbuchung.
+
+## Change D – Mails nach der Bestätigung, 22.12.2026
+
+Nach einer bestätigten Einschulung erhalten Endkunde und Firma eine E-Mail, der Endkunde mit Bemerkung und
+Papierformular. Korrigiert die Firma später, bekommt der Endkunde eine Korrekturmail. Die Firma sieht den Versandstatus
+im Fall und kann erneut senden. Neue Tabelle `instruction_email`, zwei optionale Kontaktfelder im Firmenprofil. Kein
+Link zur Gegenbestätigung, keine Bonusbuchung.

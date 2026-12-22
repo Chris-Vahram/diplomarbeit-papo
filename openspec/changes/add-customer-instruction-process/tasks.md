@@ -8,7 +8,7 @@
 - [x] 2.1 Implement and verify the internal persisted case, assignment history, entitlement checks and synthetic confirmation with idempotent handoff for standalone articles with quantity one. Test company-controlled replacement, tenant isolation and competing requests.
 - [ ] 2.2 Connect 4C eligibility and the production order source agreed with Tobias and approved by the company. Verify missing historical facts and exclusion handling without inferring current catalog data. Local test acceptance is tracked in 5.5.
 - [x] 2.3 Implement company assignment, partner acceptance and proof with server-side permissions. Test cross-partner denial, invalid files, stale confirmation and reassignment.
-- [ ] 2.4 Add durable customer notification and retries under existing mail redirection. Test delivery failure, retry and no customer response.
+- [x] 2.4 Add durable customer notification and retries under existing mail redirection. Test delivery failure, retry and no customer response.
 - [ ] 2.5 Verify the handoff with Tobias using a test consumer. Resolve P3 before real integration. Actual bonus posting remains separate.
 
 ## 3. Essential verification
@@ -219,3 +219,31 @@ GPT-Matrix; unabhängige Reviews in getrenntem Kontext.
   Nachweis bleiben erhalten, B schreibt nach dem Rollback weiter. Kein SQL nötig.
 - **Normalbetrieb:** Das gepackte Backend liefert für alle Firmen- und Partnerrouten 404.
 - 2.3 und 3.1 sind damit für den lokalen Piloten erfüllt. P4 und die visuelle Abnahme durch Tobias bleiben offen.
+
+## 8. Change D – Mails nach der Bestätigung (2.4), 22.12.2026
+
+- [x] 8.1 D0: Entscheidungen, Mailtexte, Vertrag und Szenarien festhalten.
+- [x] 8.2 Unabhängiger Planreview, Befunde einarbeiten.
+  - 22.12.2026, Opus 5.6 in getrenntem Kontext, nur lesend: drei Blocker (Wettlauf zwischen Versand und Korrektur,
+    Fehler beim Aufbereiten, Wiederbeleben gestoppter Mails) und drei weitere Befunde im Vertrag behoben. Drei
+    fachliche Fragen hat Chris entschieden.
+- [x] 8.3 Outbox, Mailinhalte, Korrekturmail, erneutes Senden, Kontaktfelder im Firmenprofil; Telefonnummer auch nach der Bestätigung; Tests.
+- [x] 8.4 Versandstatus, Auswahl „Grund mitteilen“, Hinweis im Partnerformular, Kontaktfelder in der Oberfläche.
+- [x] 8.5 Vollständige Tests, Paketbuild, Diff- und Sicherheitsreview, Browser mit Mailpit, PostgreSQL-Upgrade/Rollback, Doku und Handoff.
+
+### Prüfung von Change D, 22.12.2026
+
+- **Tests:** 638 Tests auf dem Endstand, 0 Fehler, 0 Fehlschläge, 0 übersprungen (JDK 21, `./mvnw test`, zwei parallele
+  Hälften mit 313 und 325 Tests). Neu ist `InstructionEmailTest` mit 11 Tests: Inhalt und Anhang, Korrektur vor, während
+  und nach dem Versand, unklare Zustellung, Absturz, Wiederholung, Rechte und Kontaktfelder. `./mvnw -DskipTests package`
+  erfolgreich.
+- **Diff- und Sicherheitsreview** (Opus 5.6, getrennter Kontext, nur lesend): keine Lücke bei Mandanten, Rollen oder
+  Einschleusung. Ein Blocker behoben: Die Größenmeldung des Mailclients wurde nicht als „Anhang zu groß“ erkannt. Außerdem
+  behoben: weitere eindeutige Serverfehler, Wiederholung nach einer Korrektur, Verlust einer begonnenen Korrektur beim
+  erneuten Senden, fehlender Logeintrag bei Aufbereitungsfehlern. Das Review lief vor diesen Korrekturen.
+- **Browser** (Chromium, 1280 px, Firmenansicht auch 390 px) mit echten lokalen Testbestellungen und Mailpit: Mail mit
+  Anhang, Firmenmail, gestoppte Mails, Korrekturmail mit Grund, erneutes Senden nach ergänzter Adresse, Kontaktfelder.
+- **PostgreSQL 16**, gepackte Stände C (`7230a2e`) → D → C → D auf eigener Probedatenbank: Fall, Mailzeile und
+  Kontaktfeld bleiben erhalten, C schreibt nach dem Rollback weiter. Kein SQL nötig.
+- **Normalbetrieb:** Das gepackte Backend liefert für alle Routen 404 und erzeugt daher keine Einschulungsmails.
+- Nicht geprüft: Annahme großer Anhänge durch den echten Mailserver. Mailtexte sind von Chris freigegeben, nicht von der Firma.

@@ -5,10 +5,10 @@ Stabile Regeln stehen in `AGENTS.md` und `CLAUDE.md`. Der beschlossene/noch zu
 beschließende Ausbau ist in [PRODUCT_COMPLETION_PLAN.md](PRODUCT_COMPLETION_PLAN.md)
 geordnet. Dieses Dokument bleibt der einzige operative Session-Handoff.
 
-## Stand 22.12.2026 (C abgeschlossen) — hier einsteigen
+## Stand 22.12.2026 (D abgeschlossen) — hier einsteigen
 
-**Change A, B und C von 4C.2 sind lokal abgenommen** auf `feat/instruction-order-source`, je ein Commit
-(A: `b2ffaa4`, B: `51d1407`). Nicht gepusht, kein PR. `prompt-register.md`, `.agents/skills/*`, Screenshots und die beiden
+**Change A bis D von 4C.2 sind lokal abgenommen** auf `feat/instruction-order-source`, je ein Commit
+(A: `b2ffaa4`, B: `51d1407`, C: `7230a2e`). Nicht gepusht, kein PR. `prompt-register.md`, `.agents/skills/*`, Screenshots und die beiden
 Stashes sind unverändert lokal.
 
 - **B:** Seite „Einschulungen“ der Firma mit Liste, Filtern, Detail, Zuteilen/Ersetzen (Grund optional),
@@ -17,16 +17,19 @@ Stashes sind unverändert lokal.
 - **C:** Partnerseite „Meine Einschulungen“: annehmen, Termin, Durchführung per Onlineformular oder Papierformular
   bestätigen. Die Firma sieht und lädt den Nachweis. Pilotannahmen von Chris: gemeinsames Partnerkonto plus eingegebener
   Name, Neuzuteilung bis zur Bestätigung, PDF/JPEG/PNG bis 10 MiB.
-- **Vertrag und Prüfbelege:** `design.md` Abschnitte B0 und C0, `tasks.md` Abschnitte 6 und 7 im Change
+- **D:** Mails an Endkunde (mit Bemerkung und Papierformular) und Firma nach der Bestätigung, Korrekturmail an den
+  Endkunden, Versandstatus und erneutes Senden im Fall, Kontaktfelder im Firmenprofil. Die gemeinsame Outbox zählt
+  Fehler beim Aufbereiten jetzt für alle Mailarten als Versuch.
+- **Vertrag und Prüfbelege:** `design.md` Abschnitte B0, C0 und D0, `tasks.md` Abschnitte 6 bis 8 im Change
   `add-customer-instruction-process`.
 - **Lokal ausprobieren:** Backend mit `PAPO_INSTRUCTION_PILOT_ARTICLES=1:<Artikel-ID>` starten. Der Artikel
   braucht Fachbereich und „Einschulung erforderlich“. DEV legt die Datenbank bei jedem Start neu an.
 - **Modelle:** In Claude-Sitzungen hauptsächlich Opus 5.6 (Chris, 22.12.2026).
 
-**Nächster Schritt: D0** (Kundenmail nach der Bestätigung planen). Vorher mit Chris klären: Text, Empfänger und
-Absender, Link zur Gegenbestätigung jetzt oder später, Verhalten nach einer Korrektur. Vorhandene Outbox der
-Bestell-Mails (`mail/`) und die Testumleitung wiederverwenden. 2.2, 5.2, Q8, P2, P4, P1 und P3 bleiben für den
-Echtbetrieb bei Firma und Tobias offen.
+**Nächster Schritt: 2.5**, Übergabe von Ergebnis und Korrektur mit Tobias an einem Testverbraucher prüfen. Davor oder
+danach entscheidet Chris über Push und PR. Offen bleiben 1.1, 1.2, 2.2, 5.2 und der Abschluss 3.2; Q8, P2, P4, P1 und P3
+liegen für den Echtbetrieb bei Firma und Tobias. Gegenbestätigung durch den Endkunden ist ein späterer eigener Schritt.
+Fachliche Fragen stellt Claude Chris sofort im Auswahlfenster (Wunsch vom 22.12.2026).
 
 **Bekannt:** `tools/dev_frontend_server.py` verliert unter Last Verbindungen (Warteschlange 5), Seiten bleiben dann
 leer. Neu laden hilft.
@@ -112,7 +115,7 @@ scheiterte am Modelllimit; der unabhängige B0-Planreview ist künftig noch durc
 
 | Change | Stand | Nächster Schritt / Eigentümer |
 |---|---:|---|
-| `add-customer-instruction-process` | 24/31 | Chris: A, B und C lokal fertig, D0 als Nächstes. 5.2 und 2.2 warten auf produktive Abstimmung. |
+| `add-customer-instruction-process` | 30/36 | Chris: A bis D lokal fertig, 2.5 mit Tobias als Nächstes. 5.2 und 2.2 warten auf produktive Abstimmung. |
 | `add-partner-training-model` | 16/18 | Chris/Firma: 4.3/4.5, akzeptierte Besitzbelege und Wiederfreigabe klären; Pilot bereits umgesetzt. |
 | `unify-shop-publication` | 21/21 | Tobias: vollständig laut OpenSpec; Status/Archivierung mit ihm abgleichen. |
 | `send-order-emails` | 5/6 | Echte Empfänger und abschließender Zustellnachweis nach Freigabe. |

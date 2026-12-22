@@ -411,7 +411,7 @@ Technische Festlegungen:
   `NACHWEIS_VORHANDEN` fallen zusammen, weil die Bestätigung nur mit Nachweis möglich ist.
 - **Zugriff:** Partner aus `CurrentPartner`. Sichtbar sind nur Bestelltestfälle, die aktuell diesem Partner zugeteilt
   und nicht erfolglos abgeschlossen sind. Alles andere ergibt 404, auch der Nachweis nach einer Neuzuteilung.
-- **Kundendaten für den Partner:** Name und Lieferadresse der Bestellung im Detail, Telefonnummer erst nach der
+- **Kundendaten für den Partner:** Name und Lieferadresse der Bestellung im Detail, Telefonnummer ab der
   Annahme. Die Liste enthält keine Kundendaten. Verlauf, Gründe der Firma und Kandidaten sieht der Partner nicht.
 - **Annahme** prüft Zuteilung, Revision und Berechtigung und erhöht die Revision des Falls. Ein erneuter Aufruf
   ändert nur den Termin. Ein Termin liegt heute oder später.
@@ -440,9 +440,53 @@ Ergänzungen aus dem Planreview:
   zusätzlich ist `instruction_id` eindeutig.
 - Name höchstens 120 Zeichen ohne Steuerzeichen, Bemerkung höchstens 1000 Zeichen ohne NUL. Onlineformular mit
   Datei, fehlende oder fehlerhafte Angaben ergeben 400.
-- Die Telefonnummer ist der aktuelle Stand des Endkunden, weil die Bestellung keine speichert. Sie ist nur
-  zwischen Annahme und Bestätigung sichtbar.
+- Die Telefonnummer ist der aktuelle Stand des Endkunden, weil die Bestellung keine speichert. Sie ist ab
+  der Annahme sichtbar, auch nach der Bestätigung (Entscheidung von Chris, 22.12.2026).
 - Nach einer Korrektur ergibt auch eine identische Wiederholung 409. Der Partner sieht „Korrigiert“ ohne Grund.
 - „Heute“ und der Tag der Fallanlage gelten in Europe/Vienna. Ein Aufruf ohne Termin löscht den Termin.
 
-Ablehnen durch den Partner ist nicht vorgesehen; er wendet sich an die Firma, die neu zuteilt.
+Ablehnen durch den Partner ist nicht vorgesehen (von Chris bestätigt, 22.12.2026); er wendet sich an die Firma, die neu zuteilt.
+
+## D0 – Vertrag für die Mails, 22.12.2026
+
+Entscheidungen von Chris:
+
+| Gegenstand | Entscheidung |
+|---|---|
+| Empfänger nach Bestätigung | Endkunde und Firma (Adresse für Bestellhinweise) |
+| Inhalt für den Endkunden | Artikel, Bestellnummer, Datum, ausführende Person, Partner, Bemerkung, Papierformular als Anhang, Firmenkontakt |
+| Inhalt für die Firma | gleiche Angaben und Name des Endkunden, ohne Anhang |
+| Hinweis für den Partner | Das Formular sagt vor der Bestätigung, dass Bemerkung und Papierformular an den Endkunden gehen. |
+| Korrektur nach dem Versand | Korrekturmail nur an den Endkunden. Die Firma wählt je Fall, ob der Grund enthalten ist (Vorgabe: nein). |
+| Korrektur vor dem Versand | Die erste Kundenmail wird gestoppt, eine Korrekturmail entfällt. |
+| Korrektur bei wartender Firmenmail | Auch diese wird gestoppt. |
+| Zustellung unklar (z. B. Zeitüberschreitung) | Die Korrekturmail geht trotzdem hinaus. |
+| Anhang vom Mailserver abgelehnt | Fehler „Anhang zu groß“ im Fall, kein Versand ohne Anhang. |
+| Fehler oder fehlende Adresse | Status im Fall, automatische Wiederholung, erneutes Senden durch die Firma. Die Bestätigung bleibt gültig. |
+| Kontakt | Neue optionale Felder „Kontakt-E-Mail für Endkunden“ und „Kontakt-Telefon“ im Firmenprofil; ohne Angaben nur der Firmenname |
+| Gegenbestätigung | später, eigener Schritt |
+
+Technische Festlegungen:
+
+- `InstructionEmail` nutzt die vorhandene Outbox (`OutboxEmail`, `OutboxDelivery`): Testumleitung, Wiederholungen,
+  Maskierung und 90 Tage Adressaufbewahrung wie bei den Bestell-Mails. Eindeutig je Fall, Art und Empfänger.
+- Die Zeilen entstehen in der Transaktion der Bestätigung oder Korrektur. Eine wiederholte Bestätigung erzeugt keine
+  zweite Mail. Inhalt und Anhang werden erst beim Versand aus Fall, Nachweis und Bestellung gelesen.
+- Eine fehlende Kundenadresse erzeugt eine sichtbare Zeile `NO_RECIPIENT`. Erneut senden geht bei fehlgeschlagenen und
+  nicht gesendeten Mails, außer bei gestoppten, und nimmt die aktuelle Adresse.
+- Jede erste Mail zählt mögliche Zustellungen: plus eins beim Aufbereiten, minus eins bei einem eindeutigen Fehler
+  (nicht erreichbar, Anmeldung, jede ablehnende Serverantwort, zu groß). Zeitüberschreitung und Absturz bleiben so als „unklar“ erkennbar.
+- Die Korrektur setzt wartende, fehlgeschlagene und übersprungene erste Mails auf `SKIPPED/SUPERSEDED`. Die
+  Korrekturmail entsteht nur, wenn die Kundenmail gesendet wurde, gerade gesendet wird oder unklar ist.
+- Unmittelbar vor jedem Versand prüft die Outbox erneut: Eine erste Mail zu einem korrigierten Fall wird gestoppt, eine
+  Korrekturmail ohne mögliche erste Zustellung ebenfalls. Der Versand läuft wie bisher in genau einer Instanz.
+- Erneutes Senden schließt `SUPERSEDED` auch im bedingten Update aus. Fall, Mail und Firma müssen zusammenpassen.
+- Fehler beim Aufbereiten zählen für alle Outboxen als Versuch (`RENDER_FAILED`). Bisher brachen sie den Durchlauf ab
+  und wiederholten sich endlos.
+- `shareReason` wird am Fall gespeichert; eine Wiederholung mit anderer Auswahl ergibt 409.
+- Die Korrekturmail geht an die aktuelle Adresse des Endkunden (Entscheidung von Chris, 22.12.2026), auch wenn die
+  erste Mail an eine frühere Adresse ging.
+- Mails mit Anhang haben fünf Minuten Zeit, andere weiter 30 Sekunden.
+- Eine Korrektur eines Abschlusses ohne berechtigte Person erzeugt keine Mail, weil der Endkunde nie eine bekam.
+- Der Anhang kann bis 10 MiB groß sein. Lehnt der Mailserver ihn ab, steht der Fehler im Fall.
+- Route: `POST /api/company/instructions/{id}/emails/{emailId}/retry` → Detail. `correction` erhält `shareReason`.

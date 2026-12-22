@@ -70,6 +70,11 @@ public class InstructionProof extends PanacheEntity {
                 """, Dto.class).setParameter("instruction", instruction).getResultStream().findFirst().orElse(null);
     }
 
+    // Loads the file as well; null without a proof.
+    public static InstructionProof of(CustomerInstruction instruction) {
+        return find("instruction", instruction).firstResult();
+    }
+
     // The caller has already checked access to the case.
     static PartnerTradeProofDownload download(Long instructionId) {
         InstructionProof proof = find("instruction.id = ?1 and type = ?2", instructionId, Type.PAPER).firstResult();

@@ -3,6 +3,8 @@ package at.papo.partnerportal.training;
 import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.common.Address;
 import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.mail.InstructionEmail;
+import at.papo.partnerportal.mail.InstructionEmailService;
 import at.papo.partnerportal.order.OrderItem;
 import at.papo.partnerportal.partner.PartnerTradeProofDownload;
 import at.papo.partnerportal.security.CurrentActor;
@@ -32,6 +34,9 @@ public class CompanyInstructionService {
     public record ReasonRequest(Long revision, String reason) {
     }
 
+    public record CorrectionRequest(Long revision, String reason, Boolean shareReason) {
+    }
+
     public record Row(Long id, Long orderId, String articleName, Long areaId, String areaName, Long sellerId,
             String sellerName, Long assignedPartnerId, String assignedPartnerName, CustomerInstruction.Status status,
             boolean corrected, Instant createdAt, Instant acceptedAt, LocalDate appointmentOn) {
@@ -51,7 +56,7 @@ public class CompanyInstructionService {
 
     public record Detail(Row row, long revision, String articleNumber, String customerName, Address deliveryAddress,
             List<HistoryEntry> history, List<Candidate> candidates, Event result, Event correction,
-            InstructionProof.Dto proof) {
+            InstructionProof.Dto proof, List<InstructionEmail.Dto> emails) {
     }
 
     // Order cases carry a positive order and a negative position reference (design A).
@@ -59,6 +64,7 @@ public class CompanyInstructionService {
 
     @Inject CustomerInstructionService instructions;
     @Inject PartnerTrainingService trainingService;
+    @Inject InstructionEmailService emails;
     @Inject CurrentCompany currentCompany;
     @Inject CurrentActor currentActor;
 
@@ -95,11 +101,28 @@ public class CompanyInstructionService {
     }
 
     @Transactional
-    public Detail correct(Long id, ReasonRequest request) {
+    public Detail correct(Long id, CorrectionRequest request) {
         CompanyProfile company = company();
         requireRevision(request == null ? null : request.revision());
         requireOrderCase(company, id);
         instructions.correctPilot(company.id, id, request.revision(), request.reason(), currentActor.name());
+        // The company lock is held from here on. An identical repeat finds the choice already stored.
+        boolean share = Boolean.TRUE.equals(request.shareReason());
+        CustomerInstruction instruction = CustomerInstruction.findById(id);
+        if (instruction.correctionReasonShared == null) {
+            instruction.correctionReasonShared = share;
+            emails.correct(instruction);
+        } else if (instruction.correctionReasonShared != share) {
+            throw new ApiException(409, "Das Ergebnis wurde bereits korrigiert.");
+        }
+        return detail(company, id);
+    }
+
+    @Transactional
+    public Detail retryEmail(Long id, Long emailId) {
+        CompanyProfile company = company();
+        requireOrderCase(company, id);
+        emails.retry(id, emailId);
         return detail(company, id);
     }
 
@@ -155,7 +178,7 @@ public class CompanyInstructionService {
                 item == null ? null : item.order.customerDisplayName(),
                 item == null ? null : item.order.shippingAddress,
                 history, result == null ? candidates(instruction) : List.of(), result, correction,
-                InstructionProof.dto(instruction));
+                InstructionProof.dto(instruction), emails.list(instruction));
     }
 
     // Suggestions read without a lock, in the order of the automatic choice; saving checks again.

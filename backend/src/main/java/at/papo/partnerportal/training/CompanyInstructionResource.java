@@ -2,6 +2,7 @@ package at.papo.partnerportal.training;
 
 import at.papo.partnerportal.partner.PartnerTradeProofResource;
 import at.papo.partnerportal.training.CompanyInstructionService.AssignmentRequest;
+import at.papo.partnerportal.training.CompanyInstructionService.CorrectionRequest;
 import at.papo.partnerportal.training.CompanyInstructionService.Detail;
 import at.papo.partnerportal.training.CompanyInstructionService.ReasonRequest;
 import at.papo.partnerportal.training.CompanyInstructionService.Row;
@@ -60,7 +61,13 @@ public class CompanyInstructionResource {
 
     @POST
     @Path("/{id}/correction")
-    public Detail correct(@PathParam("id") Long id, ReasonRequest request) {
+    public Detail correct(@PathParam("id") Long id, CorrectionRequest request) {
         return service.correct(id, request);
+    }
+
+    @POST
+    @Path("/{id}/emails/{emailId}/retry")
+    public Detail retryEmail(@PathParam("id") Long id, @PathParam("emailId") Long emailId) {
+        return service.retryEmail(id, emailId);
     }
 }

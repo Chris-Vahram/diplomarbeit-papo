@@ -36,6 +36,7 @@ function acceptanceForm(row) {
 function confirmationForm(row) {
   return `
     <h3>Durchführung bestätigen</h3>
+    <p class="form-hint">Bemerkung und Papierformular werden dem Endkunden per E-Mail geschickt.</p>
     <form class="entity-form" data-action="confirmation">
       <form-field class="form-field--wide" label="Nachweis" name="proofType" required>
         <select name="proofType">
@@ -69,7 +70,7 @@ function detailHtml(detail) {
       ["Fachbereich", escapeHtml(row.areaName)],
       ["Endkunde", escapeHtml(detail.customerName ?? "–")],
       ["Lieferadresse", escapeHtml(formatAddress(detail.deliveryAddress) || "–")],
-      ...(open && row.acceptedAt ? [["Telefon", escapeHtml(detail.customerPhone ?? "–")]] : []),
+      ...(row.acceptedAt ? [["Telefon", escapeHtml(detail.customerPhone ?? "–")]] : []),
       ...(row.acceptedAt ? [["Angenommen am", formatDateTime(row.acceptedAt)]] : []),
       ...(row.appointmentOn ? [["Termin", formatDate(row.appointmentOn)]] : []),
       ...proofEntries(detail.proof),

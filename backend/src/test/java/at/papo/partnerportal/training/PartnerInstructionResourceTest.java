@@ -1,12 +1,8 @@
 package at.papo.partnerportal.training;
 
-import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.order.OrderItem;
-import at.papo.partnerportal.partner.Partner;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
-import io.restassured.response.ValidatableResponse;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
@@ -33,22 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 // Acceptance, confirmation and proof by the assigned partner (customer-instruction spec, design C0).
 @QuarkusTest
-class PartnerInstructionResourceTest extends InstructionCaseTestBase {
-
-    private static final String PARTNER_PATH = "/api/partner/instructions";
-    private static final byte[] PDF = "%PDF-1.4\nTest\n%%EOF".getBytes(StandardCharsets.US_ASCII);
-
-    private String partnerToken;
-    private long demoId;
-
-    @BeforeEach
-    void assignable() {
-        partnerToken = tokens.tokenFor("partner-demo", "partner-demo");
-        demoId = QuarkusTransaction.requiringNew().call(() ->
-                Partner.<Partner>find("partnerNumber", "PARTNER-DEMO").firstResult().id);
-        qualify(demoId);
-        qualify(firstId);
-    }
+class PartnerInstructionResourceTest extends PartnerCaseTestBase {
 
     @Test
     void acceptanceShowsAppointmentAndPhoneAndRaisesTheRevision() {
@@ -90,7 +71,7 @@ class PartnerInstructionResourceTest extends InstructionCaseTestBase {
                 () -> confirm(id, form, null).extract().statusCode());
         assertEquals(List.of(200, 200), codes);
         assertEquals(1, proofs(id));
-        own(id).body("row.status", equalTo("NACHWEIS_VORHANDEN")).body("customerPhone", nullValue())
+        own(id).body("row.status", equalTo("NACHWEIS_VORHANDEN")).body("customerPhone", equalTo("+43 660 1234567"))
                 .body("proof.performedBy", equalTo("Eva Müller")).body("proof.type", equalTo("ONLINE"));
         detail(id).body("proof.note", equalTo("Gerät erklärt")).body("result.by", equalTo("Eva Müller"));
 
@@ -221,56 +202,6 @@ class PartnerInstructionResourceTest extends InstructionCaseTestBase {
             assertTrue(codes.stream().allMatch(code -> List.of(200, 404, 409).contains(code)), codes.toString());
             assertEquals(confirmation && codes.get(1) == 200 ? 1 : 0, proofs(id));
         }
-    }
-
-    private long assignedCase() {
-        long id = orderCase();
-        QuarkusTransaction.requiringNew().run(() ->
-                Kunde.<Kunde>findById(customerIds.getLast()).phone = "+43 660 1234567");
-        if (!Long.valueOf(demoId).equals(detail(id).extract().jsonPath().getLong("row.assignedPartnerId"))) {
-            assign(id, revision(id), demoId, null).statusCode(200);
-        }
-        return id;
-    }
-
-    private long acceptedRevision(long id) {
-        return accept(id, ownRevision(id), null).statusCode(200).extract().jsonPath().getLong("revision");
-    }
-
-    private ValidatableResponse own(long id) {
-        return given().auth().oauth2(partnerToken).get(PARTNER_PATH + "/" + id).then().statusCode(200);
-    }
-
-    private long ownRevision(long id) {
-        return own(id).extract().jsonPath().getLong("revision");
-    }
-
-    private ValidatableResponse accept(long id, Long revision, String appointment) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("revision", revision);
-        body.put("appointmentOn", appointment);
-        return given().auth().oauth2(partnerToken).contentType("application/json").body(body)
-                .put(PARTNER_PATH + "/" + id + "/acceptance").then();
-    }
-
-    private static Map<String, String> online(long revision) {
-        return new HashMap<>(Map.of("revision", String.valueOf(revision), "proofType", "ONLINE",
-                "performedBy", "Eva Müller", "performedOn", LocalDate.now(PartnerTrainingService.ZONE).toString(),
-                "note", "Gerät erklärt", "confirmed", "true"));
-    }
-
-    private ValidatableResponse confirm(long id, Map<String, String> form, byte[] file) {
-        return confirm(partnerToken, id, form, file);
-    }
-
-    private static ValidatableResponse confirm(String login, long id, Map<String, String> form, byte[] file) {
-        var request = given().auth().oauth2(login).contentType("multipart/form-data");
-        form.forEach((name, value) -> request.multiPart(new io.restassured.builder.MultiPartSpecBuilder(value)
-                .controlName(name).mimeType("text/plain").charset(StandardCharsets.UTF_8).emptyFileName().build()));
-        if (file != null) {
-            request.multiPart("file", "ordner/formular'.pdf", file, "application/pdf");
-        }
-        return request.post(PARTNER_PATH + "/" + id + "/confirmation").then();
     }
 
     private void assertHidden(String login, long id, int status) {

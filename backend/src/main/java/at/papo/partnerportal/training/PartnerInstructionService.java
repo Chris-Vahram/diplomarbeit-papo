@@ -2,6 +2,7 @@ package at.papo.partnerportal.training;
 
 import at.papo.partnerportal.common.Address;
 import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.mail.InstructionEmailService;
 import at.papo.partnerportal.order.OrderItem;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.partner.PartnerTradeProofDownload;
@@ -36,7 +37,7 @@ public class PartnerInstructionService {
             boolean corrected, Instant acceptedAt, LocalDate appointmentOn, Instant createdAt) {
     }
 
-    // customerPhone only between acceptance and confirmation.
+    // customerPhone only after the acceptance.
     public record Detail(Row row, long revision, String articleNumber, String customerName, Address deliveryAddress,
             String customerPhone, Instant confirmedAt, InstructionProof.Dto proof) {
     }
@@ -113,6 +114,7 @@ public class PartnerInstructionService {
             + " and assignedPartner = ?2 and status <> ?3";
 
     @Inject CustomerInstructionService instructions;
+    @Inject InstructionEmailService emails;
     @Inject CurrentPartner currentPartner;
     @Inject CurrentActor currentActor;
 
@@ -174,6 +176,7 @@ public class PartnerInstructionService {
             proof.contentType = input.contentType();
             proof.filename = input.filename();
             proof.persistAndFlush();
+            emails.queueConfirmed(instruction);
         }
         return detail(partner, id);
     }
@@ -203,8 +206,7 @@ public class PartnerInstructionService {
         OrderItem item = CompanyInstructionService.items(partner.company, List.of(instruction))
                 .get(-instruction.positionReference);
         InstructionAssignment current = InstructionAssignment.current(instruction);
-        boolean contact = item != null && current.acceptedAt != null
-                && instruction.status == CustomerInstruction.Status.ZUGETEILT;
+        boolean contact = item != null && current.acceptedAt != null;
         return new Detail(row(instruction, item, current), instruction.revision,
                 item == null ? null : item.product.articleNumber,
                 item == null ? null : item.order.customerDisplayName(),

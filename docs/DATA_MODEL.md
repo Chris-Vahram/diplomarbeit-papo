@@ -385,8 +385,14 @@ Login) und optionalen Termin; der Status bleibt `ZUGETEILT`. Eine Neuzuteilung e
 Name der ausführenden Person, Datum, Bemerkung, Login und beim Papierformular die Datei. Er entsteht zusammen mit der
 Bestätigung und bleibt unverändert. Der Name ist eine Angabe des Partners und kein Identitätsnachweis (P4).
 
+**Mails D, 22.12.2026:** `InstructionEmail` (Tabelle `instruction_email`) ist eine weitere Outbox neben Bestell- und
+Endkundenmails, höchstens eine Zeile je Fall, Art (Bestätigung, Korrektur) und Empfänger (Endkunde, Firma).
+`possibleDeliveries` zählt Versuche, die angekommen sein könnten; davon hängt ab, ob eine
+Korrekturmail nötig ist. `customer_instruction.correction_reason_shared` hält fest, ob der Endkunde den
+Korrekturgrund erfährt. `CompanyProfile.contactEmail` und `contactPhone` sind optionale Kontaktangaben für diese Mails.
+
 Die spätere dauerhafte produktive Herkunftskennung, ein geprüfter
-Identitätsnachweis, Kundenmail und Provisionsbuchung sind noch offen. Siehe A–D im
+Identitätsnachweis und Provisionsbuchung sind noch offen. Siehe A–D im
 [Aufgabenplan](../Specification/AUFGABENPLAN_2026-12.md#4c2--reihenfolge-a-bis-d).
 
 ### ArticleCategory

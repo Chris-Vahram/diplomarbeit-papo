@@ -506,9 +506,15 @@ des Entwicklungs- und Testbetriebs ist die Funktion gesperrt. P2 und Q8 bleiben 
 optional einen Termin ein und bestätigt die Durchführung im Onlineformular oder mit hochgeladenem Papierformular
 (PDF, JPEG oder PNG). Er gibt dabei den Namen der ausführenden Person ein. Das gemeinsame Partnerkonto beweist deren
 Identität nicht, P4 bleibt offen. Bis zur Bestätigung kann die Firma neu zuteilen. Der Partner sieht Name und
-Lieferadresse des Endkunden, die Telefonnummer nur zwischen Annahme und Bestätigung. §11.5 wird vereinfacht
+Lieferadresse des Endkunden, die Telefonnummer ab der Annahme. Ablehnen kann er nicht, er wendet sich an die Firma. §11.5 wird vereinfacht
 abgebildet: „Durchgeführt“ und „Nachweis vorhanden“ fallen zusammen, weil die Bestätigung nur mit Nachweis möglich ist.
 Aufbewahrungsfristen sind nicht festgelegt.
+
+**Change D vom 22.12.2026, nur lokal (Entscheidungen von Chris).** Nach der Bestätigung bekommen Endkunde und Firma
+eine E-Mail, der Endkunde mit Bemerkung und Papierformular. Das Partnerformular weist darauf hin. Nach einer Korrektur
+erhält der Endkunde eine Korrekturmail an seine aktuelle Adresse, wenn die erste Mail versendet wurde oder die Zustellung
+unklar ist; die Firma entscheidet je Fall, ob der Grund enthalten ist. Der optionale Link zur Gegenbestätigung (§11.6)
+fehlt noch. Texte und Weitergabe des Papierformulars sind vor dem Echtbetrieb mit der Firma abzustimmen.
 
 ---
 

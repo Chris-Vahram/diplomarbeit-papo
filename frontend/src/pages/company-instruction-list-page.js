@@ -4,6 +4,7 @@ import { apiDownload, apiFetch } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { escapeHtml } from "../lib/html.js";
 import { formatAddress, formatDate, formatDateTime } from "../lib/format.js";
+import { EMAIL_REASONS, EMAIL_STATUS } from "../lib/email-status.js";
 import {
   INSTRUCTION_STATUS, instructionStatus, instructionStatusHtml, proofEntries,
 } from "../lib/instruction-status.js";
@@ -26,6 +27,30 @@ function historyHtml(history) {
     entry.appointmentOn ? `, Termin: ${formatDate(entry.appointmentOn)}` : ""}</li>`).join("")}</ul>`;
 }
 
+const EMAIL_TYPES = { INSTRUCTION_CONFIRMED: "Bestätigung", INSTRUCTION_CORRECTED: "Korrektur" };
+const EMAIL_NOTES = {
+  ...EMAIL_REASONS,
+  SUPERSEDED: "durch die Korrektur gestoppt",
+  TOO_LARGE: "Anhang zu groß",
+  SMTP_UNAVAILABLE: "Mailserver nicht erreichbar",
+  TIMEOUT: "keine Antwort vom Mailserver",
+  REJECTED: "vom Mailserver abgelehnt",
+};
+
+function emailsHtml({ emails, correction }) {
+  if (!emails.length) return "";
+  return `<section class="email-status"><h3>E-Mails</h3><ul class="email-status__list">${emails.map((e) => {
+    const code = e.skipReason ?? (e.status === "SENT" ? null : e.lastErrorCode);
+    const note = code === "NO_RECIPIENT" && e.recipientRole === "CUSTOMER" ? "keine E-Mail-Adresse beim Endkunden"
+      : EMAIL_NOTES[code] ?? (code ? "Technischer Fehler" : "");
+    const stopped = e.skipReason === "SUPERSEDED" || (correction && e.type === "INSTRUCTION_CONFIRMED");
+    const retry = !stopped && (e.status === "FAILED" || e.status === "SKIPPED");
+    return `<li><strong>${EMAIL_TYPES[e.type]}</strong> an ${e.recipientRole === "CUSTOMER" ? "Endkunde" : "Firma"}${
+      e.maskedAddress ? ` (${escapeHtml(e.maskedAddress)})` : ""}: ${EMAIL_STATUS[e.status]}${note ? ` – ${note}` : ""}
+      ${retry ? `<button type="button" data-retry-email="${e.id}">Erneut senden</button>` : ""}</li>`;
+  }).join("")}</ul></section>`;
+}
+
 function formHtml(action, title, hint, fields, button) {
   return `
     <h3>${title}</h3>
@@ -41,11 +66,13 @@ function reasonField(required) {
     <textarea name="reason" minlength="3" maxlength="500" rows="2"></textarea></form-field>`;
 }
 
-function actionsHtml({ row, candidates, result, correction }) {
+function actionsHtml({ row, candidates, result, correction, proof }) {
   if (result) {
     return correction ? "" : formHtml("correction", "Ergebnis korrigieren",
-      "Das ursprüngliche Ergebnis bleibt sichtbar. Eine Korrektur ist nur einmal möglich.",
-      reasonField(true), "Korrektur speichern");
+      `Das ursprüngliche Ergebnis bleibt sichtbar. Eine Korrektur ist nur einmal möglich.${proof
+        ? " Hat der Endkunde die Bestätigung schon bekommen, erhält er automatisch eine Korrektur per E-Mail." : ""}`,
+      reasonField(true) + (proof ? `<label class="checkbox-field"><input type="checkbox" name="shareReason" />
+        Grund dem Endkunden mitteilen</label>` : ""), "Korrektur speichern");
   }
   if (!candidates.length) {
     return formHtml("closure", "Ohne berechtigte Person abschließen",
@@ -88,6 +115,7 @@ function detailHtml(detail) {
     ])}
     <h3>Zuteilungsverlauf</h3>
     ${historyHtml(detail.history)}
+    ${emailsHtml(detail)}
     ${actionsHtml(detail)}`;
 }
 
@@ -135,6 +163,8 @@ class CompanyInstructionListPage extends HTMLElement {
     this.content.addEventListener("submit", (event) => this.submit(event));
     this.content.addEventListener("click", (event) => {
       if (event.target.closest("[data-proof]")) this.downloadProof();
+      const retry = event.target.closest("[data-retry-email]");
+      if (retry) this.change(`emails/${retry.dataset.retryEmail}/retry`, undefined, "E-Mail wird erneut gesendet.", retry);
     });
     this.load();
   }
@@ -216,25 +246,37 @@ class CompanyInstructionListPage extends HTMLElement {
     }
   }
 
-  async submit(event) {
+  submit(event) {
     event.preventDefault();
     const form = event.target;
     const { action } = form.dataset;
+    if (!this.detail) return;
+    const body = { revision: this.detail.revision, reason: form.elements.reason.value };
+    if (action === "assignment") body.partnerId = Number(form.elements.partnerId.value);
+    if (action === "correction") body.shareReason = Boolean(form.elements.shareReason?.checked);
+    this.change(action, body, SUCCESS[action], form.querySelector("button[type='submit']"));
+  }
+
+  // Every change answers with the new detail.
+  async change(path, body, success, button) {
     const shown = this.detail;
     if (!shown || this.saving) return;
-    const button = form.querySelector("button[type='submit']");
     this.saving = true;
     this.dropDetailRequest();
     button.disabled = true;
-    const body = { revision: shown.revision, reason: form.elements.reason.value };
-    if (action === "assignment") body.partnerId = Number(form.elements.partnerId.value);
     try {
-      const detail = await apiFetch(`/company/instructions/${shown.row.id}/${action}`, {
-        method: action === "assignment" ? "PUT" : "POST",
-        body: JSON.stringify(body),
+      const detail = await apiFetch(`/company/instructions/${shown.row.id}/${path}`, {
+        method: path === "assignment" ? "PUT" : "POST",
+        body: body && JSON.stringify(body),
       });
-      showToast(SUCCESS[action], "success");
-      if (this.detail === shown) this.show(detail);
+      showToast(success, "success");
+      if (this.detail === shown && path.startsWith("emails/")) {
+        // Keeps a started correction: only the mail status changed.
+        this.detail = detail;
+        this.content.querySelector(".email-status").outerHTML = emailsHtml(detail);
+      } else if (this.detail === shown) {
+        this.show(detail);
+      }
       this.load();
     } catch (error) {
       showToast(error.message, "error");

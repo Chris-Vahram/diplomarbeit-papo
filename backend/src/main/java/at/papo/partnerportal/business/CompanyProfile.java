@@ -37,6 +37,13 @@ public class CompanyProfile extends PanacheEntity {
     @Column(length = 254)
     public String orderNoticeEmail;
 
+    // Contact shown to end customers in instruction mails; both optional.
+    @Column(length = 254)
+    public String contactEmail;
+
+    @Column(length = 64)
+    public String contactPhone;
+
     // Shop legal texts (add-shop-legal-consent): restricted Markdown, rendered escaped by the
     // shop. null = not yet provided; the shop then shows a marked placeholder (LegalText).
     @Column(columnDefinition = "text")

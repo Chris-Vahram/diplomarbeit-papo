@@ -25,6 +25,8 @@ class CompanyProfilePage extends HTMLElement {
         ${taxIdentifierFieldsHtml()}
         ${tradeRegisterIdentifierFieldsHtml()}
         <form-field class="form-field--wide" label="E-Mail für Bestellhinweise" name="orderNoticeEmail" type="email"></form-field>
+        <form-field label="Kontakt-E-Mail für Endkunden" name="contactEmail" type="email"></form-field>
+        <form-field label="Kontakt-Telefon" name="contactPhone" type="tel"><input name="contactPhone" type="tel" maxlength="64" /></form-field>
         <div class="entity-form__actions">
           <button type="submit">Speichern</button>
         </div>
@@ -131,6 +133,8 @@ class CompanyProfilePage extends HTMLElement {
       fillTaxIdentifier(this.form, profile.taxIdentifier);
       fillTradeRegisterIdentifier(this.form, profile.tradeRegisterIdentifier);
       this.form.elements.orderNoticeEmail.value = profile.orderNoticeEmail ?? "";
+      this.form.elements.contactEmail.value = profile.contactEmail ?? "";
+      this.form.elements.contactPhone.value = profile.contactPhone ?? "";
     } catch (error) {
       showToast(error.message, "error");
     }
@@ -146,6 +150,8 @@ class CompanyProfilePage extends HTMLElement {
       tradeRegisterIdentifier: readTradeRegisterIdentifier(this.form),
       // Empty string clears the address; the backend keeps it only when the field is absent.
       orderNoticeEmail: this.form.elements.orderNoticeEmail.value.trim(),
+      contactEmail: this.form.elements.contactEmail.value.trim(),
+      contactPhone: this.form.elements.contactPhone.value.trim(),
     };
     try {
       await apiFetch("/company/profile", { method: "PUT", body: JSON.stringify(payload) });
