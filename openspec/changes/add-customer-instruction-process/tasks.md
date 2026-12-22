@@ -261,3 +261,9 @@ GPT-Matrix; unabhängige Reviews in getrenntem Kontext.
   - Gepacktes Backend mit aktivem Mailversand (Umleitung an Mailpit) und einer wartenden Mail: alter Stand sendet sie nach 32 s, neuer Stand
     lässt sie nach 75 s unverändert.
   - Volle Suite auf dem Endstand: 640 Tests (313 + 327), 0 Fehler, 0 Fehlschläge, 0 übersprungen; Paketbuild erfolgreich. Keine Schemaänderung.
+
+## 10. Übergabe an die Provision (Teil von 2.5), 22.12.2026
+
+- [x] 10.1 Zustimmung von Tobias zum Vorschlag in design.md einholen und Antworten festhalten.
+- [ ] 10.2 Interne Abfrage aller fertigen Ergebnisse einer Firma ergänzen, `performedOn` mitliefern und prüfen.
+- [ ] 10.3 Testverbraucher mit den Fällen aus design.md, nur im Testcode.
