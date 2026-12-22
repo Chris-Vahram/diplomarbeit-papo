@@ -15,6 +15,9 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 // Proof of a confirmed instruction (design C0): online form or uploaded paper form. Written once with
 // the confirmation and never changed. The person is entered by the partner, not verified (P4).
@@ -68,6 +71,14 @@ public class InstructionProof extends PanacheEntity {
                     p.type, p.performedBy, p.performedOn, p.note, p.filename)
                 from InstructionProof p where p.instruction = :instruction
                 """, Dto.class).setParameter("instruction", instruction).getResultStream().findFirst().orElse(null);
+    }
+
+    // Day of the instruction per case id, without loading the files.
+    static Map<Long, LocalDate> performedOn(List<CustomerInstruction> cases) {
+        return cases.isEmpty() ? Map.of() : getEntityManager().createQuery(
+                "select p.instruction.id, p.performedOn from InstructionProof p where p.instruction in :cases", Object[].class)
+                .setParameter("cases", cases).getResultStream()
+                .collect(Collectors.toMap(row -> (Long) row[0], row -> (LocalDate) row[1]));
     }
 
     // Loads the file as well; null without a proof.

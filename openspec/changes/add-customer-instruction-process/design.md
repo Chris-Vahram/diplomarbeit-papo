@@ -508,7 +508,7 @@ Provision holt fertige Ergebnisse ab, damit ein Fehler dort keine Bestätigung v
   Ergebnisse einer Firma mit ihrer Korrektur in fester Reihenfolge liefert. Eine Abfrage „seit dem letzten Mal“ reicht nicht,
   weil eine Korrektur zu einem alten Fall später dazukommen kann.
 - **Genau einmal:** Der Empfänger speichert Firma, Leistungskennung und Art (Ergebnis oder Korrektur) eindeutig und in
-  derselben Transaktion wie seine Verarbeitung. Der Einschulungsteil merkt sich nicht, was abgeholt wurde.
+  derselben Transaktion wie seine Verarbeitung. Gebucht wird nur, wenn der Schlüssel dabei neu entstanden ist. Der Einschulungsteil merkt sich nicht, was abgeholt wurde.
 - **Korrektur:** Vor der Verarbeitung entfällt die Freigabe. Danach verweist die Gegenbuchung auf das Original.
 - **Testverbraucher:** nur im Testcode, mit eigener Tabelle. Er spielt nach: zweimal abholen, gleichzeitig abholen, Absturz vor
   dem Speichern, Korrektur vorher und nachher, Abschluss ohne berechtigte Person, zwei Firmen mit gleicher Leistungskennung.

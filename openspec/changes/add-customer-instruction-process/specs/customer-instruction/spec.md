@@ -272,3 +272,28 @@ the reason only if the company chose so for this case.
 #### Scenario: Delivery unknown
 - **WHEN** an attempt of the first customer e-mail ended without a clear answer and the company corrects the case
 - **THEN** the first e-mail is not repeated and the correction e-mail is sent
+
+### Requirement: Hand over finished results to the commission ledger
+The system SHALL provide an internal query that returns every confirmed or unsuccessfully closed local order case of one company with its correction, in a fixed order. It SHALL include the day of the instruction from the proof. The consumer SHALL store company, service key and kind uniquely in the transaction of its own processing.
+
+#### Scenario: Confirmed case
+- **WHEN** the consumer fetches the results of a company
+- **THEN** it receives performing partner, time of confirmation and, separately, the day the instruction took place
+
+#### Scenario: Fetched twice or at the same time
+- **WHEN** the same result is fetched repeatedly, also concurrently or after a crash before the consumer's commit
+- **THEN** it is processed exactly once
+
+#### Scenario: Correction
+- **WHEN** a case is corrected before the consumer processed it
+- **THEN** nothing is released
+- **AND** if it was processed already, one counter entry refers to the original
+
+#### Scenario: Closed without an eligible person
+- **WHEN** a case was closed without an eligible person
+- **THEN** the result has a reason, no performing partner and no day of instruction
+
+#### Scenario: Company boundary and normal mode
+- **WHEN** the results of one company are fetched
+- **THEN** no case of another company, no open case and no other test source is included
+- **AND** in normal packaged mode the query returns nothing
