@@ -11,6 +11,7 @@ import at.papo.partnerportal.mail.OutboxEmail.Status;
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.MockMailbox;
 import io.quarkus.narayana.jta.QuarkusTransaction;
+import io.quarkus.runtime.LaunchMode;
 import io.quarkus.test.junit.QuarkusMock;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.response.ValidatableResponse;
@@ -225,6 +226,23 @@ class InstructionEmailTest extends PartnerCaseTestBase {
         assertEquals(Status.PENDING, broken.status);
         assertEquals("RENDER_FAILED", broken.lastErrorCode);
         assertEquals(Status.SENT, row(next, Type.INSTRUCTION_CONFIRMED, RecipientRole.CUSTOMER).status);
+    }
+
+    @Test
+    void normalModeLeavesQueuedMailsUntouched() {
+        long id = confirmed();
+        try {
+            for (LaunchMode mode : List.of(LaunchMode.NORMAL, LaunchMode.RUN)) {
+                LaunchMode.set(mode);
+                sender.sendDue();
+                given().auth().oauth2(token).get(PATH).then().statusCode(404);
+                given().auth().oauth2(partnerToken).get(PARTNER_PATH + "/" + id).then().statusCode(404);
+            }
+        } finally {
+            LaunchMode.set(LaunchMode.TEST);
+        }
+        assertEquals(0, mailbox.getTotalMessagesSent());
+        assertTrue(rows(id).stream().allMatch(e -> e.status == Status.PENDING && e.attempts == 0));
     }
 
     @Test

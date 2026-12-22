@@ -490,3 +490,11 @@ Technische Festlegungen:
 - Eine Korrektur eines Abschlusses ohne berechtigte Person erzeugt keine Mail, weil der Endkunde nie eine bekam.
 - Der Anhang kann bis 10 MiB groß sein. Lehnt der Mailserver ihn ab, steht der Fehler im Fall.
 - Route: `POST /api/company/instructions/{id}/emails/{emailId}/retry` → Detail. `correction` erhält `shareReason`.
+
+## Nachtrag aus dem Gesamtreview A bis D, 22.12.2026
+
+- **Betriebsmodus:** Bestellauslöser, REST und Mailversand nutzen dieselbe Prüfung `CustomerInstructionService.pilotMode()`.
+  Erlaubt sind nur DEV und TEST; der Mailversand war bisher nicht gesperrt.
+- **Lesezugriff des Partners:** Detail und Nachweis lesen den Fall in einer Abfrage mit Firma, Partner, Herkunft und Status
+  unter einer geteilten Zeilensperre. Getrenntes Prüfen und Laden konnte während einer Neuzuteilung Daten des neuen
+  Stands an den bisherigen Partner geben.

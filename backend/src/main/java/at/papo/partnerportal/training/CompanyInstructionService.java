@@ -9,7 +9,6 @@ import at.papo.partnerportal.order.OrderItem;
 import at.papo.partnerportal.partner.PartnerTradeProofDownload;
 import at.papo.partnerportal.security.CurrentActor;
 import at.papo.partnerportal.security.CurrentCompany;
-import io.quarkus.runtime.LaunchMode;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.LockModeType;
@@ -133,7 +132,7 @@ public class CompanyInstructionService {
     }
 
     static void requireAvailable() {
-        if (LaunchMode.current() == LaunchMode.NORMAL) {
+        if (!CustomerInstructionService.pilotMode()) {
             throw new ApiException(404, "Einschulungen sind hier nicht verfügbar.");
         }
     }

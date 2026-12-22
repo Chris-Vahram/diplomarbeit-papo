@@ -12,6 +12,7 @@ import at.papo.partnerportal.security.CurrentActor;
 import at.papo.partnerportal.security.CurrentPartner;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 
 import java.nio.ByteBuffer;
@@ -183,7 +184,7 @@ public class PartnerInstructionService {
 
     @Transactional
     public PartnerTradeProofDownload proof(Long id) {
-        requireOwnCase(partner(), id);
+        lockOwnCase(partner(), id);
         return InstructionProof.download(id);
     }
 
@@ -192,7 +193,7 @@ public class PartnerInstructionService {
         return currentPartner.resolve();
     }
 
-    // Counts instead of loading, see CompanyInstructionService.requireOrderCase.
+    // For writes: counts instead of loading, see CompanyInstructionService.requireOrderCase.
     private static void requireOwnCase(Partner partner, Long id) {
         if (CustomerInstruction.count(OWN_CASES + " and id = ?4", partner.company, partner,
                 CustomerInstruction.Status.KEINE_BERECHTIGTE_PERSON, id) == 0) {
@@ -200,9 +201,20 @@ public class PartnerInstructionService {
         }
     }
 
+    // For reads: the shared row lock holds the assignment until all data is collected, so a parallel
+    // reassignment comes either completely before (404) or after this answer.
+    private static CustomerInstruction lockOwnCase(Partner partner, Long id) {
+        CustomerInstruction instruction = CustomerInstruction.<CustomerInstruction>find(OWN_CASES + " and id = ?4",
+                partner.company, partner, CustomerInstruction.Status.KEINE_BERECHTIGTE_PERSON, id)
+                .withLock(LockModeType.PESSIMISTIC_READ).firstResult();
+        if (instruction == null) {
+            throw new ApiException(404, "Einschulung nicht gefunden.");
+        }
+        return instruction;
+    }
+
     private static Detail detail(Partner partner, Long id) {
-        requireOwnCase(partner, id);
-        CustomerInstruction instruction = CustomerInstruction.findById(id);
+        CustomerInstruction instruction = lockOwnCase(partner, id);
         OrderItem item = CompanyInstructionService.items(partner.company, List.of(instruction))
                 .get(-instruction.positionReference);
         InstructionAssignment current = InstructionAssignment.current(instruction);

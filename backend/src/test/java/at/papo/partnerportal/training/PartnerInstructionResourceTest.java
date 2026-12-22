@@ -190,6 +190,25 @@ class PartnerInstructionResourceTest extends PartnerCaseTestBase {
         assertHidden(partnerToken, id, 404);
     }
 
+    // The company reassigns and the new partner accepts while the former partner opens the case: the
+    // read waits for that transaction and must not mix the old access check with the new data.
+    @Test
+    void readDuringAReassignmentShowsNoCustomerData() throws Exception {
+        long id = assignedCase();
+        long revision = acceptedRevision(id);
+        try (var pool = Executors.newSingleThreadExecutor()) {
+            var read = QuarkusTransaction.requiringNew().call(() -> {
+                var replaced = service.replace(companyId, id, revision, firstId, "company-demo");
+                service.accept(companyId, id, replaced.revision(), firstId, "neuer-partner", null);
+                var running = pool.submit(() -> given().auth().oauth2(partnerToken).get(PARTNER_PATH + "/" + id)
+                        .then().extract().statusCode());
+                Thread.sleep(1500);
+                return running;
+            });
+            assertEquals(404, read.get(30, TimeUnit.SECONDS));
+        }
+    }
+
     @Test
     void reassignmentRacesNeverFailWithAServerError() throws Exception {
         for (boolean confirmation : new boolean[] {false, true}) {

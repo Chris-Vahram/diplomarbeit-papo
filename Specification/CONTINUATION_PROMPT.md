@@ -8,7 +8,7 @@ geordnet. Dieses Dokument bleibt der einzige operative Session-Handoff.
 ## Stand 22.12.2026 (D abgeschlossen) — hier einsteigen
 
 **Change A bis D von 4C.2 sind lokal abgenommen** auf `feat/instruction-order-source`, je ein Commit
-(A: `b2ffaa4`, B: `51d1407`, C: `7230a2e`). Nicht gepusht, kein PR. `prompt-register.md`, `.agents/skills/*`, Screenshots und die beiden
+(A: `b2ffaa4`, B: `51d1407`, C: `7230a2e`, D: `57b1b72`), danach die Korrekturen aus dem Codex-Gesamtreview. Nicht gepusht, kein PR. `prompt-register.md`, `.agents/skills/*`, Screenshots und die beiden
 Stashes sind unverändert lokal.
 
 - **B:** Seite „Einschulungen“ der Firma mit Liste, Filtern, Detail, Zuteilen/Ersetzen (Grund optional),
@@ -115,7 +115,7 @@ scheiterte am Modelllimit; der unabhängige B0-Planreview ist künftig noch durc
 
 | Change | Stand | Nächster Schritt / Eigentümer |
 |---|---:|---|
-| `add-customer-instruction-process` | 30/36 | Chris: A bis D lokal fertig, 2.5 mit Tobias als Nächstes. 5.2 und 2.2 warten auf produktive Abstimmung. |
+| `add-customer-instruction-process` | 32/38 | Chris: A bis D lokal fertig, Codex-Gesamtreview behoben, 2.5 mit Tobias als Nächstes. 5.2 und 2.2 warten auf produktive Abstimmung. |
 | `add-partner-training-model` | 16/18 | Chris/Firma: 4.3/4.5, akzeptierte Besitzbelege und Wiederfreigabe klären; Pilot bereits umgesetzt. |
 | `unify-shop-publication` | 21/21 | Tobias: vollständig laut OpenSpec; Status/Archivierung mit ihm abgleichen. |
 | `send-order-emails` | 5/6 | Echte Empfänger und abschließender Zustellnachweis nach Freigabe. |

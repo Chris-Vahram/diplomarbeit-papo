@@ -247,3 +247,17 @@ GPT-Matrix; unabhängige Reviews in getrenntem Kontext.
   Kontaktfeld bleiben erhalten, C schreibt nach dem Rollback weiter. Kein SQL nötig.
 - **Normalbetrieb:** Das gepackte Backend liefert für alle Routen 404 und erzeugt daher keine Einschulungsmails.
 - Nicht geprüft: Annahme großer Anhänge durch den echten Mailserver. Mailtexte sind von Chris freigegeben, nicht von der Firma.
+
+## 9. Gesamtreview A bis D, 22.12.2026
+
+- [x] 9.1 Codex Adversarial Review (GPT-6.3 Astra, statisch, `origin/main...57b1b72`): „needs-attention“, zwei Befunde mit Stufe hoch.
+- [x] 9.2 Beide Befunde beheben und mit Regressionstests absichern.
+  - Einschulungsmails wurden auch im Normalbetrieb verarbeitet. Bestellauslöser, REST und Versand nutzen jetzt
+    dieselbe Prüfung und laufen nur in DEV/TEST. Dabei auch den Startmodus `RUN` geschlossen, den die alten Sperren
+    durchließen. Die Aussage zu Change D, im Normalbetrieb gebe es keine Einschulungsmails, galt nur für neue Fälle.
+  - Während einer Neuzuteilung konnte der bisherige Partner noch Kundendaten lesen. Detail und Nachweis lesen den Fall
+    jetzt in einer Abfrage unter geteilter Sperre.
+  - Beide Tests scheiterten am alten Stand und bestehen am neuen.
+  - Gepacktes Backend mit aktivem Mailversand (Umleitung an Mailpit) und einer wartenden Mail: alter Stand sendet sie nach 32 s, neuer Stand
+    lässt sie nach 75 s unverändert.
+  - Volle Suite auf dem Endstand: 640 Tests (313 + 327), 0 Fehler, 0 Fehlschläge, 0 übersprungen; Paketbuild erfolgreich. Keine Schemaänderung.

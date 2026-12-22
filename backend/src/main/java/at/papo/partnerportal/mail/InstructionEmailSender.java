@@ -2,6 +2,7 @@ package at.papo.partnerportal.mail;
 
 import at.papo.partnerportal.mail.InstructionEmail.RecipientRole;
 import at.papo.partnerportal.mail.InstructionEmail.Type;
+import at.papo.partnerportal.training.CustomerInstructionService;
 import io.quarkus.mailer.Mail;
 import io.quarkus.scheduler.Scheduled;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -19,7 +20,11 @@ public class InstructionEmailSender implements OutboxDelivery.Outbox<Instruction
         sendDue();
     }
 
+    // Rows of a pilot database stay untouched if it is later used in normal mode.
     public void sendDue() {
+        if (!CustomerInstructionService.pilotMode()) {
+            return;
+        }
         delivery.sendDue(this);
     }
 

@@ -111,8 +111,14 @@ public class CustomerInstructionService {
         return Relevance.RELEVANT;
     }
 
+    // The whole pilot (order trigger, REST, mails) runs in development and test mode only.
+    public static boolean pilotMode() {
+        LaunchMode mode = LaunchMode.current();
+        return mode == LaunchMode.DEVELOPMENT || mode == LaunchMode.TEST;
+    }
+
     private Set<String> pilotArticles(Long companyId) {
-        if (LaunchMode.current() == LaunchMode.NORMAL) {
+        if (!pilotMode()) {
             return Set.of();
         }
         String configured = ConfigProvider.getConfig()
@@ -135,7 +141,7 @@ public class CustomerInstructionService {
 
     @Transactional(Transactional.TxType.MANDATORY)
     public void startOrderPilot(Order order) {
-        if (LaunchMode.current() == LaunchMode.NORMAL) return;
+        if (!pilotMode()) return;
         if (order == null || order.partner == null || order.partner.company == null) {
             throw new IllegalArgumentException("Order and seller required");
         }

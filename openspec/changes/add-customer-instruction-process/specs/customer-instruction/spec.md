@@ -206,6 +206,10 @@ order cases, accept them and optionally set an appointment. The partner SHALL co
 - **THEN** the former partner receives 404 for case, confirmation and proof
 - **AND** the new partner starts without an acceptance while the company still sees the former one in the history
 
+#### Scenario: Read during a reassignment
+- **WHEN** the former partner opens a case while the company reassigns it
+- **THEN** the answer is either the complete state before the reassignment or 404, never a mix
+
 #### Scenario: Not the assigned partner
 - **WHEN** another partner, a company user or a partner in normal packaged mode calls the partner functions
 - **THEN** the system returns 404, 403 and 404 respectively and reveals no data
@@ -243,6 +247,10 @@ confirmation of a local order case and SHALL send them through the existing outb
 #### Scenario: Notice before confirming
 - **WHEN** the partner opens the confirmation form
 - **THEN** it states that note and paper form are sent to the end customer
+
+#### Scenario: Queued mail in normal mode
+- **WHEN** a database with waiting instruction mails is used in normal packaged mode
+- **THEN** the rows stay unchanged and nothing is sent
 
 #### Scenario: Delivery problem or missing address
 - **WHEN** sending fails or the end customer has no valid address
