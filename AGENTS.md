@@ -17,6 +17,8 @@ For every fresh deep-work session read `Specification/CONTINUATION_PROMPT.md` fu
 7. `openspec/changes/<active-change>/` and `openspec/specs/` — relevant active tasks and merged behavior.
 8. `docs/CONVENTIONS.md`, `docs/SETUP.md`, `docs/DATA_MODEL.md` — capability-specific implementation/runtime/data rules.
 
+For 4C/4T and 4C.2 packages A–D, follow the current task order, readiness and model ownership in `Specification/AUFGABENPLAN_2026-12.md`, with the active OpenSpec `tasks.md` as progress truth. Keep the local pilot and the unresolved production decisions distinct. If multiple asynchronous selection questions are pending, wait for every required answer before ending the turn or starting dependent implementation.
+
 For employee-team commissions, also read `Specification/PRODUCT_COMPLETION_PLAN.md` and `Specification/TEAM_COMMISSION_DISCOVERY.md`. Chris accepted recommendations as planning direction, not company approval. Preserve confirmed user decisions; do not ask them again. The eight company decision groups remain open; B-09 is not implementation-ready and stays separate from B-03.
 
 Presentations are separate: `presentation/mvp-deck/index.html` is the general overview, `presentation/sprint-deck/index.html` the sprint update. Use `presentation/README.md` and `presentation/PROJEKTSTAND_2026-10-06.md` for content, evidence and company questions. Keep the shared theme, existing images and Tobias' design; neither deck includes time recording.

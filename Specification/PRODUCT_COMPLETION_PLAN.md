@@ -5,6 +5,13 @@ oder Referenzunternehmen. Die aktuelle FSD beschreibt das interne MVP; die gewü
 Erweiterung wird in kleinen OpenSpec-Changes spezifiziert und einzeln umgesetzt.
 `Specification/CONTINUATION_PROMPT.md` bleibt der einzige operative Session-Handoff.
 
+**Aktualisierung 22.12.2026:** Die aktuelle Produktarbeit nach Firmen-Rückmeldung wird im
+[Aufgabenplan Dezember 2026](AUFGABENPLAN_2026-12.md) geführt. Dort stehen der lokal abgenommene
+4C.2-Bestellanschluss A, die nächste Planung der Firmenverwaltung B und die Folgepakete C/D
+inklusive Agenten-Zuständigkeiten. Offene produktive Firmenfreigaben werden dort und im aktiven
+OpenSpec-Change dokumentiert. Die nachfolgenden historischen Planungsentscheidungen bleiben
+Grundlage für die längerfristige Produktentwicklung.
+
 Die Lehrerpräsentation ist in einen allgemeinen Projektüberblick (13 Folien) und
 ein Sprint-Update (8 Folien) geteilt; Einstieg und Inhaltsbelege stehen in
 [presentation/README.md](../presentation/README.md). Der Inhaltsstand ist
@@ -105,7 +112,7 @@ Zuordnung hängt vom B-01-Endkundenshop ab und ist als Shop-Integration einzupla
 B-03 bleibt automatische Provisionsstufe der Partnerfirma und wird nicht mit
 Mitarbeiter-Karrierestufen gleichgesetzt.
 
-## Nächster konkreter Arbeitsblock
+## Historischer Arbeitsblock ab 25.10.2026
 
 Stand 25.10.2026: UI-Feedback (12.10.), OIDC-Login-Bindung (`bind-partner-login-to-oidc-subject`,
 live seit 15.10.) und `refine-portal-frontend` sind erledigt. Nächster Block ist das

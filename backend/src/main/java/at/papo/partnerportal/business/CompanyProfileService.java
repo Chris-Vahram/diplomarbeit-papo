@@ -37,6 +37,12 @@ public class CompanyProfileService {
         if (request.orderNoticeEmail() != null) {
             profile.orderNoticeEmail = request.orderNoticeEmail().trim();
         }
+        if (request.contactEmail() != null) {
+            profile.contactEmail = request.contactEmail().trim();
+        }
+        if (request.contactPhone() != null) {
+            profile.contactPhone = request.contactPhone().trim();
+        }
         return CompanyProfileDto.from(profile);
     }
 

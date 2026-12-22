@@ -54,7 +54,7 @@ public class PartnerTradeProofResource {
         return downloadResponse(proofService.download(currentPartner.resolve()));
     }
 
-    static Response downloadResponse(PartnerTradeProofDownload download) {
+    public static Response downloadResponse(PartnerTradeProofDownload download) {
         return Response.ok(download.data())
                 .type(download.contentType())
                 .header("Cache-Control", "private, no-store")
@@ -63,7 +63,7 @@ public class PartnerTradeProofResource {
                 .build();
     }
 
-    static byte[] readFile(FileUpload file) throws IOException {
+    public static byte[] readFile(FileUpload file) throws IOException {
         if (file == null) {
             throw new ApiException(400, "Nachweisdatei ist erforderlich.");
         }

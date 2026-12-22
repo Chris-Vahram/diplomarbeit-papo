@@ -342,7 +342,7 @@ einen gespeicherten `ProductImage`-Datensatz.
 
 `qualifiesOwnership` und `requiresInstruction` sind zwei unabhängige optionale Ja/Nein-Werte.
 `null` bedeutet „Offen“. Nur qualifizierender Besitz verlangt bei der Artikelpflege einen
-Fachbereich. Neue Importartikel können beide Werte über optionale Excel/CSV-Spalten setzen. Fehlende, leere oder als Offen bezeichnete Werte bleiben offen. Die Einstufung löst keine Bestellaktion aus.
+Fachbereich. Neue Importartikel können beide Werte über optionale Excel/CSV-Spalten setzen. Fehlende, leere oder als Offen bezeichnete Werte bleiben offen. Die Artikelpflege allein löst keine Bestellaktion aus.
 
 ### PartnerOwnership
 
@@ -357,13 +357,43 @@ Grundschulung und mindestens einem aktiven, qualifizierenden, nicht prüfpflicht
 
 ### CustomerInstruction und InstructionAssignment (lokaler Pilot)
 
-Ein Einschulungsfall speichert Firma, synthetische Auftrags- und Positionsreferenz, Verkäufer,
+Ein Einschulungsfall speichert Firma, Auftrags- und Positionsreferenz, Verkäufer,
 Fachbereich, Zuteilung, Status und Revision. Die Kombination aus Firma und beiden Referenzen
 ist eindeutig. Jede Zuteilung erzeugt einen Historieneintrag mit Partner, Bearbeiter und Zeitpunkt.
 Eine synthetische Bestätigung speichert die ursprüngliche Zuteilungsrevision, Person, Belegreferenz
 und Zeitpunkt in derselben Transaktion wie die Berechtigungsprüfung. Ein identischer Wiederholungsversuch
-liefert dieselbe Übergabe. Auftragsintegration, echter Identitätsnachweis, Kundenmail und Provisionsbuchung
-sind noch offen.
+liefert dieselbe Übergabe. Der ausdrückliche Abschluss ohne berechtigte Person und die einmalige
+separate Korrektur bewahren Original, Zeitpunkt, Bearbeiter und Grund.
+
+**Lokaler Bestellanschluss A, 22.12.2026:** Drei Testquellen sind durch die vorhandenen
+Referenzspalten getrennt (synthetisch `+Auftrag/+Position`, gespeicherter Test
+`-Auftrag/+Position`, Bestelltest `+Auftrag/-Position`). API-interne Übergaben liefern für die
+letzten beiden Quellen `stored-test:` bzw. `order-test:` und positive Referenzen. A nutzt
+gespeicherte Bestellmomentaufnahmen und eine ausdrücklich bestätigte Liste von Firma/Artikel-ID;
+die Fallanlage erfolgt im selben Transaktionskontext wie die Bestellung. Berechtigter Verkäufer
+zuerst, sonst berechtigter Ersatz mit geringster offener Bestelltestlast, bei Gleichstand kleinste ID.
+Keine neue Schemaänderung. Der Auslöser ist standardmäßig aus und auf DEV/TEST begrenzt.
+
+**Firmenverwaltung B, 22.12.2026:** `instruction_assignment.reason` (nullable, höchstens 500 Zeichen)
+speichert den optionalen Grund einer manuellen Zuteilung. Die Firmen-API `/api/company/instructions`
+liest und ändert nur Bestelltestfälle der eigenen Firma, ausschließlich in DEV/TEST. Name und
+Lieferadresse des Endkunden kommen aus der Momentaufnahme der Bestellung.
+
+**Durchführung und Nachweis C, 22.12.2026:** `instruction_assignment` speichert zusätzlich Annahme (Zeitpunkt und
+Login) und optionalen Termin; der Status bleibt `ZUGETEILT`. Eine Neuzuteilung erzeugt einen Eintrag ohne Annahme.
+`InstructionProof` (Tabelle `instruction_proof`, höchstens einer je Fall) enthält Art (Online- oder Papierformular),
+Name der ausführenden Person, Datum, Bemerkung, Login und beim Papierformular die Datei. Er entsteht zusammen mit der
+Bestätigung und bleibt unverändert. Der Name ist eine Angabe des Partners und kein Identitätsnachweis (P4).
+
+**Mails D, 22.12.2026:** `InstructionEmail` (Tabelle `instruction_email`) ist eine weitere Outbox neben Bestell- und
+Endkundenmails, höchstens eine Zeile je Fall, Art (Bestätigung, Korrektur) und Empfänger (Endkunde, Firma).
+`possibleDeliveries` zählt Versuche, die angekommen sein könnten; davon hängt ab, ob eine
+Korrekturmail nötig ist. `customer_instruction.correction_reason_shared` hält fest, ob der Endkunde den
+Korrekturgrund erfährt. `CompanyProfile.contactEmail` und `contactPhone` sind optionale Kontaktangaben für diese Mails.
+
+Die spätere dauerhafte produktive Herkunftskennung, ein geprüfter
+Identitätsnachweis und Provisionsbuchung sind noch offen. Siehe A–D im
+[Aufgabenplan](../Specification/AUFGABENPLAN_2026-12.md#4c2--reihenfolge-a-bis-d).
 
 ### ArticleCategory
 Eine von der Firma verwaltete Artikelkategorie. `name` wird nach Trim und

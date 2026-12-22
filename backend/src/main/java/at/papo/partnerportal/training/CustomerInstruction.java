@@ -68,6 +68,9 @@ public class CustomerInstruction extends PanacheEntity {
     @Column(name = "correction_reason", length = 500)
     public String correctionReason;
     public Long correctedFromRevision;
+    // Company's choice whether the correction mail names the reason; null while not corrected.
+    @Column(name = "correction_reason_shared")
+    public Boolean correctionReasonShared;
 
     @Version
     public long revision;

@@ -4,8 +4,13 @@ import at.papo.partnerportal.business.BusinessTaxIdentifier;
 import at.papo.partnerportal.business.BusinessTaxIdentifierType;
 import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.category.SpecialistArea;
+import at.papo.partnerportal.customer.CustomerType;
+import at.papo.partnerportal.customer.Kunde;
 import at.papo.partnerportal.common.Address;
 import at.papo.partnerportal.common.ApiException;
+import at.papo.partnerportal.order.Order;
+import at.papo.partnerportal.order.OrderItem;
+import at.papo.partnerportal.order.OrderPurpose;
 import at.papo.partnerportal.partner.Partner;
 import at.papo.partnerportal.product.Product;
 import at.papo.partnerportal.product.ProductGroup;
@@ -44,6 +49,10 @@ class CustomerInstructionServiceTest {
     private long other;
     private long foreignPartner;
     private long product;
+    private long storedOrder;
+    private long storedPosition;
+    private final List<Long> storedOrders = new java.util.ArrayList<>();
+    private final List<Long> storedCustomers = new java.util.ArrayList<>();
 
     @BeforeEach
     void prepare() {
@@ -83,10 +92,14 @@ class CustomerInstructionServiceTest {
     @AfterEach
     void cleanup() {
         QuarkusTransaction.requiringNew().run(() -> {
+            InstructionAssignment.delete("instruction.seller.id", replacement);
+            CustomerInstruction.delete("seller.id", replacement);
             InstructionAssignment.delete("instruction.seller.id", seller);
             CustomerInstruction.delete("seller.id", seller);
             PartnerOwnership.delete("product.id", product);
             PartnerTraining.delete("specialistArea.id", area);
+            storedOrders.forEach(id -> Order.deleteById(id));
+            storedCustomers.forEach(id -> Kunde.deleteById(id));
             Product.deleteById(product);
             SpecialistArea.deleteById(area);
             List.of(seller, replacement, other, foreignPartner).forEach(id -> Partner.deleteById(id));
@@ -376,6 +389,119 @@ class CustomerInstructionServiceTest {
     }
 
     @Test
+    void storedPreviewUsesOnlySnapshotAndDoesNotCreateCases() {
+        prepareStoredOrder();
+        assertEquals(CustomerInstructionService.Relevance.RELEVANT,
+                service.previewStored(company, storedOrder, storedPosition, true));
+        assertEquals(CustomerInstructionService.Relevance.UNRESOLVED,
+                service.previewStored(company, storedOrder, storedPosition, false));
+        assertTrue(service.startStored(company, storedOrder, storedPosition, false).isEmpty());
+
+        QuarkusTransaction.requiringNew().run(() -> {
+            Product article = Product.findById(product);
+            article.requiresInstruction = false;
+            article.specialistArea = null;
+        });
+        assertEquals(CustomerInstructionService.Relevance.RELEVANT,
+                service.previewStored(company, storedOrder, storedPosition, true));
+        assertEquals(0, QuarkusTransaction.requiringNew().call(() -> CustomerInstruction.count("seller.id", replacement)));
+    }
+
+    @Test
+    void storedEligibilityTenantAndPilotCollisionAreIsolated() {
+        prepareStoredOrder();
+        var assignment = service.startStored(company, storedOrder, storedPosition, true).orElseThrow();
+        assertEquals("stored-test:" + storedOrder + ":" + storedPosition, assignment.serviceKey());
+        assertEquals(Status.ZUGETEILT, assignment.status());
+        assertEquals(replacement, assignment.assignedPartnerId());
+        assertEquals(assignment, service.startStored(company, storedOrder, storedPosition, true).orElseThrow());
+        status(404, () -> service.previewStored(foreignCompany, storedOrder, storedPosition, false));
+        status(404, () -> service.startStored(foreignCompany, storedOrder, storedPosition, false));
+        status(404, () -> service.previewStored(company, storedOrder, storedPosition + 9999, false));
+        long differentOrder = store(OrderPurpose.CUSTOMER, null, true, area, 1);
+        status(404, () -> service.startStored(company, differentOrder, storedPosition, true));
+        var pilotSameReferences = service.startPilot(company, new PilotOrder(storedOrder, storedPosition,
+                seller, area, 1, false, true, false)).orElseThrow();
+        assertEquals(storedOrder + ":" + storedPosition, pilotSameReferences.serviceKey());
+        var result = service.confirmPilot(company, assignment.caseId(), assignment.revision(), replacement,
+                "Testperson", "Testbeleg");
+        assertEquals(storedOrder, result.orderReference());
+        assertEquals(storedPosition, result.positionReference());
+        assertEquals(assignment.serviceKey(), result.serviceKey());
+        assertTrue(pilotSameReferences.caseId() != assignment.caseId());
+        assertEquals(1, countAssignments(assignment.caseId()));
+    }
+
+    @Test
+    void sellerDeactivatedAfterSnapshotReadIsNotAssigned() {
+        prepareStoredOrder();
+        QuarkusTransaction.requiringNew().run(() -> {
+            OrderItem line = OrderItem.findById(storedPosition);
+            assertTrue(line.order.partner.active);
+            QuarkusTransaction.requiringNew().run(() ->
+                    Partner.<Partner>findById(replacement).active = false);
+
+            var result = service.startStored(company, storedOrder, storedPosition, true).orElseThrow();
+            assertEquals(Status.ZUTEILUNG_ERFORDERLICH, result.status());
+            assertNull(result.assignedPartnerId());
+        });
+    }
+
+    @Test
+    void simultaneousStoredRetriesCreateOneCase() throws Exception {
+        prepareStoredOrder();
+        var barrier = new CyclicBarrier(2);
+        var executor = Executors.newFixedThreadPool(2);
+        try {
+            var a = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return service.startStored(company, storedOrder, storedPosition, true).orElseThrow();
+            });
+            var b = executor.submit(() -> {
+                barrier.await(10, TimeUnit.SECONDS);
+                return service.startStored(company, storedOrder, storedPosition, true).orElseThrow();
+            });
+            assertEquals(a.get(20, TimeUnit.SECONDS), b.get(20, TimeUnit.SECONDS));
+            assertEquals(1, QuarkusTransaction.requiringNew().call(() -> CustomerInstruction.count(
+                    "company.id = ?1 and orderReference = ?2 and positionReference = ?3",
+                    company, -storedOrder, storedPosition)));
+        } finally {
+            executor.shutdownNow();
+        }
+    }
+
+    @Test
+    void storedRelevanceDistinguishesExcludedAndUnresolvedFacts() {
+        long ownNull = store(OrderPurpose.OWN, null, true, area, 1);
+        long ownDiscounted = store(OrderPurpose.OWN, BigDecimal.TEN, true, area, 1);
+        long ownZero = store(OrderPurpose.OWN, BigDecimal.ZERO, true, area, 1);
+        long explicitlyNotRequired = store(OrderPurpose.CUSTOMER, null, false, area, 1);
+        long customerDiscount = store(OrderPurpose.CUSTOMER, BigDecimal.TEN, true, area, 1);
+        long noArea = store(OrderPurpose.CUSTOMER, null, true, null, 1);
+        long noRequirement = store(OrderPurpose.CUSTOMER, null, null, area, 1);
+        long twoUnits = store(OrderPurpose.CUSTOMER, null, true, area, 2);
+        assertEquals(CustomerInstructionService.Relevance.UNRESOLVED,
+                service.previewStored(company, ownNull, positionFor(ownNull), true));
+        assertEquals(CustomerInstructionService.Relevance.UNRESOLVED,
+                service.previewStored(company, ownZero, positionFor(ownZero), true));
+        assertEquals(CustomerInstructionService.Relevance.EXCLUDED,
+                service.previewStored(company, ownDiscounted, positionFor(ownDiscounted), true));
+        assertEquals(CustomerInstructionService.Relevance.EXCLUDED,
+                service.previewStored(company, explicitlyNotRequired, positionFor(explicitlyNotRequired), true));
+        assertEquals(CustomerInstructionService.Relevance.UNRESOLVED,
+                service.previewStored(company, customerDiscount, positionFor(customerDiscount), true));
+        assertEquals(CustomerInstructionService.Relevance.UNRESOLVED,
+                service.previewStored(company, noArea, positionFor(noArea), true));
+        assertEquals(CustomerInstructionService.Relevance.UNRESOLVED,
+                service.previewStored(company, noRequirement, positionFor(noRequirement), true));
+        assertEquals(CustomerInstructionService.Relevance.UNRESOLVED,
+                service.previewStored(company, twoUnits, positionFor(twoUnits), true));
+        assertTrue(service.startStored(company, ownNull, positionFor(ownNull), true).isEmpty());
+        assertTrue(service.startStored(company, ownZero, positionFor(ownZero), true).isEmpty());
+        assertTrue(service.startStored(company, ownDiscounted, positionFor(ownDiscounted), true).isEmpty());
+    }
+
+    @Test
     void concurrentReplacementFromSameRevisionCannotBothWin() throws Exception {
         var open = service.startPilot(company, order()).orElseThrow();
         var barrier = new CyclicBarrier(2);
@@ -404,6 +530,50 @@ class CustomerInstructionServiceTest {
         } catch (ApiException exception) {
             return exception.getStatus();
         }
+    }
+
+    private void prepareStoredOrder() {
+        storedOrder = store(OrderPurpose.CUSTOMER, null, true, area, 1);
+        storedPosition = positionFor(storedOrder);
+    }
+
+    private long store(OrderPurpose purpose, BigDecimal discount, Boolean required, Long areaId, int quantity) {
+        return QuarkusTransaction.requiringNew().call(() -> createStoredOrder(
+                Partner.findById(replacement), Product.findById(product),
+                purpose, discount, required, areaId == null ? null : SpecialistArea.findById(areaId), quantity));
+    }
+
+    private long positionFor(long orderId) {
+        return QuarkusTransaction.requiringNew().call(() -> OrderItem.<OrderItem>find("order.id", orderId)
+                .firstResult().id);
+    }
+
+    private long createStoredOrder(Partner buyer, Product article, OrderPurpose purpose,
+            BigDecimal discount, Boolean required, SpecialistArea specialistArea, int quantity) {
+        Kunde customer = new Kunde();
+        customer.ownerPartner = buyer;
+        customer.lastName = "Testkunde";
+        customer.customerType = CustomerType.PRIVAT;
+        customer.address = new Address("Teststraße 1", "4020", "Linz", "Österreich");
+        customer.persist();
+        storedCustomers.add(customer.id);
+        Order stored = new Order();
+        stored.partner = buyer;
+        stored.kunde = customer;
+        stored.orderValue = BigDecimal.TEN;
+        stored.purpose = purpose;
+        stored.persist();
+        storedOrders.add(stored.id);
+        OrderItem line = new OrderItem();
+        line.order = stored;
+        line.product = article;
+        line.quantity = quantity;
+        line.unitPriceSnapshot = BigDecimal.TEN;
+        line.specialistArea = specialistArea;
+        line.requiresInstructionSnapshot = required;
+        line.ownDiscountPercent = discount;
+        line.persist();
+        return stored.id;
     }
 
     private PilotOrder order() {

@@ -1,6 +1,6 @@
 # Offene Fragen an die Firma
 
-Stand 17.12.2026 · Für das Gespräch mit der Firma über die Betreuung.
+Stand 22.12.2026 · Für das Gespräch mit der Firma über die Betreuung.
 Bitte Antwort, Datum und bestätigende Stelle festhalten. Vertrauliche Beispiele und Konditionen
 bleiben außerhalb des öffentlichen Repositorys.
 
@@ -38,7 +38,7 @@ Die vorläufigen Annahmen stehen in [A-12](Abweichungen_Pflichtenheft.md#a-12--s
 | Nr. | Frage | Antwort / Datum |
 |---|---|---|
 | P1 | Welche Version der Karrierestufe und welche Produktregel gelten, wenn Verkauf, Durchführung und Zahlung in verschiedene Monate fallen? Wie werden PP in Geld umgerechnet und gerundet? | |
-| P2 | Wer wählt einen Ersatz, wenn der Verkäufer nicht berechtigt ist? Wann wird die Berechtigung erneut geprüft und was gilt, wenn bis zur Bestätigung niemand mehr berechtigt ist? | |
+| P2 | Wer wählt einen Ersatz, wenn der Verkäufer nicht berechtigt ist? Nach welchen Kriterien erfolgt eine automatische Zuteilung, falls sie erwünscht ist? Wann wird die Berechtigung erneut geprüft und was gilt, wenn bis zur Bestätigung niemand mehr berechtigt ist? | |
 | P3 | Was passiert bei einer Bestätigung nach dem Abrechnungslauf, einer Teilretoure oder einem Storno nach Durchführung? Wie wird die Korrektur auf beide Anteile verteilt? | |
 | P4 | Reicht die Bestätigung über das gemeinsame Partnerkonto oder muss die ausführende Person einzeln identifiziert werden? Welcher Nachweis genügt? | |
 

@@ -27,6 +27,7 @@ import {
   confirmationPayload,
   isLegalTextsChanged,
 } from "../lib/order-confirmation.js";
+import { EMAIL_REASONS, EMAIL_STATUS } from "../lib/email-status.js";
 
 const STATUSES = ["SUBMITTED", "REVIEWED", "FULFILLED"];
 const STATUS_LABELS = { SUBMITTED: "Eingereicht", REVIEWED: "Geprüft", FULFILLED: "Abgeschlossen" };
@@ -38,20 +39,6 @@ const EMAIL_TYPES = {
   SHIPPING_CONFIRMATION: "Abschlussbestätigung",
 };
 const EMAIL_ROLES = { CUSTOMER: "Endkunde", PARTNER: "Partner", COMPANY: "Firma" };
-const EMAIL_STATUS = {
-  PENDING: "wartet auf Versand",
-  SENDING: "wird gesendet",
-  SENT: "vom Mailserver angenommen",
-  FAILED: "fehlgeschlagen",
-  SKIPPED: "nicht gesendet",
-};
-const EMAIL_REASONS = {
-  DISABLED: "Versand nicht aktiviert",
-  INVALID_ADDRESS: "ungültige Adresse",
-  CONFIG_CHANGED: "Konfiguration geändert",
-  RECIPIENT_CHANGED: "Empfänger geändert",
-  NO_RECIPIENT: "keine E-Mail für Bestellhinweise im Firmenprofil",
-};
 
 class CompanyOrderListPage extends HTMLElement {
   connectedCallback() {

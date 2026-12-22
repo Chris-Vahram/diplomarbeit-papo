@@ -4,11 +4,14 @@ import at.papo.partnerportal.mail.OutboxEmail.Status;
 import io.quarkus.logging.Log;
 import io.quarkus.mailer.Mail;
 import io.quarkus.narayana.jta.QuarkusTransaction;
+import io.vertx.ext.mail.SMTPException;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 
 import java.net.ConnectException;
+import java.net.NoRouteToHostException;
+import java.net.UnknownHostException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -25,6 +28,7 @@ import java.util.concurrent.TimeoutException;
 public class OutboxDelivery {
 
     static final int MAX_ATTEMPTS = 5;
+    static final String RENDER_FAILED = "RENDER_FAILED";
     private static final Duration[] BACKOFF = {
             Duration.ofMinutes(1), Duration.ofMinutes(5), Duration.ofMinutes(15), Duration.ofMinutes(60)};
     private static final Duration STUCK_AFTER = Duration.ofMinutes(10);
@@ -42,6 +46,11 @@ public class OutboxDelivery {
         String currentAddress(E email);
 
         Mail render(E email, String to, boolean redirected);
+
+        // Reason not to send this row any more, checked before every attempt; null = send.
+        default String skipReason(E email) {
+            return null;
+        }
     }
 
     @Inject
@@ -77,7 +86,16 @@ public class OutboxDelivery {
         if (!claimed) {
             return;
         }
-        Mail mail = QuarkusTransaction.requiringNew().call(() -> prepare(outbox, id));
+        Mail mail;
+        try {
+            mail = QuarkusTransaction.requiringNew().call(() -> prepare(outbox, id));
+        } catch (RuntimeException e) {
+            // Counts as an attempt; otherwise the row would stay SENDING and stop the rest of the batch.
+            // Class name only, a message could contain personal data.
+            Log.warnf("%s %d: Aufbereitung fehlgeschlagen (%s)", outbox.label(), id, e.getClass().getName());
+            QuarkusTransaction.requiringNew().run(() -> markFailedAttempt(outbox, id, RENDER_FAILED));
+            return;
+        }
         if (mail == null) {
             return;
         }
@@ -102,6 +120,11 @@ public class OutboxDelivery {
         E email = entityManager.find(outbox.type(), id);
         if (!config.enabled() || !Objects.equals(email.redirectTo, config.redirectTarget())) {
             skip(outbox, email, "CONFIG_CHANGED");
+            return null;
+        }
+        String reason = outbox.skipReason(email);
+        if (reason != null) {
+            skip(outbox, email, reason);
             return null;
         }
         String current = normalize(outbox.currentAddress(email));
@@ -139,6 +162,7 @@ public class OutboxDelivery {
         E email = entityManager.find(outbox.type(), id);
         email.attempts++;
         email.lastErrorCode = code;
+        email.attemptFailed(code);
         email.claimedAt = null;
         if (email.attempts >= MAX_ATTEMPTS) {
             email.status = Status.FAILED;
@@ -157,17 +181,26 @@ public class OutboxDelivery {
 
     static String errorCode(Throwable e) {
         for (Throwable t = e; t != null; t = t.getCause()) {
-            if (t instanceof ConnectException) {
+            if (t instanceof ConnectException || t instanceof UnknownHostException || t instanceof NoRouteToHostException) {
                 return "SMTP_UNAVAILABLE";
             }
             if (t instanceof TimeoutException || t.getClass().getSimpleName().contains("Timeout")) {
                 return "TIMEOUT";
             }
             String message = String.valueOf(t.getMessage()).toLowerCase();
+            // "exceeds allowed size" comes from the mail client itself; 5.2.2 is a full mailbox.
+            if (message.contains("exceeds allowed size") || message.contains("too large") || message.contains("size exceed")
+                    || message.contains("552") && !message.contains("5.2.2")) {
+                return "TOO_LARGE";
+            }
             if (message.contains("auth")) {
                 return "AUTH_FAILED";
             }
             if (message.contains("550") || message.contains("553") || message.contains("554") || message.contains("reject")) {
+                return "REJECTED";
+            }
+            // Any other answer of the server: it did not take the mail.
+            if (t instanceof SMTPException smtp && smtp.getReplyCode() >= 400) {
                 return "REJECTED";
             }
         }

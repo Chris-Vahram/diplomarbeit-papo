@@ -473,10 +473,48 @@ eine Bestätigung oder einen erfolglosen Abschluss einmal mit Grund korrigieren.
 erhalten. Weitere Freigaben sind gesperrt. 4T.1 prüft Zahlung und verarbeitet jede Meldung einmal.
 Die Entscheidungen über tatsächliche Poolzuführung und Gegenbuchung bleiben bei der Firma (A-13, P3).
 
+**Change A vom 21.12.2026, nur für interne Tests.** Chris erlaubt die ausdrückliche
+Fallanlage aus gespeicherten Testbestellungen. Ein Einzelartikel muss im Test bestätigt sein
+und Menge eins haben. Bei Eigenbedarf mit Nullrabatt oder fehlender Rabattangabe bleibt die
+Entscheidung offen. Die produktive Anlage und die Behandlung von Sets warten auf Q8.
+Synthetische Fälle und gespeicherte Testfälle haben getrennte Leistungskennungen.
+
+**Ergänzende lokale Pilotentscheidung von Chris am 22.12.2026.** Der Bestellanschluss soll
+bei allen drei Bestellwegen mit ausdrücklich bestätigten Test-Einzelartikeln und Menge eins
+auslösen. Nullrabatt und fehlender Rabatt bleiben bei Eigenbedarf ungeklärt. Der berechtigte
+Verkäufer wird bevorzugt, sonst wählt das System unter den berechtigten Ersatzpartnern derselben
+Firma und desselben Fachbereichs den Partner mit den wenigsten offenen Zuteilungen aus dem
+lokalen Bestelltest. Bei Gleichstand entscheidet die niedrigste Partner-ID. Manueller Ersatz
+durch die Firma bleibt möglich. Ohne berechtigten Partner bleibt der Vorgang zur Bearbeitung offen.
+Die automatische Anlage ist für ausdrücklich freigegebene lokale Testartikel umgesetzt und
+am 22.12.2026 mit 28 gezielten und 613 Gesamtprüfungen abgenommen. Im gepackten Normalbetrieb
+bleibt die Automatik aus. Nächster Schritt ist die Firmenverwaltung B, anschließend Partnerablauf
+und Nachweis C sowie Kundenmail D. Q8, P2 und die Herkunft der produktiven Leistungskennung
+bleiben vor Echtbetrieb mit Firma und Tobias zu klären. P4 bleibt vor echtem Identitätsnachweis offen.
+
 **Prüffall für die Abstimmung:** A verkauft, B wird zugeteilt, C übernimmt und bestätigt. A behält
 den Verkaufsanteil. B erhält keinen Bonus. Die Bestätigung von C darf auch bei doppelter Übermittlung
 höchstens eine endgültige Bonusfreigabe auslösen. Eine spätere Retoure muss derselben Leistung
 zugeordnet werden können. Die Höhe der Korrektur ist fachlich zu klären.
+
+**Change B vom 22.12.2026, nur lokal.** Die Firma verwaltet Fälle aus lokalen Testbestellungen auf der Seite
+„Einschulungen“: zuteilen oder ersetzen, ohne berechtigte Person abschließen, einmal korrigieren. Ein Grund beim
+Zuteilen ist freiwillig. Das Falldetail zeigt Name und Lieferadresse aus der gespeicherten Bestellung. Außerhalb
+des Entwicklungs- und Testbetriebs ist die Funktion gesperrt. P2 und Q8 bleiben für den Echtbetrieb offen.
+
+**Change C vom 22.12.2026, nur lokal (Pilotannahmen von Chris).** Der zugeteilte Partner nimmt den Fall an, trägt
+optional einen Termin ein und bestätigt die Durchführung im Onlineformular oder mit hochgeladenem Papierformular
+(PDF, JPEG oder PNG). Er gibt dabei den Namen der ausführenden Person ein. Das gemeinsame Partnerkonto beweist deren
+Identität nicht, P4 bleibt offen. Bis zur Bestätigung kann die Firma neu zuteilen. Der Partner sieht Name und
+Lieferadresse des Endkunden, die Telefonnummer ab der Annahme. Ablehnen kann er nicht, er wendet sich an die Firma. §11.5 wird vereinfacht
+abgebildet: „Durchgeführt“ und „Nachweis vorhanden“ fallen zusammen, weil die Bestätigung nur mit Nachweis möglich ist.
+Aufbewahrungsfristen sind nicht festgelegt.
+
+**Change D vom 22.12.2026, nur lokal (Entscheidungen von Chris).** Nach der Bestätigung bekommen Endkunde und Firma
+eine E-Mail, der Endkunde mit Bemerkung und Papierformular. Das Partnerformular weist darauf hin. Nach einer Korrektur
+erhält der Endkunde eine Korrekturmail an seine aktuelle Adresse, wenn die erste Mail versendet wurde oder die Zustellung
+unklar ist; die Firma entscheidet je Fall, ob der Grund enthalten ist. Der optionale Link zur Gegenbestätigung (§11.6)
+fehlt noch. Texte und Weitergabe des Papierformulars sind vor dem Echtbetrieb mit der Firma abzustimmen.
 
 ---
 
@@ -527,7 +565,7 @@ Zuführung in den Pool folgt mit der Buchung des Einschulungsbonus; dafür fehlt
 
 **Stand 19.12.2026:** Umgesetzt sind das Pool-Konto je Firma mit Stand, Verlauf und Summen nach Art (Seite
 „Provision“, Ansicht „Bonuspool“), manuelle Zuflüsse, Verwendungen und Korrekturen mit Grund sowie der Endstatus
-„Keine berechtigte Person“ im Einschulungsvorgang (nur Backend, da es noch keine Firmenansicht der Vorgänge gibt). Eine
+„Keine berechtigte Person“ im Einschulungsvorgang (Firmenansicht seit 22.12.2026 nur im lokalen Testbetrieb). Eine
 Verwendung über den Stand hinaus wird abgelehnt. Die automatische Zuführung des Einschulungsbonus fehlt weiterhin.
 
 **Rückfragen an die Firma:** [Fragen an die Firma, Abschnitt „Bonuspool“](Fragen_an_die_Firma.md).

@@ -57,4 +57,8 @@ public abstract class OutboxEmail extends PanacheEntity {
     // needed for sending.
     protected void clearSendData() {
     }
+
+    // Called after each failed attempt with its error code.
+    protected void attemptFailed(String code) {
+    }
 }

@@ -1,6 +1,7 @@
 import { isAuthenticated, getSession, ensureValidSession, logout } from "./auth.js";
 import { apiFetch } from "./api.js";
 import { escapeHtml } from "./html.js";
+import { isLocalDev } from "./config.js";
 
 // Route table: hash path -> { tag, role, title, fullscreen? }
 // role: null = public, "company" | "partner" = required realm role for FR-20 deep-link protection.
@@ -32,6 +33,11 @@ const routes = {
   "/partner/shop/editor": { tag: "partner-shop-editor-page", role: "partner", title: "Shop bearbeiten", fullscreen: true },
   "/partner/profile": { tag: "partner-profile-page", role: "partner", title: "Mein Profil" },
 };
+// Local pilot (customer-instruction spec): the API answers 404 outside development and test mode.
+if (isLocalDev) {
+  routes["/company/instructions"] = { tag: "company-instruction-list-page", role: "company", title: "Einschulungen" };
+  routes["/partner/instructions"] = { tag: "partner-instruction-list-page", role: "partner", title: "Meine Einschulungen" };
+}
 
 const NAV_ICONS = {
   "/company/dashboard": "layout-dashboard",
@@ -41,6 +47,7 @@ const NAV_ICONS = {
   "/company/partners": "users",
   "/company/orders": "shopping-cart",
   "/company/customers": "contact",
+  "/company/instructions": "graduation-cap",
   "/company/import": "upload",
   "/company/career": "trending-up",
   "/company/commission": "coins",
@@ -51,6 +58,7 @@ const NAV_ICONS = {
   "/partner/orders": "shopping-cart",
   "/partner/commission": "coins",
   "/partner/customers": "contact",
+  "/partner/instructions": "graduation-cap",
   "/partner/shop": "store",
   "/partner/shop/inquiries": "inbox",
   "/partner/shop/statistics": "chart-column",
@@ -170,6 +178,7 @@ function renderNav() {
           ["/company/shop-reviews", "Shop-Prüfungen"],
           ["/company/shop-settings", "Shop-Einstellungen"],
           ["/company/customers", "Endkunden"],
+          ...(isLocalDev ? [["/company/instructions", "Einschulungen"]] : []),
         ],
         [
           ["/company/products", "Artikelverwaltung"],
@@ -184,7 +193,11 @@ function renderNav() {
           ["/partner/orders", "Meine Bestellungen"],
           ["/partner/commission", "Meine Provision"],
         ],
-        [["/partner/customers", "Meine Endkunden"], ["/partner/products", "Meine Artikel"]],
+        [
+          ["/partner/customers", "Meine Endkunden"],
+          ["/partner/products", "Meine Artikel"],
+          ...(isLocalDev ? [["/partner/instructions", "Meine Einschulungen"]] : []),
+        ],
         // Shop items only once the company enabled the partner's webshop.
         [
           ["/partner/shop", "Mein Webshop"],
@@ -441,6 +454,10 @@ window.addEventListener("DOMContentLoaded", async () => {
   import("../pages/company-partner-list-page.js");
   import("../pages/company-order-list-page.js");
   import("../pages/company-customer-list-page.js");
+  if (isLocalDev) {
+    import("../pages/company-instruction-list-page.js");
+    import("../pages/partner-instruction-list-page.js");
+  }
   import("../pages/company-import-page.js");
   import("../pages/company-career-page.js");
   import("../pages/company-commission-page.js");
