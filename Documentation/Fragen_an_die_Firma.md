@@ -1,6 +1,7 @@
 # Offene Fragen an die Firma
 
 Stand 22.12.2026 · Für das Gespräch mit der Firma über die Betreuung.
+Kurzfassung zum Ausfüllen beim Termin: [Fragebogen](Firmentermin_Fragebogen.md).
 Bitte Antwort, Datum und bestätigende Stelle festhalten. Vertrauliche Beispiele und Konditionen
 bleiben außerhalb des öffentlichen Repositorys.
 

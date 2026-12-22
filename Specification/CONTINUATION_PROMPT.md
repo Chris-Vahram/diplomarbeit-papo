@@ -27,9 +27,18 @@ Stashes sind unverändert lokal.
   braucht Fachbereich und „Einschulung erforderlich“. DEV legt die Datenbank bei jedem Start neu an.
 - **Modelle:** In Claude-Sitzungen hauptsächlich Opus 5.6 (Chris, 22.12.2026).
 
-**Nächster Schritt: 2.5**, Übergabe von Ergebnis und Korrektur mit Tobias an einem Testverbraucher prüfen. Offen bleiben 1.1, 1.2, 2.2, 5.2 und der Abschluss 3.2; Q8, P2, P4, P1 und P3
-liegen für den Echtbetrieb bei Firma und Tobias. Gegenbestätigung durch den Endkunden ist ein späterer eigener Schritt.
-Fachliche Fragen stellt Claude Chris sofort im Auswahlfenster (Wunsch vom 22.12.2026).
+**Nächste Schritte, drei Stränge parallel (Chris, 22.12.2026):**
+
+1. **2.5 Übergabe an die Provision:** Vorschlag im Design von `add-customer-instruction-process`, Aufgaben 10.1 bis 10.3.
+   Wartet auf Tobias' Antwort, vorher keine Umsetzung.
+2. **Persönliche Partner-Logins:** neuer Change `add-personal-partner-logins`, Entscheidungen von Chris liegen vor. Danach folgen
+   als eigene Changes Änderungsprotokoll, Rollen Admin/Mitarbeiter und Einladung per E-Mail.
+3. **Firmentermin:** [Fragebogen](../Documentation/Firmentermin_Fragebogen.md) mit 8 Pflichtfragen und
+   [Zusatzblatt Teamprovision](../Documentation/Firmentermin_Zusatzblatt_Teamprovision.md). Termin offen.
+
+Offen bleiben in 4C.2 außerdem 1.1, 1.2, 2.2, 5.2 und der Abschluss 3.2. Q8, P2, P4, P1 und P3 liegen für den Echtbetrieb bei
+Firma und Tobias. Die Gegenbestätigung durch den Endkunden ist ein späterer eigener Schritt. Fachliche Fragen stellt Claude
+Chris sofort im Auswahlfenster (Wunsch vom 22.12.2026).
 
 **Bekannt:** `tools/dev_frontend_server.py` verliert unter Last Verbindungen (Warteschlange 5), Seiten bleiben dann
 leer. Neu laden hilft.
@@ -115,7 +124,7 @@ scheiterte am Modelllimit; der unabhängige B0-Planreview ist künftig noch durc
 
 | Change | Stand | Nächster Schritt / Eigentümer |
 |---|---:|---|
-| `add-customer-instruction-process` | 32/38 | Chris: A bis D lokal fertig, Codex-Gesamtreview behoben, 2.5 mit Tobias als Nächstes. 5.2 und 2.2 warten auf produktive Abstimmung. |
+| `add-customer-instruction-process` | 32/41 | Chris: A bis D gemergt (#119), 2.5 wartet auf Tobias. 5.2 und 2.2 warten auf produktive Abstimmung. |
 | `add-partner-training-model` | 16/18 | Chris/Firma: 4.3/4.5, akzeptierte Besitzbelege und Wiederfreigabe klären; Pilot bereits umgesetzt. |
 | `unify-shop-publication` | 21/21 | Tobias: vollständig laut OpenSpec; Status/Archivierung mit ihm abgleichen. |
 | `send-order-emails` | 5/6 | Echte Empfänger und abschließender Zustellnachweis nach Freigabe. |

@@ -498,3 +498,18 @@ Technische Festlegungen:
 - **Lesezugriff des Partners:** Detail und Nachweis lesen den Fall in einer Abfrage mit Firma, Partner, Herkunft und Status
   unter einer geteilten Zeilensperre. Getrenntes Prüfen und Laden konnte während einer Neuzuteilung Daten des neuen
   Stands an den bisherigen Partner geben.
+
+## Übergabe an die Provision (2.5) – Vorschlag, 22.12.2026
+
+**Wartet auf Tobias' Zustimmung.** Chris hat entschieden: nur ein automatischer Test, kein sichtbarer Teil im Portal; die
+Provision holt fertige Ergebnisse ab, damit ein Fehler dort keine Bestätigung verhindert.
+
+- **Lücke heute:** `result(companyId, caseId)` verlangt die Fallnummer. Neu wäre eine interne Abfrage, die alle fertigen
+  Ergebnisse einer Firma mit ihrer Korrektur in fester Reihenfolge liefert. Eine Abfrage „seit dem letzten Mal“ reicht nicht,
+  weil eine Korrektur zu einem alten Fall später dazukommen kann.
+- **Genau einmal:** Der Empfänger speichert Firma, Leistungskennung und Art (Ergebnis oder Korrektur) eindeutig und in
+  derselben Transaktion wie seine Verarbeitung. Der Einschulungsteil merkt sich nicht, was abgeholt wurde.
+- **Korrektur:** Vor der Verarbeitung entfällt die Freigabe. Danach verweist die Gegenbuchung auf das Original.
+- **Testverbraucher:** nur im Testcode, mit eigener Tabelle. Er spielt nach: zweimal abholen, gleichzeitig abholen, Absturz vor
+  dem Speichern, Korrektur vorher und nachher, Abschluss ohne berechtigte Person, zwei Firmen mit gleicher Leistungskennung.
+- **Nicht enthalten:** Betrag, Satz (BP8), Zahlungsprüfung (K7, P1), Rückabwicklung (P3), Bonuspool, echte Buchung.
