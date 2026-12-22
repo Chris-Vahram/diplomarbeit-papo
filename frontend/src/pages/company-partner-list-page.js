@@ -1358,7 +1358,7 @@ class CompanyPartnerListPage extends HTMLElement {
             ${l.revokedAt ? "" : `<button type="button" class="row-actions__secondary" data-rename-login-id="${l.id}">Name ändern</button>
               <button type="button" class="button-danger" data-revoke-login-id="${l.id}">Entfernen</button>
               <div data-rename-box hidden><form class="entity-form entity-form--inline" data-rename-form="${l.id}">
-                <form-field label="Name der Person" name="personName"><input name="personName" maxlength="120"
+                <form-field label="Name der Person (leer = gemeinsamer Login)" name="personName"><input name="personName" maxlength="120"
                   autocomplete="off" value="${escapeHtml(l.personName ?? "")}" /></form-field>
                 <div class="entity-form__actions"><button type="submit">Speichern</button></div>
               </form></div>`}
