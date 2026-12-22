@@ -38,22 +38,29 @@ Keycloak importiert beim Start automatisch den Realm `partnerportal`
 | Benutzer | Passwort | Rolle |
 |---|---|---|
 | `company-demo` | `company-demo` | company (Firma 1 „Huemer GmbH“) |
-| `partner-demo` | `partner-demo` | partner (Firma 1) |
+| `partner-demo` | `partner-demo` | partner (Firma 1), gemeinsamer Login |
+| `partner-demo-eva` | `partner-demo-eva` | partner (Firma 1), persönlicher Login „Eva Demo“ (nur dev/test) |
 | `company-zwei` | `company-zwei` | company (Firma 2 „Testfirma Zwei GmbH“, nur dev/test) |
 | `partner-zwei` | `partner-zwei` | partner (Firma 2, nur dev/test) |
 
 **Provisionierungs-Konvention:** Keycloak-User werden manuell angelegt und von
 der Firma im Dialog „Logins“ (Partnerverwaltung) über ihre Keycloak-Benutzer-ID
 mit dem Partner verknüpft. Firmenbenutzer werden über `company_login` an ihre Firma
-gebunden (Mandantenfähigkeit). Alle vier Demo-User haben in beiden Realm-Dateien feste
+gebunden (Mandantenfähigkeit). Alle fünf Demo-User haben in beiden Realm-Dateien feste
 IDs (`partner-demo` `7c1d9a2e-…`, `company-demo`/`company-zwei`/`partner-zwei`
-`c0a1d2e3-0000-4000-8000-00000000000{1,2,3}`); der `DemoDataSeeder` legt Firma 2 und alle
+`c0a1d2e3-0000-4000-8000-00000000000{1,2,3}`, `partner-demo-eva` `…0004`); der `DemoDataSeeder` legt Firma 2 und alle
 Bindungen in dev/test an. Ein älterer lokaler Keycloak-Container hat noch eine zufällige ID —
 dann einmal neu erstellen (kein Datenvolume, der Realm wird neu importiert), sonst
 scheitert der Login mit „Kein Partnerkonto …“ bzw. „Kein Firmenkonto mit diesem Login verknüpft.“:
 
 ```bash
 docker compose up -d --force-recreate keycloak
+```
+
+Meldet der neue Container beim Login „HTTPS required“ (403), einmal lokal HTTP erlauben:
+
+```bash
+docker exec papo-keycloak sh -c '/opt/keycloak/bin/kcadm.sh config credentials --server http://localhost:8080 --realm master --user admin --password admin; for r in master partnerportal papo-shop; do /opt/keycloak/bin/kcadm.sh update realms/$r -s sslRequired=NONE; done'
 ```
 
 ## 2. Backend starten (Dev-Modus)

@@ -33,7 +33,8 @@ function acceptanceForm(row) {
     </form>`;
 }
 
-function confirmationForm(row) {
+// personName is the person of the own login; without it (shared login) the name is typed.
+function confirmationForm(row, personName) {
   return `
     <h3>Durchführung bestätigen</h3>
     <p class="form-hint">Bemerkung und Papierformular werden dem Endkunden per E-Mail geschickt.</p>
@@ -43,8 +44,11 @@ function confirmationForm(row) {
           <option value="ONLINE">Onlineformular</option>
           <option value="PAPER">Papierformular hochladen</option>
         </select></form-field>
-      <form-field class="form-field--wide" label="Durchgeführt von (Vor- und Nachname)" name="performedBy" required>
-        <input name="performedBy" maxlength="120" autocomplete="name" /></form-field>
+      ${personName
+        ? `<p class="form-field--wide">Durchgeführt von: <strong>${escapeHtml(personName)}</strong><br>
+            <span class="form-hint">Der Name kommt aus Ihrem persönlichen Login. Jede Person bestätigt ihre eigenen Einschulungen.</span></p>`
+        : `<form-field class="form-field--wide" label="Durchgeführt von (Vor- und Nachname)" name="performedBy" required>
+            <input name="performedBy" maxlength="120" autocomplete="name" /></form-field>`}
       <form-field label="Durchgeführt am" name="performedOn" required>
         <input type="date" name="performedOn" min="${viennaDay(new Date(row.createdAt))}" max="${viennaDay(new Date())}" /></form-field>
       <form-field class="form-field--wide" label="Bemerkung (optional)" name="note">
@@ -52,7 +56,8 @@ function confirmationForm(row) {
       <div data-file-field hidden><form-field class="form-field--wide" label="Datei (PDF, JPEG oder PNG; maximal 10 MiB) *" name="file">
         <input type="file" name="file" accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg,image/png,.png" /></form-field></div>
       <label class="checkbox-field"><input type="checkbox" name="confirmed" value="true" required />
-        Ich bestätige, dass die Einschulung beim Endkunden durchgeführt wurde.</label>
+        ${personName ? "Ich bestätige, dass ich die Einschulung beim Endkunden durchgeführt habe."
+          : "Ich bestätige, dass die Einschulung beim Endkunden durchgeführt wurde."}</label>
       <div class="entity-form__actions"><button type="submit">Durchführung bestätigen</button></div>
     </form>`;
 }
@@ -77,7 +82,7 @@ function detailHtml(detail) {
       ...(detail.confirmedAt ? [["Bestätigt am", formatDateTime(detail.confirmedAt)]] : []),
     ])}
     ${open ? acceptanceForm(row) : ""}
-    ${open && row.acceptedAt ? confirmationForm(row) : ""}`;
+    ${open && row.acceptedAt ? confirmationForm(row, detail.loginPersonName) : ""}`;
 }
 
 class PartnerInstructionListPage extends HTMLElement {
@@ -184,17 +189,20 @@ class PartnerInstructionListPage extends HTMLElement {
   show(detail) {
     const old = this.detail?.row.id === detail.row.id
       ? this.content.querySelector("form[data-action='confirmation']")?.elements : null;
+    const samePerson = this.detail?.loginPersonName === detail.loginPersonName;
     this.detail = detail;
     this.modal.setAttribute("title", `Einschulung zu Bestellung Nr. ${detail.row.orderId}`);
     this.content.innerHTML = detailHtml(detail);
     const form = this.content.querySelector("form[data-action='confirmation']");
-    const texts = ["performedBy", "performedOn", "note"];
+    // The name field exists only for a shared login and can come or go with a change of the own login.
+    const texts = ["performedBy", "performedOn", "note"].filter((name) => old?.[name]);
     if (!form || !old || !(texts.some((name) => old[name].value) || old.confirmed.checked || old.file.files.length)) {
       this.modal.markClean();
       return;
     }
-    for (const name of ["proofType", ...texts]) form.elements[name].value = old[name].value;
-    form.elements.confirmed.checked = old.confirmed.checked;
+    for (const name of ["proofType", ...texts]) if (form.elements[name]) form.elements[name].value = old[name].value;
+    // Another person or wording must be confirmed anew.
+    form.elements.confirmed.checked = old.confirmed.checked && samePerson;
     form.elements.file.files = old.file.files;
     this.syncFileField(form);
   }
@@ -252,7 +260,9 @@ class PartnerInstructionListPage extends HTMLElement {
   confirm(shown, form, file) {
     const body = new FormData();
     body.append("revision", shown.revision);
-    for (const name of ["proofType", "performedBy", "performedOn", "note"]) body.append(name, form.elements[name].value);
+    for (const name of ["proofType", "performedOn", "note"]) body.append(name, form.elements[name].value);
+    body.append("performedBy", shown.loginPersonName ?? form.elements.performedBy.value);
+    body.append("personalLogin", String(Boolean(shown.loginPersonName)));
     body.append("confirmed", String(form.elements.confirmed.checked));
     if (file) body.append("file", file);
     return apiFetchForm(`/partner/instructions/${shown.row.id}/confirmation`, body);

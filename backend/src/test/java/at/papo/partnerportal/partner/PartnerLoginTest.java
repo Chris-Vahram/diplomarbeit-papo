@@ -1,6 +1,7 @@
 package at.papo.partnerportal.partner;
 
 import at.papo.partnerportal.support.KeycloakTestTokens;
+import at.papo.partnerportal.support.LockWait;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import jakarta.inject.Inject;
@@ -16,7 +17,9 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @QuarkusTest
 class PartnerLoginTest {
@@ -64,6 +67,56 @@ class PartnerLoginTest {
                 CompletableFuture.supplyAsync(() -> bind(a, "reaktiviert-subject").statusCode()),
                 CompletableFuture.supplyAsync(() -> bind(a, "reaktiviert-subject").statusCode()));
         assertEquals(List.of(200, 409), calls.stream().map(CompletableFuture::join).sorted().toList());
+    }
+
+    @Test
+    void companyNamesRenamesAndClearsThePersonOfALogin() {
+        long partner = partnerId("P-1002");
+        long loginId = bindPerson(partner, "person-subject", "  Anna Müller ").then().statusCode(200)
+                .body("personName", is("Anna Müller")).extract().jsonPath().getLong("id");
+        rename(company(), partner, loginId, "Anna Maier").then().statusCode(200).body("personName", is("Anna Maier"));
+        rename(company(), partner, loginId, "x".repeat(121)).then().statusCode(400);
+        rename(company(), partner, loginId, "Anna\u0000").then().statusCode(400);
+        given().auth().oauth2(company()).contentType("application/json").body("null")
+                .put("/api/company/partners/" + partner + "/logins/" + loginId).then().statusCode(400);
+        // Another partner of the same company, another company, a partner and an anonymous user.
+        rename(company(), partnerId("PARTNER-DEMO"), loginId, "Fremd").then().statusCode(404);
+        rename(tokens.tokenFor("company-zwei", "company-zwei"), partner, loginId, "Fremd").then().statusCode(404);
+        rename(tokens.tokenFor("partner-demo", "partner-demo"), partner, loginId, "Fremd").then().statusCode(403);
+        given().contentType("application/json").body("{\"personName\":\"Fremd\"}")
+                .put("/api/company/partners/" + partner + "/logins/" + loginId).then().statusCode(401);
+        given().auth().oauth2(company()).get("/api/company/partners/" + partner + "/logins").then().statusCode(200)
+                .body("find { it.id == " + loginId + " }.personName", is("Anna Maier"));
+        rename(company(), partner, loginId, " ").then().statusCode(200).body("personName", nullValue());
+    }
+
+    @Test
+    void relinkedLoginTakesTheNewNameAndARemovedOneCannotBeRenamed() {
+        long partner = partnerId("P-1002");
+        long loginId = bindPerson(partner, "wechsel-subject", "Anna").then().statusCode(200).extract().jsonPath().getLong("id");
+        given().auth().oauth2(company()).delete("/api/company/partners/" + partner + "/logins/" + loginId).then().statusCode(204);
+        rename(company(), partner, loginId, "Berta").then().statusCode(409);
+        bindPerson(partner, "wechsel-subject", "Berta").then().statusCode(200).body("personName", is("Berta"));
+        given().auth().oauth2(company()).delete("/api/company/partners/" + partner + "/logins/" + loginId).then().statusCode(204);
+        bind(partner, "wechsel-subject").then().statusCode(200).body("personName", nullValue());
+    }
+
+    // The rename waits for a removal in progress and must not write the old state back.
+    @Test
+    void renameDuringARemovalDoesNotRestoreTheLogin() throws Exception {
+        long partner = partnerId("P-1002");
+        long loginId = bindPerson(partner, "rennen-subject", "Anna").then().statusCode(200).extract().jsonPath().getLong("id");
+        String token = company();
+        var rename = QuarkusTransaction.requiringNew().call(() -> {
+            PartnerLogin login = PartnerLogin.findById(loginId);
+            login.revokedAt = java.time.Instant.now();
+            PartnerLogin.flush();
+            var running = CompletableFuture.supplyAsync(() -> rename(token, partner, loginId, "Berta").statusCode());
+            LockWait.await();
+            return running;
+        });
+        assertEquals(409, rename.join());
+        assertNotNull(QuarkusTransaction.requiringNew().call(() -> PartnerLogin.<PartnerLogin>findById(loginId).revokedAt));
     }
 
     @Test
@@ -169,5 +222,16 @@ class PartnerLoginTest {
     private static String subjectOf(String token) {
         String payload = new String(Base64.getUrlDecoder().decode(token.split("\\.")[1]), StandardCharsets.UTF_8);
         return io.restassured.path.json.JsonPath.from(payload).getString("sub");
+    }
+
+    private io.restassured.response.Response bindPerson(long partnerId, String subject, String personName) {
+        return given().auth().oauth2(company()).contentType("application/json")
+                .body(java.util.Map.of("oidcSubject", subject, "personName", personName))
+                .when().post("/api/company/partners/" + partnerId + "/logins");
+    }
+
+    private static io.restassured.response.Response rename(String token, long partnerId, long loginId, String name) {
+        return given().auth().oauth2(token).contentType("application/json").body(java.util.Map.of("personName", name))
+                .when().put("/api/company/partners/" + partnerId + "/logins/" + loginId);
     }
 }

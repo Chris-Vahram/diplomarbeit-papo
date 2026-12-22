@@ -5,6 +5,7 @@ import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.mail.InstructionEmailService;
 import at.papo.partnerportal.order.OrderItem;
 import at.papo.partnerportal.partner.Partner;
+import at.papo.partnerportal.partner.PartnerLogin;
 import at.papo.partnerportal.partner.PartnerTradeProofDownload;
 import at.papo.partnerportal.partner.PartnerTradeProofService;
 import at.papo.partnerportal.partner.PartnerTradeProofValidator;
@@ -38,18 +39,20 @@ public class PartnerInstructionService {
             boolean corrected, Instant acceptedAt, LocalDate appointmentOn, Instant createdAt) {
     }
 
-    // customerPhone only after the acceptance.
+    // customerPhone only after the acceptance; loginPersonName is the person of the calling login, null if shared.
     public record Detail(Row row, long revision, String articleNumber, String customerName, Address deliveryAddress,
-            String customerPhone, Instant confirmedAt, InstructionProof.Dto proof) {
+            String customerPhone, Instant confirmedAt, InstructionProof.Dto proof, String loginPersonName) {
     }
 
     // Checked confirmation input. The reference covers all fields and the file, so an identical retry is
-    // recognised by CustomerInstructionService.confirmPilot.
+    // recognised by CustomerInstructionService.confirmPilot. personal and performedBy say what the form
+    // showed; for a personal login the name is left out of the reference (contentReference).
     public record Confirmation(long revision, InstructionProof.Type type, String performedBy, LocalDate performedOn,
-            String note, byte[] data, String contentType, String filename, String reference) {
+            String note, byte[] data, String contentType, String filename, String reference, boolean personal,
+            String contentReference) {
 
         static Confirmation of(String revision, String type, String performedBy, String performedOn, String note,
-                String confirmed, byte[] data, String filename, String declaredType) {
+                String confirmed, String personal, byte[] data, String filename, String declaredType) {
             long expected;
             try {
                 expected = Long.parseLong(revision == null ? "" : revision.strip());
@@ -89,14 +92,19 @@ public class PartnerInstructionService {
                     ? PartnerTradeProofValidator.validate(data, filename, declaredType) : null;
             return new Confirmation(expected, proofType, person, date, text, data, contentType,
                     data == null ? null : PartnerTradeProofService.safeFilename(filename),
-                    proofType + ":" + hash(person, date.toString(), text, data));
+                    proofType + ":" + hash(person, date.toString(), text, data), "true".equals(personal),
+                    proofType + ":" + hash(null, date.toString(), text, data));
+        }
+
+        String personalReference(String subject) {
+            return contentReference + ":" + hash(subject, "", null, null);
         }
 
         // Length before each field keeps different inputs apart ("A" + "BC" versus "AB" + "C").
         private static String hash(String person, String date, String note, byte[] data) {
             try {
                 MessageDigest digest = MessageDigest.getInstance("SHA-256");
-                for (byte[] field : new byte[][] {person.getBytes(StandardCharsets.UTF_8),
+                for (byte[] field : new byte[][] {person == null ? null : person.getBytes(StandardCharsets.UTF_8),
                         date.getBytes(StandardCharsets.UTF_8),
                         note == null ? null : note.getBytes(StandardCharsets.UTF_8), data}) {
                     digest.update(ByteBuffer.allocate(4).putInt(field == null ? -1 : field.length).array());
@@ -143,6 +151,7 @@ public class PartnerInstructionService {
                 || request.appointmentOn().isAfter(today.plusYears(5)))) {
             throw new ApiException(400, "Der Termin muss zwischen heute und in fünf Jahren liegen.");
         }
+        currentPartner.lockLogin();
         requireOwnCase(partner, id);
         instructions.accept(partner.company.id, id, request.revision(), partner.id, currentActor.name(),
                 request.appointmentOn());
@@ -152,9 +161,24 @@ public class PartnerInstructionService {
     @Transactional
     public Detail confirm(Long id, Confirmation input) {
         Partner partner = partner();
+        PartnerLogin login = currentPartner.lockLogin();
         requireOwnCase(partner, id);
-        instructions.confirmPilot(partner.company.id, id, input.revision(), partner.id, input.performedBy(),
-                input.reference());
+        // A repeated request is compared the way the stored confirmation was made.
+        InstructionProof.Confirmer stored = InstructionProof.confirmer(id);
+        boolean personal = stored == null ? login.personName != null : stored.personalLogin();
+        String person = input.performedBy();
+        if (stored == null) {
+            if (input.personal() != personal || personal && !login.personName.equals(person)) {
+                throw new ApiException(409, "Die Angaben zu Ihrem Login haben sich geändert. Bitte erneut prüfen und bestätigen.");
+            }
+        } else if (input.personal() && !personal) {
+            // A colleague confirmed with a typed name meanwhile; that is not this person's confirmation.
+            throw new ApiException(409, "Die Einschulung wurde bereits bestätigt.");
+        } else if (personal && login.oidcSubject.equals(stored.subject())) {
+            person = stored.name(); // the company may have corrected the name since
+        }
+        instructions.confirmPilot(partner.company.id, id, input.revision(), partner.id, person,
+                personal ? input.personalReference(login.oidcSubject) : input.reference());
         // The company lock is held from here on; a rejected check rolls the confirmation back.
         CustomerInstruction instruction = CustomerInstruction.findById(id);
         if (InstructionProof.count("instruction", instruction) == 0) {
@@ -169,7 +193,9 @@ public class PartnerInstructionService {
             InstructionProof proof = new InstructionProof();
             proof.instruction = instruction;
             proof.type = input.type();
-            proof.performedBy = input.performedBy();
+            proof.performedBy = person;
+            proof.personalLogin = personal;
+            proof.confirmedBySubject = login.oidcSubject;
             proof.performedOn = input.performedOn();
             proof.note = input.note();
             proof.confirmedByLogin = currentActor.name();
@@ -213,7 +239,7 @@ public class PartnerInstructionService {
         return instruction;
     }
 
-    private static Detail detail(Partner partner, Long id) {
+    private Detail detail(Partner partner, Long id) {
         CustomerInstruction instruction = lockOwnCase(partner, id);
         OrderItem item = CompanyInstructionService.items(partner.company, List.of(instruction))
                 .get(-instruction.positionReference);
@@ -225,7 +251,7 @@ public class PartnerInstructionService {
                 item == null ? null : item.order.shippingAddress,
                 // Orders store no phone number; this is the customer's current one.
                 contact ? item.order.kunde.phone : null,
-                instruction.confirmedAt, InstructionProof.dto(instruction));
+                instruction.confirmedAt, InstructionProof.dto(instruction), currentPartner.login().personName);
     }
 
     private static Row row(CustomerInstruction i, OrderItem item, InstructionAssignment current) {

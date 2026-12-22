@@ -391,6 +391,11 @@ Endkundenmails, höchstens eine Zeile je Fall, Art (Bestätigung, Korrektur) und
 Korrekturmail nötig ist. `customer_instruction.correction_reason_shared` hält fest, ob der Endkunde den
 Korrekturgrund erfährt. `CompanyProfile.contactEmail` und `contactPhone` sind optionale Kontaktangaben für diese Mails.
 
+**Persönliche Partner-Logins, 22.12.2026:** `partner_login.person_name` ist der von der Firma eingetragene Name der Person,
+leer bedeutet gemeinsamer Login. `instruction_proof.personal_login` und `confirmed_by_subject` halten fest, ob und mit welchem
+persönlichen Login bestätigt wurde; ältere Zeilen sind leer und gelten als nicht nachgewiesen. Das Subject verlässt den
+Einschulungsteil nicht. Der Nachweis gilt für das Konto, nicht für die Anwesenheit der Person.
+
 Die spätere dauerhafte produktive Herkunftskennung, ein geprüfter
 Identitätsnachweis und Provisionsbuchung sind noch offen. Siehe A–D im
 [Aufgabenplan](../Specification/AUFGABENPLAN_2026-12.md#4c2--reihenfolge-a-bis-d).

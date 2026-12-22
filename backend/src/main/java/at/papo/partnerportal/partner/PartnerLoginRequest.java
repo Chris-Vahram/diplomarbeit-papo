@@ -10,6 +10,10 @@ public record PartnerLoginRequest(
         @NotBlank(message = "Keycloak-Benutzer-ID ist erforderlich.")
         @Size(max = 255, message = "Keycloak-Benutzer-ID darf höchstens 255 Zeichen haben.")
         @Pattern(regexp = "\\s*\\S+\\s*", message = "Keycloak-Benutzer-ID darf keine Leerzeichen enthalten.")
-        String oidcSubject
+        String oidcSubject,
+        // Checked in PartnerLoginService; blank or absent = shared login.
+        String personName
 ) {
+    public record Person(String personName) {
+    }
 }

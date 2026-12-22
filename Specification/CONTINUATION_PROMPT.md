@@ -32,8 +32,10 @@ Stashes sind unverändert lokal.
 1. **2.5 Übergabe an die Provision:** Vorschlag im Design von `add-customer-instruction-process`, Aufgaben 10.1 bis 10.3.
    Tobias hat am 22.12.2026 zugestimmt und wünscht zusätzlich das Durchführungsdatum. 10.2 und 10.3 sind auf
    `feat/instruction-result-handoff` umgesetzt (lokal, 647 Tests grün). Offen: Push, PR und Blick von Tobias.
-2. **Persönliche Partner-Logins:** neuer Change `add-personal-partner-logins`, Entscheidungen von Chris liegen vor, Tobias ist einverstanden. Umsetzungsbereit. Danach folgen
-   als eigene Changes Änderungsprotokoll, Rollen Admin/Mitarbeiter und Einladung per E-Mail.
+2. **Persönliche Partner-Logins:** `add-personal-partner-logins` ist auf `feat/personal-partner-logins` umgesetzt und geprüft (lokal,
+   658 Tests grün; der Branch baut auf 2.5 auf). Offen: Push, PR, Gestaltung durch Tobias, danach archivieren. Als Nächstes eigene
+   Changes für Änderungsprotokoll, Rollen Admin/Mitarbeiter und Einladung per E-Mail. **Vor echten Daten:** Stichtag, ab dem
+   gemeinsame Partner-Logins abgeschaltet sind.
 3. **Firmentermin:** [Fragebogen](../Documentation/Firmentermin_Fragebogen.md) mit 8 Pflichtfragen und
    [Zusatzblatt Teamprovision](../Documentation/Firmentermin_Zusatzblatt_Teamprovision.md). Termin offen.
 

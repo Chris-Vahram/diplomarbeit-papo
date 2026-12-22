@@ -29,7 +29,8 @@ export function proofEntries(proof) {
   if (!proof) return [];
   return [
     ["Durchgeführt am", formatDate(proof.performedOn)],
-    ["Durchgeführt von", escapeHtml(proof.performedBy)],
+    ["Durchgeführt von", `${escapeHtml(proof.performedBy)}<br>${proof.personalLogin
+      ? "Mit persönlichem Login bestätigt" : "Person nicht nachgewiesen"}`],
     ...(proof.note ? [["Bemerkung", escapeHtml(proof.note).replaceAll("\n", "<br>")]] : []),
     ["Nachweis", proof.type === "PAPER"
       ? `<button type="button" class="button-link" data-proof>${escapeHtml(proof.filename)}</button>`

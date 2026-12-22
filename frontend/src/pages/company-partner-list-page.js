@@ -142,8 +142,11 @@ class CompanyPartnerListPage extends HTMLElement {
       <modal-dialog id="logins-modal" title="Logins">
         <p>Verknüpft einen Keycloak-Benutzer mit diesem Partner. Die Keycloak-Benutzer-ID steht in der Keycloak-Administration beim Benutzer unter „ID“.</p>
         <ul class="login-list" id="login-list"></ul>
+        <p class="form-hint">Ein Login mit Namen gehört einer Person, ohne Namen ist er ein gemeinsamer Login. Bitte Vor- und
+          Nachnamen eintragen, keine Funktion wie „Büro“. Der Name lässt sich bei Tippfehlern ändern. Eine andere Person braucht einen eigenen Login.</p>
         <form id="login-form" class="entity-form">
           <form-field label="Keycloak-Benutzer-ID" name="oidcSubject" required></form-field>
+          <form-field label="Name der Person (leer = gemeinsamer Login)" name="personName"><input name="personName" maxlength="120" autocomplete="off" /></form-field>
           <div class="entity-form__actions">
             <button type="submit">Verknüpfen</button>
           </div>
@@ -513,6 +516,16 @@ class CompanyPartnerListPage extends HTMLElement {
     this.loginList.addEventListener("click", (event) => {
       const button = event.target.closest("[data-revoke-login-id]");
       if (button) this.revokeLogin(button);
+      const rename = event.target.closest("[data-rename-login-id]");
+      if (rename) {
+        const box = rename.parentElement.querySelector("[data-rename-box]");
+        box.hidden = !box.hidden;
+        if (!box.hidden) box.querySelector("input").focus();
+      }
+    });
+    this.loginList.addEventListener("submit", (event) => {
+      event.preventDefault();
+      this.renameLogin(event.target);
     });
     this.formSteps = createFormSteps(this.form);
     this.form.addEventListener("submit", (event) => this.handleSubmit(event));
@@ -1334,13 +1347,21 @@ class CompanyPartnerListPage extends HTMLElement {
       const logins = await apiFetch(`/company/partners/${partnerId}/logins`);
       // Ignore a late response for a dialog that was meanwhile opened for another partner.
       if (partnerId !== this.loginsPartnerId) return;
+      this.activeLogins = logins.filter((l) => !l.revokedAt).length;
       this.loginList.innerHTML = logins.length === 0
         ? "<li>Noch kein Login verknüpft.</li>"
         : logins.map((l) => `
           <li class="login-list__item${l.revokedAt ? " login-list__item--revoked" : ""}">
+            <strong>${l.personName ? escapeHtml(l.personName) : "Gemeinsamer Login"}</strong>
             <code>${escapeHtml(l.oidcSubject)}</code>
             <span>${l.revokedAt ? `entfernt am ${formatDate(l.revokedAt.slice(0, 10))}` : `seit ${formatDate(l.createdAt.slice(0, 10))}`}</span>
-            ${l.revokedAt ? "" : `<button type="button" class="button-danger" data-revoke-login-id="${l.id}">Entfernen</button>`}
+            ${l.revokedAt ? "" : `<button type="button" class="row-actions__secondary" data-rename-login-id="${l.id}">Name ändern</button>
+              <button type="button" class="button-danger" data-revoke-login-id="${l.id}">Entfernen</button>
+              <div data-rename-box hidden><form class="entity-form entity-form--inline" data-rename-form="${l.id}">
+                <form-field label="Name der Person" name="personName"><input name="personName" maxlength="120"
+                  autocomplete="off" value="${escapeHtml(l.personName ?? "")}" /></form-field>
+                <div class="entity-form__actions"><button type="submit">Speichern</button></div>
+              </form></div>`}
           </li>`).join("");
     } catch (error) {
       if (partnerId !== this.loginsPartnerId) return;
@@ -1358,7 +1379,10 @@ class CompanyPartnerListPage extends HTMLElement {
     try {
       await apiFetch(`/company/partners/${this.loginsPartnerId}/logins`, {
         method: "POST",
-        body: JSON.stringify({ oidcSubject: this.loginForm.elements.oidcSubject.value }),
+        body: JSON.stringify({
+          oidcSubject: this.loginForm.elements.oidcSubject.value,
+          personName: this.loginForm.elements.personName.value,
+        }),
       });
       showToast("Login verknüpft.", "success");
       this.loginForm.reset();
@@ -1371,7 +1395,28 @@ class CompanyPartnerListPage extends HTMLElement {
     }
   }
 
+  async renameLogin(form) {
+    const button = form.querySelector("button[type=submit]");
+    if (button.disabled) return;
+    button.disabled = true;
+    try {
+      await apiFetch(`/company/partners/${this.loginsPartnerId}/logins/${form.dataset.renameForm}`, {
+        method: "PUT",
+        body: JSON.stringify({ personName: form.elements.personName.value }),
+      });
+      showToast("Name gespeichert.", "success");
+      await this.loadLogins();
+    } catch (error) {
+      showToast(error.message, "error");
+      if (error.status === 409 || error.status === 404) await this.loadLogins();
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async revokeLogin(button) {
+    if (this.activeLogins === 1
+      && !window.confirm("Das ist der letzte aktive Login dieses Partners. Danach kann sich dort niemand mehr anmelden. Trotzdem entfernen?")) return;
     button.disabled = true;
     try {
       await apiFetch(`/company/partners/${this.loginsPartnerId}/logins/${button.dataset.revokeLoginId}`, { method: "DELETE" });

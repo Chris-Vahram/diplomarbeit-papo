@@ -65,6 +65,10 @@ final class InstructionEmailContent {
         facts.add(new String[] {"Bestellung", "Nr. " + instruction.orderReference});
         facts.add(new String[] {"Durchgeführt am", proof.performedOn.format(DATE)});
         facts.add(new String[] {"Durchgeführt von", proof.performedBy});
+        if (!customer) {
+            facts.add(new String[] {"Bestätigung", Boolean.TRUE.equals(proof.personalLogin)
+                    ? "Mit persönlichem Login bestätigt" : "Person nicht nachgewiesen"});
+        }
         facts.add(new String[] {"Partner", partner});
         mail.section("Übersicht").facts(facts);
         if (proof.note != null) {
