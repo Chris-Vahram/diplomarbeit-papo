@@ -21,6 +21,10 @@ public class PartnerLogin extends PanacheEntity {
     @ManyToOne(optional = false)
     public Partner partner;
 
+    // Person this login belongs to (add-personal-partner-logins); null = shared login. Set by the company.
+    @Column(name = "person_name", length = 120)
+    public String personName;
+
     @Column(nullable = false)
     public Instant createdAt = Instant.now();
 

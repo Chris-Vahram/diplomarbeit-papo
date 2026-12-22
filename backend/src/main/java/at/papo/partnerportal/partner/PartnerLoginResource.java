@@ -8,6 +8,7 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
+import jakarta.ws.rs.PUT;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
@@ -32,6 +33,13 @@ public class PartnerLoginResource {
     @POST
     public PartnerLoginDto add(@PathParam("partnerId") Long partnerId, @Valid @NotNull(message = "Keycloak-Benutzer-ID ist erforderlich.") PartnerLoginRequest request) {
         return partnerLoginService.add(partnerId, request);
+    }
+
+    @PUT
+    @Path("/{loginId}")
+    public PartnerLoginDto rename(@PathParam("partnerId") Long partnerId, @PathParam("loginId") Long loginId,
+            @NotNull(message = "Name fehlt.") PartnerLoginRequest.Person request) {
+        return partnerLoginService.rename(partnerId, loginId, request);
     }
 
     @DELETE

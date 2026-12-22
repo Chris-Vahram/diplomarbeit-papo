@@ -54,6 +54,16 @@
       "realmRoles": ["partner"]
     },
     {
+      "id": "c0a1d2e3-0000-4000-8000-000000000004",
+      "username": "partner-demo-eva",
+      "enabled": true,
+      "email": "partner-demo-eva@papo.local",
+      "firstName": "Eva",
+      "lastName": "Demo",
+      "credentials": [{ "type": "password", "value": "partner-demo-eva", "temporary": false }],
+      "realmRoles": ["partner"]
+    },
+    {
       "id": "7c1d9a2e-4b3f-4e5a-9d6c-2f8b1a0e5c01",
       "username": "partner-demo",
       "enabled": true,

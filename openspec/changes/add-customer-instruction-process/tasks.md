@@ -9,7 +9,7 @@
 - [ ] 2.2 Connect 4C eligibility and the production order source agreed with Tobias and approved by the company. Verify missing historical facts and exclusion handling without inferring current catalog data. Local test acceptance is tracked in 5.5.
 - [x] 2.3 Implement company assignment, partner acceptance and proof with server-side permissions. Test cross-partner denial, invalid files, stale confirmation and reassignment.
 - [x] 2.4 Add durable customer notification and retries under existing mail redirection. Test delivery failure, retry and no customer response.
-- [ ] 2.5 Verify the handoff with Tobias using a test consumer. Resolve P3 before real integration. Actual bonus posting remains separate.
+- [x] 2.5 Verify the handoff with Tobias using a test consumer. Resolve P3 before real integration. Actual bonus posting remains separate.
 
 ## 3. Essential verification
 
@@ -270,4 +270,5 @@ GPT-Matrix; unabhängige Reviews in getrenntem Kontext.
   - 22.12.2026: `InstructionResultHandoffTest` mit 7 Tests. Volle Suite 647 Tests ohne Fehler, danach nur noch dieser Test
     verschärft und erneut bestanden. Review (Opus 5.6, getrennter Kontext): kein Fehler im Produktivcode, drei Schwächen im
     Test behoben. Gegenprobe: Ohne Firmenfilter schlägt der Test fehl. Keine Schemaänderung.
-  - 2.5 bleibt offen, bis Tobias den Test gesehen hat. P3 ist vor der echten Buchung zu klären.
+  - 2.5: Tobias hat den Test am 22.12.2026 abgenommen. `PilotResult` reicht ihm für die Bonusbuchung, das Muster mit dem
+    eindeutigen Schlüssel übernimmt er. Gemergt mit #121. P3 ist vor der echten Buchung weiter zu klären.

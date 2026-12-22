@@ -178,7 +178,8 @@ public class DemoDataSeeder {
             // a deployed Keycloak generates its own id, so NORMAL mode never seeds a binding
             // (bind-partner-login-to-oidc-subject design "Dev/test identity").
             if (launchMode != LaunchMode.NORMAL) {
-                seedPartnerDemoLogin();
+                seedPartnerDemoLogin(PARTNER_DEMO_SUBJECT, null);
+                seedPartnerDemoLogin(PARTNER_DEMO_EVA_SUBJECT, "Eva Demo");
                 seedCompanyLogin(COMPANY_DEMO_SUBJECT, company);
             }
             seedProducts();
@@ -229,7 +230,8 @@ public class DemoDataSeeder {
 
     // Must match the "id" of partner-demo in keycloak/partnerportal-realm.json and the test realm.
     public static final String PARTNER_DEMO_SUBJECT = "7c1d9a2e-4b3f-4e5a-9d6c-2f8b1a0e5c01";
-    // Fixed ids of company-demo, company-zwei and partner-zwei in both committed realms.
+    // Fixed ids of partner-demo-eva, company-demo, company-zwei and partner-zwei in both committed realms.
+    public static final String PARTNER_DEMO_EVA_SUBJECT = "c0a1d2e3-0000-4000-8000-000000000004";
     public static final String COMPANY_DEMO_SUBJECT = "c0a1d2e3-0000-4000-8000-000000000001";
     public static final String COMPANY_ZWEI_SUBJECT = "c0a1d2e3-0000-4000-8000-000000000002";
     public static final String PARTNER_ZWEI_SUBJECT = "c0a1d2e3-0000-4000-8000-000000000003";
@@ -273,9 +275,11 @@ public class DemoDataSeeder {
         company = companyOne;
     }
 
-    private void seedPartnerDemoLogin() {
+    // partner-demo is the shared login, partner-demo-eva a personal one of the same partner.
+    private void seedPartnerDemoLogin(String subject, String personName) {
         PartnerLogin login = new PartnerLogin();
-        login.oidcSubject = PARTNER_DEMO_SUBJECT;
+        login.oidcSubject = subject;
+        login.personName = personName;
         login.partner = Partner.find("partnerNumber", "PARTNER-DEMO").firstResult();
         login.createdBy = "demo-seed";
         login.persist();

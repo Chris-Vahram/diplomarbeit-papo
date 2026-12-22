@@ -55,11 +55,12 @@ public class PartnerInstructionResource {
     public Detail confirm(@PathParam("id") Long id, @RestForm("revision") String revision,
             @RestForm("proofType") String proofType, @RestForm("performedBy") String performedBy,
             @RestForm("performedOn") String performedOn, @RestForm("note") String note,
-            @RestForm("confirmed") String confirmed, @RestForm("file") FileUpload file) throws IOException {
+            @RestForm("confirmed") String confirmed, @RestForm("personalLogin") String personalLogin,
+            @RestForm("file") FileUpload file) throws IOException {
         CompanyInstructionService.requireAvailable();
         byte[] data = file == null && !"PAPER".equals(proofType) ? null : PartnerTradeProofResource.readFile(file);
         return service.confirm(id, Confirmation.of(revision, proofType, performedBy, performedOn, note, confirmed,
-                data, file == null ? null : file.fileName(), file == null ? null : file.contentType()));
+                personalLogin, data, file == null ? null : file.fileName(), file == null ? null : file.contentType()));
     }
 
     @GET

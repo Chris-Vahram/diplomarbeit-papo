@@ -29,11 +29,13 @@ Stashes sind unverändert lokal.
 
 **Nächste Schritte, drei Stränge parallel (Chris, 22.12.2026):**
 
-1. **2.5 Übergabe an die Provision:** Vorschlag im Design von `add-customer-instruction-process`, Aufgaben 10.1 bis 10.3.
-   Tobias hat am 22.12.2026 zugestimmt und wünscht zusätzlich das Durchführungsdatum. 10.2 und 10.3 sind auf
-   `feat/instruction-result-handoff` umgesetzt (lokal, 647 Tests grün). Offen: Push, PR und Blick von Tobias.
-2. **Persönliche Partner-Logins:** neuer Change `add-personal-partner-logins`, Entscheidungen von Chris liegen vor, Tobias ist einverstanden. Umsetzungsbereit. Danach folgen
-   als eigene Changes Änderungsprotokoll, Rollen Admin/Mitarbeiter und Einladung per E-Mail.
+1. **2.5 Übergabe an die Provision:** erledigt, von Tobias abgenommen und mit #121 gemergt. Er baut das eindeutige Speichern
+   mit der Bonusbuchung ein. P1, P3, K7 und BP8 sind davor zu klären.
+2. **Persönliche Partner-Logins:** `add-personal-partner-logins` ist auf `feat/personal-partner-logins` umgesetzt und geprüft (lokal,
+   658 Tests grün; der Branch baut auf 2.5 auf). PR #122 ist offen, der Code ist von Tobias abgenommen. Er sieht
+   sich noch die Gestaltung an, bis dahin nicht mergen. Danach archivieren. Als Nächstes eigene
+   Changes für Änderungsprotokoll, Rollen Admin/Mitarbeiter und Einladung per E-Mail. **Vor echten Daten:** Stichtag, ab dem
+   gemeinsame Partner-Logins abgeschaltet sind.
 3. **Firmentermin:** [Fragebogen](../Documentation/Firmentermin_Fragebogen.md) mit 8 Pflichtfragen und
    [Zusatzblatt Teamprovision](../Documentation/Firmentermin_Zusatzblatt_Teamprovision.md). Termin offen.
 
@@ -125,7 +127,7 @@ scheiterte am Modelllimit; der unabhängige B0-Planreview ist künftig noch durc
 
 | Change | Stand | Nächster Schritt / Eigentümer |
 |---|---:|---|
-| `add-customer-instruction-process` | 35/41 | Chris: A bis D gemergt (#119), 2.5 umgesetzt, Blick von Tobias offen. 5.2 und 2.2 warten auf produktive Abstimmung. |
+| `add-customer-instruction-process` | 36/41 | Chris: A bis D gemergt (#119), 2.5 abgenommen (#121). 5.2 und 2.2 warten auf produktive Abstimmung. |
 | `add-partner-training-model` | 16/18 | Chris/Firma: 4.3/4.5, akzeptierte Besitzbelege und Wiederfreigabe klären; Pilot bereits umgesetzt. |
 | `unify-shop-publication` | 21/21 | Tobias: vollständig laut OpenSpec; Status/Archivierung mit ihm abgleichen. |
 | `send-order-emails` | 5/6 | Echte Empfänger und abschließender Zustellnachweis nach Freigabe. |

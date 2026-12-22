@@ -510,6 +510,12 @@ Lieferadresse des Endkunden, die Telefonnummer ab der Annahme. Ablehnen kann er 
 abgebildet: „Durchgeführt“ und „Nachweis vorhanden“ fallen zusammen, weil die Bestätigung nur mit Nachweis möglich ist.
 Aufbewahrungsfristen sind nicht festgelegt.
 
+**Persönliche Logins vom 22.12.2026 (Entscheidungen von Chris, P4 bleibt bei der Firma).** Die Firma kann am Partner-Login den
+Namen einer Person eintragen. Bestätigt diese Person eine Einschulung, kommt der Name aus dem Login und der Fall zeigt „Mit
+persönlichem Login bestätigt“. Beim gemeinsamen Login wird der Name getippt und der Fall zeigt „Person nicht nachgewiesen“.
+Beides belegt das verwendete Konto, nicht die Anwesenheit. Offen sind der Stichtag für gemeinsame Logins und die Frist für
+Namen an entfernten Logins.
+
 **Change D vom 22.12.2026, nur lokal (Entscheidungen von Chris).** Nach der Bestätigung bekommen Endkunde und Firma
 eine E-Mail, der Endkunde mit Bemerkung und Papierformular. Das Partnerformular weist darauf hin. Nach einer Korrektur
 erhält der Endkunde eine Korrekturmail an seine aktuelle Adresse, wenn die erste Mail versendet wurde oder die Zustellung
