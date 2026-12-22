@@ -17,6 +17,7 @@ import jakarta.transaction.Transactional;
 import org.eclipse.microprofile.config.ConfigProvider;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -274,7 +275,26 @@ public class CustomerInstructionService {
         return dto(instruction);
     }
 
-    // Synthetic identity and proof only. No live confirmation, mail or financial consumer is connected.
+    // Acceptance by the assigned partner; a repeated call only changes the appointment. The case itself
+    // does not change, so its revision is raised explicitly and at once (the response carries it).
+    @Transactional
+    public void accept(Long companyId, Long caseId, long expectedRevision, Long partnerId, String actor,
+            LocalDate appointmentOn) {
+        CustomerInstruction instruction = find(lockCompany(companyId), caseId);
+        requireAssignee(instruction, partnerId);
+        checkConfirmationAllowed(instruction, expectedRevision, partnerId);
+        InstructionAssignment assignment = InstructionAssignment.current(instruction);
+        if (assignment.acceptedAt == null) {
+            assignment.acceptedAt = Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
+            assignment.acceptedBy = actor;
+        }
+        assignment.appointmentOn = appointmentOn;
+        entityManager.lock(instruction, LockModeType.PESSIMISTIC_FORCE_INCREMENT);
+        entityManager.flush();
+    }
+
+    // Identity and proof are references of the caller (PartnerInstructionService or synthetic tests).
+    // No mail or financial consumer is connected.
     @Transactional
     public PilotHandoff confirmPilot(Long companyId, Long caseId, long expectedRevision, Long partnerId,
             String syntheticActor, String syntheticProof) {

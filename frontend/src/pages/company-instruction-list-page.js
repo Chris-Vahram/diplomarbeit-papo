@@ -1,23 +1,12 @@
 // "Einschulungen" of the company (customer-instruction spec, design B0): cases from local test
 // orders with filters and a detail overlay to assign, close and correct. Local pilot only.
-import { apiFetch } from "../lib/api.js";
+import { apiDownload, apiFetch } from "../lib/api.js";
 import { showToast } from "../components/toast-notice.js";
 import { escapeHtml } from "../lib/html.js";
-import { formatAddress, formatDateTime } from "../lib/format.js";
-
-// Label and existing badge color per status.
-const STATUS = {
-  ZUTEILUNG_ERFORDERLICH: ["Zuteilung nötig", "submitted"],
-  ZUGETEILT: ["Zugeteilt", "reviewed"],
-  NACHWEIS_VORHANDEN: ["Nachweis vorhanden", "fulfilled"],
-  KEINE_BERECHTIGTE_PERSON: ["Keine berechtigte Person", "inactive"],
-};
-
-function statusHtml(row) {
-  const [label, color] = STATUS[row.status];
-  return `<span class="status-badge status-badge--${color}">${label}</span>${row.corrected
-    ? ` <span class="status-badge status-badge--inactive">Korrigiert</span>` : ""}`;
-}
+import { formatAddress, formatDate, formatDateTime } from "../lib/format.js";
+import {
+  INSTRUCTION_STATUS, instructionStatus, instructionStatusHtml, proofEntries,
+} from "../lib/instruction-status.js";
 
 function dl(entries) {
   return `<dl class="profile-readonly">${entries
@@ -32,7 +21,9 @@ function historyHtml(history) {
   if (!history.length) return "<p>Noch keine Zuteilung.</p>";
   return `<ul>${history.map((entry) => `<li><strong>${escapeHtml(entry.partnerName)}</strong>,
     ${formatDateTime(entry.assignedAt)}, ${entry.assignedBy ? escapeHtml(entry.assignedBy) : "automatisch"}${
-    entry.reason ? `<br>Grund: ${escapeHtml(entry.reason)}` : ""}</li>`).join("")}</ul>`;
+    entry.reason ? `<br>Grund: ${escapeHtml(entry.reason)}` : ""}${
+    entry.acceptedAt ? `<br>Angenommen: ${formatDateTime(entry.acceptedAt)}` : ""}${
+    entry.appointmentOn ? `, Termin: ${formatDate(entry.appointmentOn)}` : ""}</li>`).join("")}</ul>`;
 }
 
 function formHtml(action, title, hint, fields, button) {
@@ -82,7 +73,7 @@ function detailHtml(detail) {
     ? `${escapeHtml(row.articleName)}${detail.articleNumber ? ` (${escapeHtml(detail.articleNumber)})` : ""}` : "–";
   return `
     ${dl([
-      ["Status", statusHtml(row)],
+      ["Status", instructionStatusHtml(row)],
       ["Bestellung", `Nr. ${row.orderId}`],
       ["Artikel", article],
       ["Fachbereich", escapeHtml(row.areaName)],
@@ -91,6 +82,7 @@ function detailHtml(detail) {
       ["Verkäufer", escapeHtml(row.sellerName)],
       ["Zugeteilt an", escapeHtml(row.assignedPartnerName ?? "Noch niemand")],
       ["Angelegt am", formatDateTime(row.createdAt)],
+      ...proofEntries(detail.proof),
       ...(detail.result ? [["Ergebnis", eventHtml(detail.result)]] : []),
       ...(detail.correction ? [["Korrektur", eventHtml(detail.correction)]] : []),
     ])}
@@ -141,6 +133,9 @@ class CompanyInstructionListPage extends HTMLElement {
       this.dropDetailRequest();
     });
     this.content.addEventListener("submit", (event) => this.submit(event));
+    this.content.addEventListener("click", (event) => {
+      if (event.target.closest("[data-proof]")) this.downloadProof();
+    });
     this.load();
   }
 
@@ -165,8 +160,8 @@ class CompanyInstructionListPage extends HTMLElement {
       areaName: row.areaName,
       sellerName: row.sellerName,
       assignedLabel: row.assignedPartnerName ?? "–",
-      status: row.status,
-      statusCell: statusHtml(row),
+      shownStatus: instructionStatus(row),
+      statusCell: instructionStatusHtml(row),
       createdAt: row.createdAt,
       createdLabel: formatDateTime(row.createdAt),
     }));
@@ -178,8 +173,8 @@ class CompanyInstructionListPage extends HTMLElement {
     const areas = [...new Map(rows.map((row) => [String(row.areaId), row.areaName]))]
       .map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label, "de-AT"));
     const filters = [
-      { key: "status", type: "select", label: "Status",
-        options: Object.entries(STATUS).map(([value, [label]]) => ({ value, label })) },
+      { key: "shownStatus", type: "select", label: "Status",
+        options: Object.entries(INSTRUCTION_STATUS).map(([value, [label]]) => ({ value, label })) },
       { key: "areaId", type: "select", label: "Fachbereich", options: areas },
       { key: "assignedLabel", type: "text", label: "Zugeteilt an" },
     ];
@@ -210,6 +205,15 @@ class CompanyInstructionListPage extends HTMLElement {
     this.detail = detail;
     this.modal.setAttribute("title", `Einschulung zu Bestellung Nr. ${detail.row.orderId}`);
     this.content.innerHTML = detailHtml(detail);
+  }
+
+  async downloadProof() {
+    const shown = this.detail;
+    try {
+      await apiDownload(`/company/instructions/${shown.row.id}/proof`, shown.proof.filename);
+    } catch (error) {
+      showToast(error.message, "error");
+    }
   }
 
   async submit(event) {

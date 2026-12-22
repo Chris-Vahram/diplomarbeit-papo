@@ -84,6 +84,11 @@ class ModalDialog extends HTMLElement {
     }
   }
 
+  // After saving while the dialog stays open: earlier changes no longer count as unsaved.
+  markClean() {
+    this._dirty = false;
+  }
+
   // User-initiated close (backdrop, ×, Escape): asks first if confirm-discard is set and a
   // field changed since open().
   requestClose() {

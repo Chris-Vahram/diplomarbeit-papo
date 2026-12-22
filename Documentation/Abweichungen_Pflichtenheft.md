@@ -502,6 +502,14 @@ zugeordnet werden können. Die Höhe der Korrektur ist fachlich zu klären.
 Zuteilen ist freiwillig. Das Falldetail zeigt Name und Lieferadresse aus der gespeicherten Bestellung. Außerhalb
 des Entwicklungs- und Testbetriebs ist die Funktion gesperrt. P2 und Q8 bleiben für den Echtbetrieb offen.
 
+**Change C vom 22.12.2026, nur lokal (Pilotannahmen von Chris).** Der zugeteilte Partner nimmt den Fall an, trägt
+optional einen Termin ein und bestätigt die Durchführung im Onlineformular oder mit hochgeladenem Papierformular
+(PDF, JPEG oder PNG). Er gibt dabei den Namen der ausführenden Person ein. Das gemeinsame Partnerkonto beweist deren
+Identität nicht, P4 bleibt offen. Bis zur Bestätigung kann die Firma neu zuteilen. Der Partner sieht Name und
+Lieferadresse des Endkunden, die Telefonnummer nur zwischen Annahme und Bestätigung. §11.5 wird vereinfacht
+abgebildet: „Durchgeführt“ und „Nachweis vorhanden“ fallen zusammen, weil die Bestätigung nur mit Nachweis möglich ist.
+Aufbewahrungsfristen sind nicht festgelegt.
+
 ---
 
 ## A-13 — Bonuspool: Qualifikation und Zuführung

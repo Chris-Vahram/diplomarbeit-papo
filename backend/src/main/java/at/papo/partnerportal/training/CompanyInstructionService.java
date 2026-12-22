@@ -4,6 +4,7 @@ import at.papo.partnerportal.business.CompanyProfile;
 import at.papo.partnerportal.common.Address;
 import at.papo.partnerportal.common.ApiException;
 import at.papo.partnerportal.order.OrderItem;
+import at.papo.partnerportal.partner.PartnerTradeProofDownload;
 import at.papo.partnerportal.security.CurrentActor;
 import at.papo.partnerportal.security.CurrentCompany;
 import io.quarkus.runtime.LaunchMode;
@@ -13,6 +14,7 @@ import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -32,11 +34,12 @@ public class CompanyInstructionService {
 
     public record Row(Long id, Long orderId, String articleName, Long areaId, String areaName, Long sellerId,
             String sellerName, Long assignedPartnerId, String assignedPartnerName, CustomerInstruction.Status status,
-            boolean corrected, Instant createdAt) {
+            boolean corrected, Instant createdAt, Instant acceptedAt, LocalDate appointmentOn) {
     }
 
     // assignedBy is null for automatic assignments.
-    public record HistoryEntry(String partnerName, Instant assignedAt, String assignedBy, String reason) {
+    public record HistoryEntry(String partnerName, Instant assignedAt, String assignedBy, String reason,
+            Instant acceptedAt, LocalDate appointmentOn) {
     }
 
     public record Candidate(Long id, String name, String partnerNumber, long openCases) {
@@ -47,11 +50,12 @@ public class CompanyInstructionService {
     }
 
     public record Detail(Row row, long revision, String articleNumber, String customerName, Address deliveryAddress,
-            List<HistoryEntry> history, List<Candidate> candidates, Event result, Event correction) {
+            List<HistoryEntry> history, List<Candidate> candidates, Event result, Event correction,
+            InstructionProof.Dto proof) {
     }
 
     // Order cases carry a positive order and a negative position reference (design A).
-    private static final String ORDER_CASES = "company = ?1 and orderReference > 0 and positionReference < 0";
+    static final String ORDER_CASES = "company = ?1 and orderReference > 0 and positionReference < 0";
 
     @Inject CustomerInstructionService instructions;
     @Inject PartnerTrainingService trainingService;
@@ -63,7 +67,8 @@ public class CompanyInstructionService {
         CompanyProfile company = company();
         List<CustomerInstruction> cases = CustomerInstruction.list(ORDER_CASES + " order by createdAt desc, id desc", company);
         Map<Long, OrderItem> items = items(company, cases);
-        return cases.stream().map(i -> row(i, items.get(-i.positionReference))).toList();
+        Map<Long, InstructionAssignment> current = currentAssignments(cases);
+        return cases.stream().map(i -> row(i, items.get(-i.positionReference), current.get(i.id))).toList();
     }
 
     @Transactional
@@ -98,14 +103,24 @@ public class CompanyInstructionService {
         return detail(company, id);
     }
 
-    private CompanyProfile company() {
+    @Transactional
+    public PartnerTradeProofDownload proof(Long id) {
+        requireOrderCase(company(), id);
+        return InstructionProof.download(id);
+    }
+
+    static void requireAvailable() {
         if (LaunchMode.current() == LaunchMode.NORMAL) {
             throw new ApiException(404, "Einschulungen sind hier nicht verfügbar.");
         }
+    }
+
+    private CompanyProfile company() {
+        requireAvailable();
         return currentCompany.resolve();
     }
 
-    private static void requireRevision(Long revision) {
+    static void requireRevision(Long revision) {
         if (revision == null) {
             throw new ApiException(400, "Bitte den Fall neu laden.");
         }
@@ -126,7 +141,8 @@ public class CompanyInstructionService {
         List<HistoryEntry> history = InstructionAssignment
                 .<InstructionAssignment>list("instruction = ?1 order by id", instruction).stream()
                 .map(a -> new HistoryEntry(a.partner.displayName(), a.assignedAt,
-                        CustomerInstructionService.AUTOMATIC.equals(a.assignedBy) ? null : a.assignedBy, a.reason))
+                        CustomerInstructionService.AUTOMATIC.equals(a.assignedBy) ? null : a.assignedBy, a.reason,
+                        a.acceptedAt, a.appointmentOn))
                 .toList();
         Event result = instruction.confirmedAt != null
                 ? new Event(instruction.confirmedAt, instruction.confirmedBy, null)
@@ -134,11 +150,12 @@ public class CompanyInstructionService {
                 ? new Event(instruction.closedAt, instruction.closedBy, instruction.closeReason) : null;
         Event correction = instruction.correctedAt == null ? null
                 : new Event(instruction.correctedAt, instruction.correctedBy, instruction.correctionReason);
-        return new Detail(row(instruction, item), instruction.revision,
+        return new Detail(row(instruction, item, InstructionAssignment.current(instruction)), instruction.revision,
                 item == null ? null : item.product.articleNumber,
                 item == null ? null : item.order.customerDisplayName(),
                 item == null ? null : item.order.shippingAddress,
-                history, result == null ? candidates(instruction) : List.of(), result, correction);
+                history, result == null ? candidates(instruction) : List.of(), result, correction,
+                InstructionProof.dto(instruction));
     }
 
     // Suggestions read without a lock, in the order of the automatic choice; saving checks again.
@@ -152,7 +169,7 @@ public class CompanyInstructionService {
     }
 
     // Order lines of the cases by position id; position, order and company must match together.
-    private static Map<Long, OrderItem> items(CompanyProfile company, List<CustomerInstruction> cases) {
+    static Map<Long, OrderItem> items(CompanyProfile company, List<CustomerInstruction> cases) {
         if (cases.isEmpty()) {
             return Map.of();
         }
@@ -166,11 +183,19 @@ public class CompanyInstructionService {
                 .collect(Collectors.toMap(i -> i.id, Function.identity()));
     }
 
-    private static Row row(CustomerInstruction i, OrderItem item) {
+    // Latest assignment entry per case.
+    static Map<Long, InstructionAssignment> currentAssignments(List<CustomerInstruction> cases) {
+        return cases.isEmpty() ? Map.of() : InstructionAssignment.<InstructionAssignment>list("""
+                id in (select max(a.id) from InstructionAssignment a where a.instruction in ?1 group by a.instruction)
+                """, cases).stream().collect(Collectors.toMap(a -> a.instruction.id, Function.identity()));
+    }
+
+    private static Row row(CustomerInstruction i, OrderItem item, InstructionAssignment current) {
         return new Row(i.id, i.orderReference, item == null ? null : item.product.name,
                 i.specialistArea.id, i.specialistArea.name, i.seller.id, i.seller.displayName(),
                 i.assignedPartner == null ? null : i.assignedPartner.id,
                 i.assignedPartner == null ? null : i.assignedPartner.displayName(),
-                i.status, i.correctedAt != null, i.createdAt);
+                i.status, i.correctedAt != null, i.createdAt,
+                current == null ? null : current.acceptedAt, current == null ? null : current.appointmentOn);
     }
 }

@@ -36,6 +36,7 @@ const routes = {
 // Local pilot (customer-instruction spec): the API answers 404 outside development and test mode.
 if (isLocalDev) {
   routes["/company/instructions"] = { tag: "company-instruction-list-page", role: "company", title: "Einschulungen" };
+  routes["/partner/instructions"] = { tag: "partner-instruction-list-page", role: "partner", title: "Meine Einschulungen" };
 }
 
 const NAV_ICONS = {
@@ -57,6 +58,7 @@ const NAV_ICONS = {
   "/partner/orders": "shopping-cart",
   "/partner/commission": "coins",
   "/partner/customers": "contact",
+  "/partner/instructions": "graduation-cap",
   "/partner/shop": "store",
   "/partner/shop/inquiries": "inbox",
   "/partner/shop/statistics": "chart-column",
@@ -191,7 +193,11 @@ function renderNav() {
           ["/partner/orders", "Meine Bestellungen"],
           ["/partner/commission", "Meine Provision"],
         ],
-        [["/partner/customers", "Meine Endkunden"], ["/partner/products", "Meine Artikel"]],
+        [
+          ["/partner/customers", "Meine Endkunden"],
+          ["/partner/products", "Meine Artikel"],
+          ...(isLocalDev ? [["/partner/instructions", "Meine Einschulungen"]] : []),
+        ],
         // Shop items only once the company enabled the partner's webshop.
         [
           ["/partner/shop", "Mein Webshop"],
@@ -448,7 +454,10 @@ window.addEventListener("DOMContentLoaded", async () => {
   import("../pages/company-partner-list-page.js");
   import("../pages/company-order-list-page.js");
   import("../pages/company-customer-list-page.js");
-  if (isLocalDev) import("../pages/company-instruction-list-page.js");
+  if (isLocalDev) {
+    import("../pages/company-instruction-list-page.js");
+    import("../pages/partner-instruction-list-page.js");
+  }
   import("../pages/company-import-page.js");
   import("../pages/company-career-page.js");
   import("../pages/company-commission-page.js");

@@ -379,7 +379,13 @@ speichert den optionalen Grund einer manuellen Zuteilung. Die Firmen-API `/api/c
 liest und ändert nur Bestelltestfälle der eigenen Firma, ausschließlich in DEV/TEST. Name und
 Lieferadresse des Endkunden kommen aus der Momentaufnahme der Bestellung.
 
-Die spätere dauerhafte produktive Herkunftskennung, Partneroberfläche, echter
+**Durchführung und Nachweis C, 22.12.2026:** `instruction_assignment` speichert zusätzlich Annahme (Zeitpunkt und
+Login) und optionalen Termin; der Status bleibt `ZUGETEILT`. Eine Neuzuteilung erzeugt einen Eintrag ohne Annahme.
+`InstructionProof` (Tabelle `instruction_proof`, höchstens einer je Fall) enthält Art (Online- oder Papierformular),
+Name der ausführenden Person, Datum, Bemerkung, Login und beim Papierformular die Datei. Er entsteht zusammen mit der
+Bestätigung und bleibt unverändert. Der Name ist eine Angabe des Partners und kein Identitätsnachweis (P4).
+
+Die spätere dauerhafte produktive Herkunftskennung, ein geprüfter
 Identitätsnachweis, Kundenmail und Provisionsbuchung sind noch offen. Siehe A–D im
 [Aufgabenplan](../Specification/AUFGABENPLAN_2026-12.md#4c2--reihenfolge-a-bis-d).
 

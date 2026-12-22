@@ -7,13 +7,13 @@
 
 - [x] 2.1 Implement and verify the internal persisted case, assignment history, entitlement checks and synthetic confirmation with idempotent handoff for standalone articles with quantity one. Test company-controlled replacement, tenant isolation and competing requests.
 - [ ] 2.2 Connect 4C eligibility and the production order source agreed with Tobias and approved by the company. Verify missing historical facts and exclusion handling without inferring current catalog data. Local test acceptance is tracked in 5.5.
-- [ ] 2.3 Implement company assignment, partner acceptance and proof with server-side permissions. Test cross-partner denial, invalid files, stale confirmation and reassignment.
+- [x] 2.3 Implement company assignment, partner acceptance and proof with server-side permissions. Test cross-partner denial, invalid files, stale confirmation and reassignment.
 - [ ] 2.4 Add durable customer notification and retries under existing mail redirection. Test delivery failure, retry and no customer response.
 - [ ] 2.5 Verify the handoff with Tobias using a test consumer. Resolve P3 before real integration. Actual bonus posting remains separate.
 
 ## 3. Essential verification
 
-- [ ] 3.1 Check company and partner flows at 1280 and 390 px. Test duplicate submission and access after reassignment.
+- [x] 3.1 Check company and partner flows at 1280 and 390 px. Test duplicate submission and access after reassignment.
 - [ ] 3.2 Rehearse PostgreSQL upgrade and rollback, review final diff, run backend package on test port 8091, JS syntax, whitespace and strict validation. Update A-12 and archive only completed scope.
 
 Optional later work: customer acknowledgement link after agreement on wording and access.
@@ -190,5 +190,32 @@ GPT-Matrix; unabhängige Reviews in getrenntem Kontext.
 - **PostgreSQL 16**, gepackte Stände A (`b2ffaa4`) → B → A → B auf eigener Probedatenbank: Fall, Verlauf und Grund
   bleiben erhalten, A schreibt nach dem Rollback weiter. Kein SQL nötig.
 - **Normalbetrieb:** Das gepackte Backend liefert für alle fünf Routen 404, auch mit gesetzter Artikelliste.
-- 2.3 und 3.1 bleiben offen: Partnerannahme, Nachweis und Partneransicht gehören zu C. Die visuelle Abnahme
+- Zum Zeitpunkt von B blieben 2.3 und 3.1 offen, der Partnerteil folgte mit C. Die visuelle Abnahme
   durch Tobias steht aus.
+
+## 7. Change C – Durchführung und Nachweis (Teil von 2.3 und 3.1), 22.12.2026
+
+- [x] 7.1 C0: Pilotentscheidungen, Zugriff, REST-Vertrag und Szenarien festhalten.
+- [x] 7.2 Unabhängiger Planreview, Befunde einarbeiten.
+  - 22.12.2026, Opus 5.6 in getrenntem Kontext, nur lesend: kein struktureller Blocker, neun Präzisierungen in C0 übernommen
+    (u. a. Revision bei Annahme, Laden erst nach der Sperre, eindeutiger Nachweis, Hashaufbau, Eingabegrenzen, Telefonnummer).
+- [x] 7.3 Partner-API mit Annahme, Termin, Bestätigung und Nachweis; Firmendetail erweitern; REST-Tests.
+- [x] 7.4 Seite „Meine Einschulungen“ und Nachweis in der Firmenansicht, nur lokal sichtbar.
+- [x] 7.5 Vollständige Tests, Paketbuild, Diff- und Sicherheitsreview, Browser 1280/390 px, PostgreSQL-Upgrade/Rollback, gepacktes Backend 404, Doku und Handoff.
+
+### Prüfung von Change C, 22.12.2026
+
+- **Tests:** 627 Tests auf dem Endstand, 0 Fehler, 0 Fehlschläge, 0 übersprungen (JDK 21, `./mvnw test`, zwei parallele
+  Hälften mit 307 und 320 Tests). Neu ist `PartnerInstructionResourceTest` mit 7 Tests: Annahme, Bestätigung,
+  Wiederholung, Datei, Neuzuteilung, Rechte und konkurrierende Zugriffe. `./mvnw -DskipTests package` erfolgreich.
+- **Diff- und Sicherheitsreview** (Opus 5.6, getrennter Kontext, nur lesend): keine Blocker, keine Sicherheitslücke.
+  Behoben: Terminspeichern oder ein Konflikt löschte eine begonnene Bestätigung; Zeilenumbrüche konnten die Bemerkung
+  über die Grenze bringen; extreme Termine werden mit 400 abgelehnt. Tests für Hash, Dateigröße, Download-Header und
+  Datenschutz ergänzt. Das Review lief vor diesen Korrekturen.
+- **Browser** (Chromium, echte lokale Testbestellungen): Partnerablauf bei 1280 und 390 px mit Annahme, Termin, falscher
+  Datei, Papier- und Onlineformular, Doppelklick mit genau einer Anfrage und Neuzuteilung bei offenem Dialog;
+  Firmenansicht mit Nachweis und Download bei 1280 px. Keine Skriptfehler.
+- **PostgreSQL 16**, gepackte Stände B (`51d1407`) → C → B → C auf eigener Probedatenbank: Fall, Annahme, Termin und
+  Nachweis bleiben erhalten, B schreibt nach dem Rollback weiter. Kein SQL nötig.
+- **Normalbetrieb:** Das gepackte Backend liefert für alle Firmen- und Partnerrouten 404.
+- 2.3 und 3.1 sind damit für den lokalen Piloten erfüllt. P4 und die visuelle Abnahme durch Tobias bleiben offen.

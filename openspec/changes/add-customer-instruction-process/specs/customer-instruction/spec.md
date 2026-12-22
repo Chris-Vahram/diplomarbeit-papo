@@ -191,3 +191,42 @@ recheck revision, status and eligibility when saving.
 #### Scenario: Candidate lost eligibility
 - **WHEN** a suggested candidate is no longer eligible at saving
 - **THEN** the assignment is rejected and the case stays unchanged
+
+### Requirement: Assigned partner accepts a local order case
+In development and test mode the system SHALL let the currently assigned partner list and open the own local
+order cases, accept them and optionally set an appointment. The partner SHALL come from the login only.
+
+#### Scenario: Acceptance with appointment
+- **WHEN** the assigned eligible partner accepts at the current revision with an appointment of today or later
+- **THEN** partner and company see the case as scheduled and the revision changes
+- **AND** the customer's phone number becomes visible to the partner
+
+#### Scenario: Reassignment after acceptance
+- **WHEN** the company assigns another partner after acceptance
+- **THEN** the former partner receives 404 for case, confirmation and proof
+- **AND** the new partner starts without an acceptance while the company still sees the former one in the history
+
+#### Scenario: Not the assigned partner
+- **WHEN** another partner, a company user or a partner in normal packaged mode calls the partner functions
+- **THEN** the system returns 404, 403 and 404 respectively and reveals no data
+
+### Requirement: Partner documents the instruction
+The system SHALL store one immutable proof with the confirmation: an online form or an uploaded paper form,
+always with the name of the performing person, the date and the explicit confirmation.
+
+#### Scenario: Online form
+- **WHEN** the assigned partner confirms an accepted case with name, date and the explicit confirmation
+- **THEN** the case has a proof and the company sees person, date, note and time of confirmation
+
+#### Scenario: Paper form
+- **WHEN** the partner uploads a valid PDF, JPEG or PNG of at most 10 MiB
+- **THEN** only the assigned partner and the own company can download it
+
+#### Scenario: Invalid or incomplete input
+- **WHEN** acceptance, name, valid date, explicit confirmation or the required valid file is missing
+- **THEN** no confirmation and no proof are stored
+
+#### Scenario: Repeated confirmation
+- **WHEN** the identical confirmation is sent twice, also concurrently
+- **THEN** one confirmation and one proof exist
+- **AND** a different confirmation of the same case returns 409

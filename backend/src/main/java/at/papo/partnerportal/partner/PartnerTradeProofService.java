@@ -134,7 +134,7 @@ public class PartnerTradeProofService {
         return PartnerTradeProofDto.from(proof);
     }
 
-    private String safeFilename(String filename) {
+    public static String safeFilename(String filename) {
         String candidate = filename == null ? "" : filename.replace('\\', '/');
         int slash = candidate.lastIndexOf('/');
         candidate = slash >= 0 ? candidate.substring(slash + 1) : candidate;

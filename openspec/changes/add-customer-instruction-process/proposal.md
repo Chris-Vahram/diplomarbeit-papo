@@ -51,3 +51,10 @@ Die Firma erhält die Ansicht „Einschulungen“ für Fälle aus lokalen Testbe
 Falldetail, Zuteilen/Ersetzen mit optionalem Grund, erfolgloser Abschluss und einmalige Korrektur.
 Nur in DEV/TEST. Eine neue nullable Spalte `instruction_assignment.reason`. Keine Bestätigung,
 kein Nachweis, keine Mail und keine Bonusbuchung.
+
+## Change C – Durchführung und Nachweis, 22.12.2026
+
+Der zugeteilte Partner sieht seine Fälle aus lokalen Testbestellungen unter „Meine Einschulungen“, nimmt sie an,
+trägt optional einen Termin ein und bestätigt die Durchführung per Onlineformular oder hochgeladenem
+Papierformular. Die Firma sieht Annahme, Termin und Nachweis im Fall. Nur DEV/TEST. Neue Tabelle
+`instruction_proof` und drei nullable Spalten an `instruction_assignment`. Keine Kundenmail, keine Bonusbuchung.

@@ -1,5 +1,6 @@
 package at.papo.partnerportal.training;
 
+import at.papo.partnerportal.partner.PartnerTradeProofResource;
 import at.papo.partnerportal.training.CompanyInstructionService.AssignmentRequest;
 import at.papo.partnerportal.training.CompanyInstructionService.Detail;
 import at.papo.partnerportal.training.CompanyInstructionService.ReasonRequest;
@@ -14,6 +15,7 @@ import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.Response;
 
 import java.util.List;
 
@@ -35,6 +37,13 @@ public class CompanyInstructionResource {
     @Path("/{id}")
     public Detail detail(@PathParam("id") Long id) {
         return service.detail(id);
+    }
+
+    @GET
+    @Path("/{id}/proof")
+    @Produces(MediaType.WILDCARD)
+    public Response proof(@PathParam("id") Long id) {
+        return PartnerTradeProofResource.downloadResponse(service.proof(id));
     }
 
     @PUT

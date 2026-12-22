@@ -391,3 +391,58 @@ bei allen fünf Routen 404; Partnerrolle 403; Grund wird gespeichert und angezei
 404; fehlende Position bleibt sichtbar und zuteilbar; wiederholter Abschluss und wiederholte Korrektur
 liefern dasselbe Ergebnis; „Auslöser später aus“ wird im Test zur Laufzeit geprüft, weil DEV das Schema bei
 jedem Start neu anlegt; PostgreSQL-Upgrade A → B, Rollback auf A und erneutes B erhalten Fall und Verlauf.
+
+## C0 – Vertrag für Durchführung und Nachweis, 22.12.2026
+
+Pilotentscheidungen von Chris; die Firma klärt P4 vor dem Echtbetrieb:
+
+| Gegenstand | Entscheidung |
+|---|---|
+| Identität (P4) | Gemeinsames Partnerkonto plus eingegebener Name der ausführenden Person. Der Login wird mitgespeichert. Das ist kein Identitätsnachweis. |
+| Neuzuteilung | Bis zur Bestätigung möglich, auch nach der Annahme. |
+| Nachweis | Onlineformular oder Papierformular als PDF, JPEG oder PNG, höchstens 10 MiB. |
+
+Technische Festlegungen:
+
+- **Status:** Kein neuer Statuswert. Annahme und Termin stehen am aktuellen Zuteilungseintrag; die Oberfläche zeigt
+  `ZUGETEILT` als „Zugeteilt“, „Angenommen“ oder „Terminiert“. Eine Neuzuteilung erzeugt einen neuen Eintrag und
+  beginnt damit ohne Annahme, die frühere bleibt im Verlauf. Ein neuer Enum-Wert würde nach einem Rollback den
+  Start des alten Stands verhindern, weil dieser den CHECK-Constraint neu aufbaut. `DURCHGEFUEHRT` und
+  `NACHWEIS_VORHANDEN` fallen zusammen, weil die Bestätigung nur mit Nachweis möglich ist.
+- **Zugriff:** Partner aus `CurrentPartner`. Sichtbar sind nur Bestelltestfälle, die aktuell diesem Partner zugeteilt
+  und nicht erfolglos abgeschlossen sind. Alles andere ergibt 404, auch der Nachweis nach einer Neuzuteilung.
+- **Kundendaten für den Partner:** Name und Lieferadresse der Bestellung im Detail, Telefonnummer erst nach der
+  Annahme. Die Liste enthält keine Kundendaten. Verlauf, Gründe der Firma und Kandidaten sieht der Partner nicht.
+- **Annahme** prüft Zuteilung, Revision und Berechtigung und erhöht die Revision des Falls. Ein erneuter Aufruf
+  ändert nur den Termin. Ein Termin liegt heute oder später.
+- **Bestätigung** setzt die Annahme voraus und nutzt die vorhandene Prüfung in `confirmPilot`. Pflicht sind Name,
+  Durchführungsdatum (Tag der Fallanlage bis heute) und die ausdrückliche Bestätigung; eine Bemerkung ist optional.
+  Die Belegreferenz enthält Art und SHA-256 über alle Angaben und die Datei. Eine identische Wiederholung liefert
+  damit dasselbe Ergebnis, eine abweichende 409. Nachweis und Bestätigung entstehen in einer Transaktion.
+- **Datei:** Prüfung, Größenlimit, Dateiname und Download-Header des Gewerbenachweises werden wiederverwendet, die
+  Speicherung ist getrennt. Ein Nachweis ist nach der Bestätigung unveränderlich. Aufbewahrungsfristen legt die Firma fest.
+
+| Route | Inhalt |
+|---|---|
+| `GET /api/partner/instructions`, `GET …/{id}` | eigene Fälle und Detail |
+| `PUT /api/partner/instructions/{id}/acceptance` | `{revision, appointmentOn?}` |
+| `POST /api/partner/instructions/{id}/confirmation` | multipart: `revision, proofType (ONLINE/PAPER), performedBy, performedOn, note?, confirmed, file?` |
+| `GET /api/partner/instructions/{id}/proof` | Papierformular |
+| `GET /api/company/instructions/{id}/proof` | Papierformular für die Firma |
+
+Das Firmendetail ergänzt Annahme und Termin je Verlaufseintrag und die Angaben des Nachweises.
+Ergänzungen aus dem Planreview:
+
+- Vorprüfungen zählen nur; Fall und Zuteilungseintrag werden erst nach der Firmensperre geladen. Die Annahme
+  erhöht die Revision sofort (`PESSIMISTIC_FORCE_INCREMENT`), damit die Antwort den neuen Wert enthält.
+- Datei lesen, prüfen und hashen erfolgt vor der Sperre. Der Hash umfasst längenmarkierte, bereinigte Felder
+  und den Dateiinhalt, nicht den Dateinamen. Ein Nachweis wird nur angelegt, wenn noch keiner existiert;
+  zusätzlich ist `instruction_id` eindeutig.
+- Name höchstens 120 Zeichen ohne Steuerzeichen, Bemerkung höchstens 1000 Zeichen ohne NUL. Onlineformular mit
+  Datei, fehlende oder fehlerhafte Angaben ergeben 400.
+- Die Telefonnummer ist der aktuelle Stand des Endkunden, weil die Bestellung keine speichert. Sie ist nur
+  zwischen Annahme und Bestätigung sichtbar.
+- Nach einer Korrektur ergibt auch eine identische Wiederholung 409. Der Partner sieht „Korrigiert“ ohne Grund.
+- „Heute“ und der Tag der Fallanlage gelten in Europe/Vienna. Ein Aufruf ohne Termin löscht den Termin.
+
+Ablehnen durch den Partner ist nicht vorgesehen; er wendet sich an die Firma, die neu zuteilt.

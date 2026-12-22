@@ -5,9 +5,9 @@ import at.papo.partnerportal.common.ApiException;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
-final class PartnerTradeProofValidator {
+public final class PartnerTradeProofValidator {
 
-    static final int MAX_SIZE_BYTES = 10 * 1024 * 1024;
+    public static final int MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
     private static final byte[] PDF_SIGNATURE = "%PDF-".getBytes(StandardCharsets.US_ASCII);
     private static final byte[] PNG_SIGNATURE = {
@@ -18,7 +18,7 @@ final class PartnerTradeProofValidator {
     private PartnerTradeProofValidator() {
     }
 
-    static String validate(byte[] data, String filename, String declaredContentType) {
+    public static String validate(byte[] data, String filename, String declaredContentType) {
         if (data == null || data.length == 0) {
             throw new ApiException(400, "Nachweisdatei ist leer.");
         }
