@@ -12,28 +12,32 @@ geordnet. Dieses Dokument bleibt der einzige operative Session-Handoff.
 [Protokoll vom 22.12.2026](../Documentation/Besprechungsprotokolle/Besprechungsprotokoll_22_12_2026.txt) bestätigt das und ist
 das neueste. Keine großen neuen Funktionen beginnen, zuerst Doku und Präsentation.
 
-**Git, geprüft am 26.12.2026:** `main` steht auf `56018dd` (#119, #120 und #121 gemergt und deployt). Offen ist nur **PR #122**
-(`feat/personal-partner-logins`, konfliktfrei). Tobias hat den Code abgenommen und sieht sich die Gestaltung noch an.
-**Erst mergen, wenn Chris es sagt**, danach Deploy prüfen und `add-personal-partner-logins` archivieren. Dieser Kontextstand
-ist lokal auf demselben Branch committet und noch nicht gepusht. `prompt-register.md`, `.agents/skills/*`, Screenshots und die
-beiden Stashes bleiben lokal unberührt.
+**Git, geprüft am 26.12.2026 abends:** `main` steht auf `56018dd`. Offen ist **PR #122** (`feat/personal-partner-logins`,
+Code abgenommen). **Chris wartet auf Tobias' Blick auf die Gestaltung, nicht mergen**, danach Deploy prüfen und
+`add-personal-partner-logins` archivieren. Darauf aufbauend liegt lokal und ungepusht `docs/praesentation-und-doku`
+(Folien, Doku, Demo-Unternehmen). `prompt-register.md`, `.agents/skills/*`, Screenshots und Stashes bleiben unberührt.
+
+**Am 26.12.2026 erledigt:** Gutscheine und Aktionen in Fragebogen (43 bis 45) und Abweichungsliste (A-16). Folien nach dem
+Protokoll vom 22.12. umgestellt. Technische Doku und Anforderungsmatrix aktualisiert. Demo-Unternehmen „Alpenwerk Handels
+GmbH“ in den lokalen Demo-Daten, VM unverändert. Feature-Liste, Fortschrittsbericht, Fragebogen und Abweichungsliste als
+PDF in Chris' Downloads. Backend: 658 Tests grün.
 
 **Nächste Schritte in dieser Reihenfolge:**
 
-1. **Von Chris noch zu bestätigen:** technische Doku und Anforderungsmatrix auf den heutigen Stand bringen, Gutscheine und
-   Aktionen in Fragebogen und Abweichungsliste aufnehmen. Die Frage wurde gestellt, die Antwort steht aus.
-2. **Aus dem Protokoll vom 22.12.:** Abweichungsliste und Fragebogen an Prof. Hammer schicken (Chris). Schön gestaltete
-   Feature-Liste als eigenes Dokument. Demo-Unternehmen für die Präsentation. Folien umstellen: zuerst „Mit PAPO können Sie …“
-   mit 5 bis 7 Punkten, dann Team nur mit Chris und Tobias, dann Tech Stack; Wortwiederholung im Titel entfernen.
-3. #122 nach Freigabe mergen. Tobias prüft UI-Texte und Screenshots, danach gemeinsamer Abgleich der Doku.
-4. Später und nur auf Wunsch: Änderungsprotokoll, Rollen Admin/Mitarbeiter und Einladung per E-Mail als eigene Changes.
+1. **Chris:** PDFs durchsehen, Abweichungsliste und Fragebogen an Prof. Hammer, Feature-Liste und Bericht an Tobias.
+2. **Chris:** Folien und Doku durchsehen, Präsentation mit Stoppuhr proben, Demo lokal mit beiden Logins durchklicken.
+3. #122 nach Freigabe mergen, danach `docs/praesentation-und-doku` als PR.
+4. Mit Tobias klären: Profilbild in „Basic“ erlauben (Punkt 14 der Firma). Tobias prüft UI-Texte und Screenshots, danach
+   gemeinsamer Abgleich der Doku.
+5. Später und nur auf Wunsch: Änderungsprotokoll, Rollen Admin/Mitarbeiter und Einladung per E-Mail als eigene Changes.
 
 **Arbeitsweise mit Chris:** Fachliche Fragen, Abweichungen und Unklarheiten sofort im Auswahlfenster stellen, nichts annehmen.
 In Claude-Sitzungen hauptsächlich Opus 5.6. Kurze Antworten, ein Befehl je Codeblock. Zeiten nach jedem Block in WorkAddict.
 
 **Sitzungswechsel:** Seit 21.12. startet `~/.local/share/ai-handoff/` in **neuen** Terminals automatisch, wenn `claude` oder
-`codex` ohne Optionen aufgerufen wird: Neustart ab 75 % Kontext, Anbieterwechsel ab 99 % Nutzungslimit, mit privatem
-Zwischenstand. Dieses Dokument aktualisiert es nicht; das vor einem geplanten Wechsel selbst tun. Am 26.12. waren mehrere
+`codex` ohne Optionen aufgerufen wird: Hinweis zum Aktualisieren der Übergabe ab 70 % Kontext oder 90 % Nutzungslimit,
+Neustart ab 75 %, Anbieterwechsel ab 95 %. Der Starter setzt `umask 077`: Backend-Tests in solchen Sitzungen mit
+`umask 022` starten, sonst startet der Keycloak-Testcontainer nicht („Permission denied“ bei `upconfig.json`). Am 26.12. waren mehrere
 Claude-Sitzungen gleichzeitig offen: vor dem Schreiben prüfen, dass keine andere im selben Projekt arbeitet.
 
 ## Stand 22.12.2026 (4C.2 A bis D gemergt) — vorheriger Stand

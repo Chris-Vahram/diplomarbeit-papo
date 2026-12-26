@@ -45,13 +45,11 @@ T-03 ist mit der entschiedenen Abweichung A-01 erfüllt (Name und E-Mail bleiben
 
 ## Was für die Diplomarbeit noch zählt
 
-1. **Technische Doku und Anforderungsmatrix aktualisieren.** `docs/TECHNICAL_DOCUMENTATION.md` und
-   `docs/REQUIREMENTS_TRACEABILITY.md` sind vom 25.09.2026 und in Teilen falsch: Dort sind E-Mails nur simuliert und
-   Karrierestufen nicht vorhanden.
+1. **Technische Doku und Anforderungsmatrix:** am 26.12.2026 aktualisiert, Durchsicht durch Chris offen.
 2. **UI-Doku:** Tobias prüft Text und Screenshots (`complete-thesis-documentation` 2.2), danach gemeinsamer Abgleich (3.1).
 3. **Umfang:** Laut Protokoll vom 22.12. grundsätzlich fertig. Eine schriftliche Bestätigung, dass Gutscheine und Aktionen
-   nicht zur Diplomarbeit gehören, fehlt; das Thema gehört in Abweichungsliste und Fragebogen.
-4. **Präsentation** mit Stoppuhr proben und nach dem Protokoll vom 22.12. umstellen.
+   nicht zur Diplomarbeit gehören, fehlt; das Thema steht seit 26.12.2026 in A-16 und in den Fragen 43 bis 45.
+4. **Präsentation** ist nach dem Protokoll vom 22.12. umgestellt; noch mit Stoppuhr proben.
 5. **Schriftliche Arbeit:** Ein Text ist im Repo nicht zu finden. Klären, ob er woanders liegt.
 
 **Empfehlung:** keine großen neuen Funktionen beginnen, bevor Doku und Umfang geklärt sind.
