@@ -23,7 +23,7 @@ class CompanyProfileResourceTest {
         String token = tokens.tokenFor("company-demo", "company-demo");
 
         given().auth().oauth2(token).when().get("/api/company/profile")
-                .then().statusCode(200).body("businessName", is("Huemer GmbH"))
+                .then().statusCode(200).body("businessName", is("Alpenwerk Handels GmbH"))
                 .body("tradeRegisterIdentifier.type", is("GISA"));
 
         given().auth().oauth2(token).contentType("application/json")
@@ -51,7 +51,7 @@ class CompanyProfileResourceTest {
 
         // Restore the synthetic fixture for the rest of the suite.
         given().auth().oauth2(token).contentType("application/json")
-                .body("{\"businessName\":\"Huemer GmbH\",\"taxIdentifier\":"
+                .body("{\"businessName\":\"Alpenwerk Handels GmbH\",\"taxIdentifier\":"
                         + "{\"country\":\"AT\",\"type\":\"VAT_ID\",\"value\":\"ATU87654321\"},\"tradeRegisterIdentifier\":"
                         + SAMPLE_TRADE_JSON + "}")
                 .when().put("/api/company/profile").then().statusCode(200);
@@ -91,7 +91,7 @@ class CompanyProfileResourceTest {
                     .then().statusCode(200).body("businessName", is(accepted));
         } finally {
             given().auth().oauth2(token).contentType("application/json")
-                    .body(profileJson("Huemer GmbH"))
+                    .body(profileJson("Alpenwerk Handels GmbH"))
                     .when().put("/api/company/profile").then().statusCode(200);
         }
     }

@@ -97,13 +97,13 @@ class ShopLegalTextsTest {
             given().when().get("/api/shop/" + kennung + "/legal/impressum")
                     .then().statusCode(200)
                     .body("placeholder", is(true))
-                    .body("text", containsString("Diesen Text hinterlegt Huemer GmbH im Firmenprofil."));
+                    .body("text", containsString("Diesen Text hinterlegt Alpenwerk Handels GmbH im Firmenprofil."));
             given().when().get("/api/shop/" + kennung + "/legal/kasse")
                     .then().statusCode(404);
 
             given().when().get("/api/shop/" + kennung + "/navigation")
                     .then().statusCode(200)
-                    .body("sellerName", is("Huemer GmbH"))
+                    .body("sellerName", is("Alpenwerk Handels GmbH"))
                     .body("contact.email", is("kontakt@recht.example"))
                     .body("contact.phone", is("+43 732 1234"));
 

@@ -299,7 +299,7 @@ public class DemoDataSeeder {
             return;
         }
         CompanyProfile profile = new CompanyProfile();
-        profile.businessName = "Huemer GmbH";
+        profile.businessName = "Alpenwerk Handels GmbH";
         profile.taxIdentifier = new BusinessTaxIdentifier("AT", BusinessTaxIdentifierType.VAT_ID, "ATU87654321");
         profile.tradeRegisterIdentifier = new TradeRegisterIdentifier("AT", TradeRegisterIdentifierType.GISA, "12345678");
         // Dev/test recipient of company order notices; on a deployment the company sets it in its profile.
