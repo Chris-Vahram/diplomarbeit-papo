@@ -642,3 +642,35 @@ Rabatt erst ab 15.000 kumulierten PP aus bezahlten Eigenbestellungen, einschlie�
   nach ihrem Abschluss werden rabattiert.
 
 **Rückfragen an die Firma:** [Fragen an die Firma, Abschnitt „Eigenbestellung“](Fragen_an_die_Firma.md).
+
+---
+
+## A-16 — Gutscheine, Aktionen, Höchstmengen und Versandkostengrenze fehlen
+
+| | |
+|---|---|
+| **Bezug** | Pflichtenheft §9 (Warenkorb, Aktionen und Gutscheine), §5.1 (maximale Warenkorbmenge), §7.2 (Gutscheincode im Bestellablauf) |
+| **Datum** | 26.12.2026 |
+| **Status** | mit Firma abzustimmen; nicht umgesetzt |
+| **Change** | noch keiner |
+
+**Vorgabe:** Das Pflichtenheft zählt Gutscheine und Aktionen zum aktuellen Umfang. Sie sind eigene Preisregeln und
+gelten auch, wenn der Partner für den Kunden bestellt. Gutscheine senken den Kaufpreis, PP und QP bleiben gleich.
+Aktionen können für ihren Zeitraum eigene Preise, PP und QP haben. Dazu kommen eine einstellbare Höchstmenge je Artikel
+oder Kategorie und eine Versandkostengrenze.
+
+**Was abweicht:**
+
+1. **Keine Gutscheine und Aktionen:** Es gelten immer die Preise, PP und QP aus dem Artikelstamm, im Portal und im
+   Webshop.
+2. **Keine einstellbare Höchstmenge:** Es gilt eine feste Obergrenze von 10.000 Stück je Artikelzeile.
+3. **Keine Versandkosten:** Das Portal berechnet keine, daher gibt es auch keine Grenze für versandkostenfreie
+   Lieferung.
+
+**Begründung:** Die Firma nannte am 03.11.2026 Double-Opt-in, Artikelstammdaten und Grundlagen der Provision als
+vorrangig; diese Themen wurden zuerst umgesetzt. Gutscheine und Aktionen greifen in Preis, PP, QP und Provision ein und
+brauchen vorher Entscheidungen der Firma, etwa zur Kombinierbarkeit. Laut Besprechung vom 22.12.2026 ist das Projekt für
+die Diplomarbeit grundsätzlich fertig, Weiteres ist firmenspezifische Anpassung. Eine ausdrückliche Bestätigung, dass
+Gutscheine und Aktionen nicht zur Diplomarbeit gehören, liegt nicht vor.
+
+**Rückfragen an die Firma:** [Fragebogen](Firmentermin_Fragebogen.md), Fragen 43 bis 45.

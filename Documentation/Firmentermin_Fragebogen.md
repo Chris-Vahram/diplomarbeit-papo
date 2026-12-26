@@ -363,6 +363,26 @@ Heute im Portal: Nach mehr als 60 Tagen ohne Bestellung, oder wenn es noch keine
 ☐ 60 Tage passt ☐ andere Frist: ____ Tage ☐ kein Hinweis  
 Antwort: ______________________________________________________________ (offener Punkt: Inaktivitätsgrenze)
 
+### Gutscheine, Aktionen und Grenzen im Warenkorb
+
+**43. Welche Gutscheine und Aktionen brauchen Sie zuerst?**  
+Beispiel: Ein Kunde hat einen Gutscheincode, gleichzeitig läuft für den Artikel eine Aktion.  
+Heute im Portal: Beides gibt es noch nicht. Aus dem Pflichtenheft übernehmen wir: Gutscheine senken nur den Preis, Aktionen können eigene Preise, PP und QP haben.  
+Zuerst: ☐ Aktionen am Artikel ☐ Promo-Code ☐ Rabattgutschein ☐ Wertgutschein ☐ vorerst nichts davon · Gutschein und Aktion zusammen: ☐ ja ☐ nein  
+Antwort: ______________________________________________________________ (A-16)
+
+**44. Wo sollen Gutscheine und Aktionen gelten, und wer legt sie an?**  
+Beispiel: Ein Kunde löst denselben Code einmal über seinen Partner und einmal im Webshop ein.  
+Heute im Portal: Noch nicht festgelegt.  
+Gelten: ☐ bei Bestellung durch den Partner ☐ im Webshop ☐ auch bei Eigenbestellungen · Anlegen: ☐ nur Firma ☐ auch Partner  
+Antwort: ______________________________________________________________ (A-16)
+
+**45. Welche Höchstmengen und welche Versandkosten gelten?**  
+Beispiel: Ein Kunde möchte 20 Stück eines Artikels, von dem höchstens 5 erlaubt sind.  
+Heute im Portal: Höchstens 10.000 Stück je Artikelzeile, für alle Artikel gleich. Versandkosten werden nicht berechnet.  
+Höchstmenge: ☐ je Artikel ☐ je Kategorie ☐ nicht nötig · Versandkosten: ☐ keine ☐ Betrag: ____ € ☐ versandkostenfrei ab ____ €  
+Antwort: ______________________________________________________________ (A-16)
+
 ---
 
 ## Teil C: Bitte mitbringen oder schicken
