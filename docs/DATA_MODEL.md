@@ -227,9 +227,8 @@ SQL-Wort in PostgreSQL) — siehe `docs/CONVENTIONS.md`.
 ## Entitäten im Detail
 
 ### Partner
-Ein Vertriebspartner (Firma). `commissionPercent` ist ein einfaches numerisches
-Feld (kein `CommissionLevel`), von der Firma per Dropdown (5/10/15 % oder
-individueller Wert) gesetzt. `active` ist ein reines DB-Flag — Keycloak weiß
+Ein Vertriebspartner (Firma). Die Provision richtet sich seit 19.12.2026 nach der
+Karrierestufe; `commissionPercent` bleibt nur als Spalte für Altdaten bestehen. `active` ist ein reines DB-Flag — Keycloak weiß
 nichts von Aktiv/Inaktiv; `CurrentPartner.resolve()` prüft es serverseitig bei
 jedem partnerbezogenen Request. Der Login-Link läuft über `PartnerLogin`
 (siehe unten): `resolve()` sucht die Bindung zum verifizierten OIDC-Subject
@@ -466,7 +465,8 @@ Zeilen leer, deren Summen bleiben unverändert) zum Bestellzeitpunkt — schütz
 Provisionen vor späteren zentralen Preisänderungen.
 
 ### CommissionRecord
-Wird einmalig bei Bestellerstellung erzeugt (1:1 mit `Order`). Sowohl die
+Nur noch für Bestellungen vor `add-career-levels-and-commission-ledger` (19.12.2026); neue Bestellungen buchen
+`CommissionMovement`. Wurde einmalig bei Bestellerstellung erzeugt (1:1 mit `Order`). Sowohl die
 Berechnungsbasis (`orderValue`) als auch der verwendete Prozentsatz
 (`commissionPercentUsed`) werden auf dem Record selbst gespeichert
 (Snapshot) — eine spätere Änderung von `Partner.commissionPercent` verändert

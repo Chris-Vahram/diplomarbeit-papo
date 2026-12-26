@@ -2,6 +2,9 @@
 
 Stand: 2026-09-14
 
+> **Hinweis 26.12.2026:** Technische Doku und Anforderungsmatrix sind auf den Stand vom 26.12.2026 gebracht. Offen
+> bleiben die Prüfung der UI-Doku durch Tobias (2.2) und die gemeinsame Abnahme (3.1).
+
 Der technische MVP ist abgeschlossen. Offene Diplomarbeits- und UI/UX-Dokumentation wird unabhängig im OpenSpec-Change `complete-thesis-documentation` bearbeitet und blockiert den technischen MVP nicht.
 
 Aktueller Stand 14.09.2026: `TECHNICAL_DOCUMENTATION.md`, `REQUIREMENTS_TRACEABILITY.md` und

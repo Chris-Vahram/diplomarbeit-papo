@@ -953,7 +953,7 @@ ul.backlog li .note.blocked { color: var(--accent); }
 
 .team {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
+  grid-template-columns: 1fr 1fr;
   gap: 22px;
   margin-top: 30px;
 }

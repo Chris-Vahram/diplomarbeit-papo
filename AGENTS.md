@@ -8,9 +8,9 @@ PAPO is an extensible B2B partner-ordering platform, not the unnamed reference c
 
 For every fresh deep-work session read `Specification/CONTINUATION_PROMPT.md` fully and verify its volatile Git/OpenSpec snapshot. Before a non-trivial change, use these sources in order:
 
-1. `Specification/CONTINUATION_PROMPT.md` — sole operative next-session handoff.
+1. `Specification/CONTINUATION_PROMPT.md` — sole operative next-session handoff. Then read `Specification/PFLICHTENHEFT_ABGLEICH.md`: status against our own and the company specification, and what still counts for the thesis.
 2. `CLAUDE.md` — stable context, scope, stack, roles, routing.
-3. `Documentation/Besprechungsprotokolle/` — newer notes override older notes and FSD; newest: `Besprechungsprotokoll_12.10.md`.
+3. `Documentation/Besprechungsprotokolle/` — newer notes override older notes and FSD; newest: `Besprechungsprotokoll_22_12_2026.txt`.
 4. `Specification/functional_specification_document_partnerportal_final.md` — baseline requirements until an approved documentation/OpenSpec sync.
 5. `Specification/phase2_backlog.md` — deferred features/decisions; do not pull into this stage.
 6. `Specification/ROADMAP_2026-08-25.md` — future planning, not implemented behavior.

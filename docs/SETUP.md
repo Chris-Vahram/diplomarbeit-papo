@@ -37,7 +37,7 @@ Keycloak importiert beim Start automatisch den Realm `partnerportal`
 
 | Benutzer | Passwort | Rolle |
 |---|---|---|
-| `company-demo` | `company-demo` | company (Firma 1 „Huemer GmbH“) |
+| `company-demo` | `company-demo` | company (Firma 1 „Alpenwerk Handels GmbH“) |
 | `partner-demo` | `partner-demo` | partner (Firma 1) |
 | `company-zwei` | `company-zwei` | company (Firma 2 „Testfirma Zwei GmbH“, nur dev/test) |
 | `partner-zwei` | `partner-zwei` | partner (Firma 2, nur dev/test) |

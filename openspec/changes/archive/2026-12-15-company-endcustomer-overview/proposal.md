@@ -1,6 +1,6 @@
 ## Why
 
-Die Firma braucht für ihre interne Verwaltung eine Übersicht über alle registrierten Endkunden: suchen, einsehen, bei Bedarf bearbeiten, mit DOI-Status und Zuordnung zum Partner (Test- und Änderungsliste vom 03.11.2026, Punkt 4; Pflichtenheft V1.2 §4 Rolle „EFP-Backend“, §14, §15). Heute sieht die Firma einen Endkunden nur indirekt über eine Bestellung; Endkunden ohne Bestellung, offene DOIs und fehlerhafte Daten bleiben für sie unsichtbar. Mit `add-customer-master-data` (15.12.2026) stehen die Kundenfelder fest, die Übersicht kann jetzt darauf aufsetzen (Aufgabe 3T im Aufgabenplan).
+Die Firma braucht für ihre interne Verwaltung eine Übersicht über alle registrierten Endkunden: suchen, einsehen, bei Bedarf bearbeiten, mit DOI-Status und Zuordnung zum Partner (Test- und Änderungsliste vom 03.11.2026, Punkt 4; Pflichtenheft V1.2 §4 Rolle „Firmen-Backend“, §14, §15). Heute sieht die Firma einen Endkunden nur indirekt über eine Bestellung; Endkunden ohne Bestellung, offene DOIs und fehlerhafte Daten bleiben für sie unsichtbar. Mit `add-customer-master-data` (15.12.2026) stehen die Kundenfelder fest, die Übersicht kann jetzt darauf aufsetzen (Aufgabe 3T im Aufgabenplan).
 
 ## What Changes
 

@@ -1,0 +1,24 @@
+## Chris, Tobi, Hammer
+# Super lässige Präsentation
+- entscheidend ist die Präsentation
+- Note jeder Persönlich, Note jeder bei Päsentation und insgesamte Note
+
+# Präsentation
+- 1. Folie super, 'für partnerbasierte Vertriebsmodelle' ganz weg oder ändern weil Wortwiederholung mit dem Titel
+- Team Folie: Prof. Hammer gehört weg, nur Chris und Tobi; lieber zuerst die Folie die das Produkt beschreibt, also allgemeine Definition vom Projekt
+- 2. Folie soll sein 'Mit PaPo können Sie...' -> 5-7 Punkte aufzählen, dann die Team Folie, und dann die 3. und 4. usw.
+- 'Sie brauchen unsere Software über Partner verkaufen wollen? Wenn sie ein indirektes Vertriemodell aufbauen wollen? Wenn Sie für jeden Partner eine Website blablabla, Wenn Sie ein kluges Provisionierungssystem haben wollen; Wenn sie komplizierte Transaktionen abbilden wollen' - Dann Team, dann Tech Stack
+- Webshop Baukasten super
+- Digitale Souvernität super
+- akutell 3. und 4. Folie, nächste, nächste, nächste, nächste, nächste, nächste, nächste, nächste, nächste, nächste, nächste, nächste, 
+- Eigentlich Super, nur wie gesagt vielleicht noch an der Reihenfolge rumschrauben
+
+# App
+- Gut wäre, eine Feature-List was PaPo alles kann. Was kann PaPo alles? pfff.... zack zack zack. -> Als eigenes, schön dargestelltes, Dokument
+- Sehr geiles Design
+- Offiziell ist die App unabhängig, wir sollten uns nicht zu sehr auf die Firma konzentrieren, eher universal gestalten.
+- Beim Präsentieren brauchen wir ein Demo Unternehmen
+
+# Weiteres
+- Abweichungsliste und Fragebogen an Prof. Hammer verschicken(!)
+- Mit etwas polishing ist das Projekt grundsätzlich fertig für die Diplomarbeit. Weiteres wäre nur Unternehmenspezifische Anpassung und Fine-Tuning

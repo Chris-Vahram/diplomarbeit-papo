@@ -1,11 +1,47 @@
 # PAPO – Next-Session-Context
 
-**Stand:** 22.12.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
+**Stand:** 26.12.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
 Stabile Regeln stehen in `AGENTS.md` und `CLAUDE.md`. Der beschlossene/noch zu
 beschließende Ausbau ist in [PRODUCT_COMPLETION_PLAN.md](PRODUCT_COMPLETION_PLAN.md)
 geordnet. Dieses Dokument bleibt der einzige operative Session-Handoff.
 
-## Stand 22.12.2026 (4C.2 A bis D gemergt) — hier einsteigen
+## Stand 26.12.2026 — hier einsteigen
+
+**Lage:** Vom Diplomarbeitsumfang her ist die App fertig, siehe [PFLICHTENHEFT_ABGLEICH.md](PFLICHTENHEFT_ABGLEICH.md)
+(**zuerst lesen**: was erfüllt ist, was gegenüber der Firma fehlt, was noch zählt). Das
+[Protokoll vom 22.12.2026](../Documentation/Besprechungsprotokolle/Besprechungsprotokoll_22_12_2026.txt) bestätigt das und ist
+das neueste. Keine großen neuen Funktionen beginnen, zuerst Doku und Präsentation.
+
+**Git, geprüft am 26.12.2026 abends:** `main` stand vor diesem Stand auf `56018dd`. Offen ist **PR #122** (`feat/personal-partner-logins`,
+Code abgenommen). **Chris wartet auf Tobias' Blick auf die Gestaltung, nicht mergen**, danach Deploy prüfen und
+`add-personal-partner-logins` archivieren. Folien, Doku und Demo-Unternehmen vom 26.12.2026
+kommen über den eigenen Branch `docs/stand-2026-12-26` nach `main`, ohne den Code von #122. `prompt-register.md`, `.agents/skills/*`, Screenshots und Stashes bleiben unberührt.
+
+**Am 26.12.2026 erledigt:** Gutscheine und Aktionen in Fragebogen (43 bis 45) und Abweichungsliste (A-16). Folien nach dem
+Protokoll vom 22.12. umgestellt. Technische Doku und Anforderungsmatrix aktualisiert. Demo-Unternehmen „Alpenwerk Handels
+GmbH“ in den lokalen Demo-Daten, VM unverändert. Feature-Liste, Fortschrittsbericht, Fragebogen und Abweichungsliste als
+PDF in Chris' Downloads. Backend: 658 Tests grün.
+
+**Nächste Schritte in dieser Reihenfolge:**
+
+1. **Chris:** PDFs durchsehen, Abweichungsliste und Fragebogen an Prof. Hammer, Feature-Liste und Bericht an Tobias.
+2. **Chris:** Folien und Doku durchsehen, Präsentation mit Stoppuhr proben, Demo lokal mit beiden Logins durchklicken.
+3. #122 nach Freigabe mergen, vorher `main` in den Branch holen (Konflikt in `docs/SETUP.md` möglich).
+4. Mit Tobias klären: Profilbild in „Basic“ erlauben (Punkt 14 der Firma). Tobias prüft UI-Texte und Screenshots, danach
+   gemeinsamer Abgleich der Doku.
+5. Später und nur auf Wunsch: Änderungsprotokoll, Rollen Admin/Mitarbeiter und Einladung per E-Mail als eigene Changes.
+
+**Arbeitsweise mit Chris:** Fachliche Fragen, Abweichungen und Unklarheiten sofort im Auswahlfenster stellen, nichts annehmen.
+In Claude-Sitzungen hauptsächlich Opus 5.6. Kurze Antworten, ein Befehl je Codeblock. Zeiten nach jedem Block in WorkAddict.
+
+**Sitzungswechsel:** Seit 21.12. startet `~/.local/share/ai-handoff/` in **neuen** Terminals automatisch, wenn `claude` oder
+`codex` ohne Optionen aufgerufen wird: Hinweis zum Aktualisieren der Übergabe ab 70 % Kontext oder 90 % Nutzungslimit,
+Neustart ab 75 %, Anbieterwechsel ab 95 %. Vor dem 26.12.2026 abends gestartete Sitzungen
+laufen noch mit `umask 077`: dort Backend-Tests mit `umask 022` starten, sonst scheitert der Keycloak-Testcontainer
+(„Permission denied“ bei `upconfig.json`). Neue Sitzungen sind repariert. Am 26.12. waren mehrere
+Claude-Sitzungen gleichzeitig offen: vor dem Schreiben prüfen, dass keine andere im selben Projekt arbeitet.
+
+## Stand 22.12.2026 (4C.2 A bis D gemergt) — vorheriger Stand
 
 **Change A bis D von 4C.2 sind lokal abgenommen**, je ein Commit
 (A: `b2ffaa4`, B: `51d1407`, C: `7230a2e`, D: `57b1b72`), danach die Korrekturen aus dem Codex-Gesamtreview. **PR #119 ist seit 22.12.2026 auf `main` (`e251250`) und deployt.** Deploy grün; öffentliche Seiten 200, Firmenprofil- und
@@ -27,7 +63,7 @@ Stashes sind unverändert lokal.
   braucht Fachbereich und „Einschulung erforderlich“. DEV legt die Datenbank bei jedem Start neu an.
 - **Modelle:** In Claude-Sitzungen hauptsächlich Opus 5.6 (Chris, 22.12.2026).
 
-**Nächste Schritte, drei Stränge parallel (Chris, 22.12.2026):**
+**Drei Stränge parallel, Stand 22.12.2026 (Reihenfolge jetzt oben):**
 
 1. **2.5 Übergabe an die Provision:** Vorschlag im Design von `add-customer-instruction-process`, Aufgaben 10.1 bis 10.3.
    Tobias hat am 22.12.2026 zugestimmt und wünscht zusätzlich das Durchführungsdatum. 10.2 und 10.3 sind auf
