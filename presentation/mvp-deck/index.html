@@ -14,12 +14,25 @@
       <section class="dark">
         <p class="eyebrow">HTL Diplomarbeit · Informatik / IT Medientechnik</p>
         <h1 style="font-size: 78px;">Koordinationssoftware für Partner&#8209;Vertriebsmodelle</h1>
-        <p class="lead">PAPO – B2B- und B2C-Bestellportal für partnerbasierte Vertriebsmodelle<br>Struktur: Unternehmen → Partner → Endkunde.</p>
+        <p class="lead">PAPO – das Bestellportal für B2B und B2C<br>Struktur: Unternehmen → Partner → Endkunde.</p>
         <p class="meta">
           <strong>Chris Vahram</strong> &amp; <strong>Tobias Huemer</strong>
           <span class="sep">·</span> 2026
           <span class="sep">·</span> paportal.at
         </p>
+      </section>
+
+      <section>
+        <p class="eyebrow">Das Produkt</p>
+        <h2>Mit PAPO können Sie …</h2>
+        <ol class="summary">
+          <li>über Partner verkaufen<small>Ein indirektes Vertriebsmodell mit eigenem Zugang für jeden Partner.</small></li>
+          <li>alle Bestellungen an einer Stelle abwickeln<small>Elektronisch und vollständig statt per E-Mail und Telefon.</small></li>
+          <li>Provisionen automatisch berechnen<small>Nach Karrierestufe und Produktart, mit eigenen Stufen und Sätzen.</small></li>
+          <li>jedem Partner einen eigenen Webshop geben<small>Baukasten mit Vorlagen, Freigabe durch Ihr Unternehmen.</small></li>
+          <li>festlegen, wer was verkaufen darf<small>Artikel und Webshops für jeden Partner einzeln freischalten.</small></li>
+          <li>auch komplexe Abläufe abbilden<small>E-Mail-Bestätigung, Rechtstexte, Eigenbestellungen, zwei Länder.</small></li>
+        </ol>
       </section>
 
       <section>
@@ -38,14 +51,39 @@
             <p class="role">Design &amp; Webshop</p>
             <p>Visuelles Design des Portals und Webshop-Baukasten „Mein Webshop“ für die Partner.</p>
           </div>
-          <div class="member quiet">
-            <div class="avatar">PH</div>
-            <h3>Prof. Hammer</h3>
-            <p class="role">Betreuung</p>
-            <p>Betreuung der Diplomarbeit und Kontakt zum Referenzunternehmen.</p>
-          </div>
         </div>
         <p class="goal">Unser Ziel: <strong>die bestmögliche Diplomarbeit</strong> – mit einem Produkt, das ein echtes Unternehmen einsetzen kann.</p>
+      </section>
+
+      <section>
+        <p class="eyebrow">Technologie</p>
+        <h2>Technologie-Stack</h2>
+        <div class="stackviz">
+          <div class="bands">
+            <div class="band b1">
+              <span class="band-k">Oberfläche</span>
+              <div class="chip grow"><b>Web Components</b><small>HTML · CSS · JavaScript, kein Framework</small></div>
+            </div>
+            <div class="band b2">
+              <span class="band-k">Logik</span>
+              <div class="chip grow"><b>Quarkus</b><small>Java · REST · Hibernate mit Panache</small></div>
+              <div class="chip"><b>Keycloak</b><small>Anmeldung · OIDC · Rollen</small></div>
+            </div>
+            <div class="band b3">
+              <span class="band-k">Daten</span>
+              <div class="chip grow"><b>PostgreSQL</b><small>Partner, Artikel, Bestellungen, Webshops</small></div>
+              <div class="chip"><b>Apache POI · opencsv</b><small>Excel/CSV-Import aus BMD</small></div>
+            </div>
+          </div>
+          <div class="ops">
+            <span class="band-k">Betrieb</span>
+            <div class="chip"><b>Docker</b><small>alle Dienste als Container</small></div>
+            <div class="chip"><b>Caddy</b><small>automatisches HTTPS</small></div>
+            <div class="chip"><b>GitHub Actions</b><small>Tests + Deployment</small></div>
+            <div class="chip"><b>Hetzner</b><small>eigener Server</small></div>
+          </div>
+        </div>
+        <p class="source-note">Alles Open Source außer GitHub Actions und dem Server-Anbieter.</p>
       </section>
 
       <section>
@@ -185,7 +223,7 @@
         <div class="grid-3">
           <div class="card">
             <h3>Partner- &amp; Artikelverwaltung</h3>
-            <p>Zentrale Verwaltung durch das Unternehmen, inkl. Provisionsprozent, Steuersatz und Freischaltung pro Partner.</p>
+            <p>Zentrale Verwaltung durch das Unternehmen, inkl. Karrierestufen, Preisen für Österreich und Deutschland und Freischaltung pro Partner.</p>
           </div>
           <div class="card">
             <h3>Excel/CSV-Import</h3>
@@ -193,7 +231,7 @@
           </div>
           <div class="card">
             <h3>Bestellabwicklung &amp; Provision</h3>
-            <p>Mehrartikel-Bestellungen, Statusworkflow, Provision pro Bestellung, Bestell-E-Mails und druckbarer Beleg.</p>
+            <p>Mehrartikel-Bestellungen, Statusworkflow, Provision nach Karrierestufe und Produktart, Bestell-E-Mails und druckbarer Beleg.</p>
           </div>
           <div class="card">
             <h3>Partner-Dashboard</h3>
@@ -267,37 +305,6 @@
           <li class="fragment"><strong>Keine fremden Frameworks oder CDNs</strong><small>Frontend mit Web-Standards, Schriften liegen lokal.</small></li>
         </ul>
         <p class="source-note fragment">Bewusste Ausnahme: Quellcode und Build laufen über GitHub – dank Git und Docker austauschbar.</p>
-      </section>
-
-      <section>
-        <p class="eyebrow">Technologie</p>
-        <h2>Technologie-Stack</h2>
-        <div class="stackviz">
-          <div class="bands">
-            <div class="band b1">
-              <span class="band-k">Oberfläche</span>
-              <div class="chip grow"><b>Web Components</b><small>HTML · CSS · JavaScript, kein Framework</small></div>
-            </div>
-            <div class="band b2">
-              <span class="band-k">Logik</span>
-              <div class="chip grow"><b>Quarkus</b><small>Java · REST · Hibernate mit Panache</small></div>
-              <div class="chip"><b>Keycloak</b><small>Anmeldung · OIDC · Rollen</small></div>
-            </div>
-            <div class="band b3">
-              <span class="band-k">Daten</span>
-              <div class="chip grow"><b>PostgreSQL</b><small>Partner, Artikel, Bestellungen, Webshops</small></div>
-              <div class="chip"><b>Apache POI · opencsv</b><small>Excel/CSV-Import aus BMD</small></div>
-            </div>
-          </div>
-          <div class="ops">
-            <span class="band-k">Betrieb</span>
-            <div class="chip"><b>Docker</b><small>alle Dienste als Container</small></div>
-            <div class="chip"><b>Caddy</b><small>automatisches HTTPS</small></div>
-            <div class="chip"><b>GitHub Actions</b><small>Tests + Deployment</small></div>
-            <div class="chip"><b>Hetzner</b><small>eigener Server</small></div>
-          </div>
-        </div>
-        <p class="source-note">Alles Open Source außer GitHub Actions und dem Server-Anbieter.</p>
       </section>
 
       <section>

@@ -1,8 +1,23 @@
 # Demo-Drehbuch für den Probe-Gallopp
 
+## Demo-Unternehmen
+
+Die Vorführung spielt bei der erfundenen **Alpenwerk Handels GmbH**, einem Händler für Werkzeug und Baubedarf.
+
+| Rolle | Wer | Login |
+|---|---|---|
+| Unternehmen | Alpenwerk Handels GmbH | `company-demo` |
+| Partner | Huemer GmbH, Linz | `partner-demo` |
+| Endkunde | ein vorbereiteter Demo-Endkunde | kein Portal-Login |
+
+Einstiegssatz: „Alpenwerk verkauft Werkzeug nicht direkt, sondern über Partner. Einer davon ist die Huemer GmbH in Linz.“
+
+Der Name steht in den Demo-Daten der **lokalen** Umgebung ([SETUP](../docs/SETUP.md)). Ein neu gestartetes
+Dev-Backend legt die Demo-Daten frisch an. Die öffentliche VM hat eigene Daten und zeigt diesen Namen nicht.
+
 ## Vorbereitung
 
-- Mit den synthetischen Demo-Konten `company-demo` und `partner-demo` arbeiten.
+- Mit den synthetischen Demo-Konten `company-demo` und `partner-demo` arbeiten, beide Logins vorher einmal prüfen.
 - Für neue Datensätze den Namenszusatz „Demo“ verwenden.
 - Einen freigeschalteten Artikel und einen bereits per E-Mail bestätigten Portal-Endkunden mit vollständiger Adresse bereithalten.
 - Die Demo-Erklärung folgt der Rollenstruktur: Unternehmen → Partner → Endkunde.
@@ -31,7 +46,7 @@ Satz dazu: „Das Unternehmen verwaltet Partner und sieht alle Bestellungen. Der
 3. Kundentyp, Anrede, Vor- und Nachname, E-Mail, Telefon, Rechnungsadresse mit Land und Sprache eintragen. Bei Firmen auch den Firmennamen angeben.
 4. Die vier Zustimmungen im Demoablauf erläutern, bestätigen und speichern. In der Liste den offenen Status zeigen. Erst nach Klick auf den Bestätigungslink in der E-Mail ist eine Bestellung möglich.
 
-Satz dazu: „Der Partner legt Endkunden an und verwaltet sie. Der Endkunde benötigt im MVP keinen eigenen Portalzugang.“
+Satz dazu: „Der Partner legt Endkunden an und verwaltet sie. Der Endkunde braucht keinen Portalzugang; im Webshop kann er selbst bestellen.“
 
 ## 4. Bestellung für den Endkunden simulieren
 
@@ -48,9 +63,9 @@ Satz dazu: „Der Partner führt die Bestellung für den Endkunden durch. Der En
 
 - **Unternehmen:** verwaltet Partner und Artikel, schaltet Artikel frei, sieht alle Bestellungen und ändert deren Status.
 - **Partner:** sieht eigene Endkunden, eigene Bestellungen und freigeschaltete Artikel. Die Bestellung wird automatisch dem Partner zugeordnet.
-- **Endkunde:** nutzt das Portal im MVP nicht direkt.
+- **Endkunde:** nutzt das Portal nicht direkt, sondern bestellt über den Partner oder im Webshop.
 - **Status:** Das Unternehmen führt eine Bestellung von **Eingereicht** über **Geprüft** zu **Abgeschlossen**.
-- **Provision:** Der Prozentsatz des Partners wird pro Bestellung gespeichert und aus dem Bestellwert berechnet.
+- **Provision:** Berechnet wird sie aus den PP des Artikels und dem Satz der Karrierestufe. Alle Beträge sind vorläufig.
 
 ## 6. Neue Funktionen seit dem Protokollstand 14.09. zeigen (optional, 2 Minuten)
 
@@ -67,8 +82,8 @@ dem Vortrag einmal selbst durchgehen; diese Anleitung ersetzt keine Abnahme.
 4. Beim Hosting keine neue Live-Störung provozieren. Die belegten Health-/Rollback-
    Prüfungen anhand der Folie erklären; ein Rollback stellt keine DB-Daten zurück.
 
-Satz dazu: „Diese Stammdaten und Nachweise sind umgesetzt. Persönliche Konten,
-Zahlungserfassung und Teamprovision sind dagegen erst als Ausbau geplant.“
+Satz dazu: „Diese Stammdaten und Nachweise sind umgesetzt. Zahlungserfassung
+und Teamprovision sind dagegen erst als Ausbau geplant.“
 
 ## 7. „Mein Webshop“ zeigen (Feedback 16.11.)
 

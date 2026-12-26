@@ -1,9 +1,9 @@
 # PAPO-Präsentationen
 
 Zwei getrennte, gekürzte Präsentationen mit gemeinsamem Theme und lokalem reveal.js.
-Die vorherigen 35 Folien sind auf insgesamt 24 reduziert. Die Zeiterfassung bleibt außerhalb der Präsentationen.
+Die vorherigen 35 Folien sind auf insgesamt 25 reduziert. Die Zeiterfassung bleibt außerhalb der Präsentationen.
 
-## 1. Allgemeiner Projektüberblick — 16 Folien
+## 1. Allgemeiner Projektüberblick — 17 Folien
 
 Öffnen: [Projektüberblick](mvp-deck/index.html).
 
@@ -26,6 +26,10 @@ Webshop als Gast oder mit Kundenkonto), Tech-Stack als Schichten mit Betriebsspa
 Architektur als Diagramm inklusive `/shop` und GitHub Actions, Screenshots von
 Artikelverwaltung und Partner-Dashboard neu aufgenommen. Öffentliche Shops sind auf der
 Demo-VM noch per Schalter deaktiviert; in der Live-Demo daher den Baukasten zeigen.
+
+Dritte Runde (26.12.2026, Protokoll vom 22.12.2026): Wortwiederholung auf der Titelfolie entfernt, neue Folie 2 „Mit PAPO
+können Sie …“ mit sechs Punkten, danach Team (nur Chris und Tobias) und Tech-Stack. Der veraltete Provisionsprozentsatz
+ist durch Karrierestufen ersetzt. Demo-Unternehmen: Alpenwerk Handels GmbH, siehe [Demo-Drehbuch](demo-drehbuch.md).
 
 Entfernt: zweite Souveränitätsfolie, doppelte Kategorien-Screenshotfolie und der historische
 GitHub-Stars-Hinweis. Alle Screenshots liegen unter `mvp-deck/assets/` (paportal.at, 30.11.2026,
