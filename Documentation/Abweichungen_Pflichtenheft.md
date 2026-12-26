@@ -360,7 +360,7 @@ nur Demodaten.
 
 | | |
 |---|---|
-| **Bezug** | Pflichtenheft §4 (Rolle EFP-Backend, Zugriffsschutz), §14, §15; Test- und Änderungsliste vom 03.11.2026, Punkt 4 |
+| **Bezug** | Pflichtenheft §4 (Rolle Firmen-Backend, Zugriffsschutz), §14, §15; Test- und Änderungsliste vom 03.11.2026, Punkt 4 |
 | **Datum** | 15.12.2026 |
 | **Status** | umgesetzt am 15.12.2026 (Team entschieden); Rückfragen mit Firma abzustimmen |
 | **Change** | `company-endcustomer-overview` |
