@@ -1,6 +1,13 @@
 # CLAUDE.md – Partnerportal (Diplomarbeit)
 
-### Vorrangiger Next-Session-Orchesterstand — 10.12.2026
+### Vorrangiger Next-Session-Orchesterstand — 26.12.2026
+
+- Einstieg: `Specification/CONTINUATION_PROMPT.md`, Abschnitt „Stand 26.12.2026 — hier einsteigen“, danach `Specification/PFLICHTENHEFT_ABGLEICH.md` (Stand gegenüber eigenem Pflichtenheft und Pflichtenheft der Firma). Beide zu Beginn jeder Sitzung lesen.
+- Vom Diplomarbeitsumfang her fertig (Protokoll 22.12.2026). Vorrang haben Doku, Präsentation und Feature-Liste, keine großen neuen Funktionen. PAPO universell halten, nicht auf eine Firma zuschneiden.
+- 4C.2 A bis D und 2.5 sind gemergt (#119, #121), Einschulungen laufen nur in DEV/TEST. PR #122 (persönliche Partner-Logins) erst mergen, wenn Chris es sagt.
+- Fachliche Fragen und Abweichungen sofort im Auswahlfenster stellen, nichts annehmen.
+
+### Vorheriger Orchesterstand — 10.12.2026
 
 - Einstieg: `Specification/CONTINUATION_PROMPT.md`, Abschnitt „Stand 10.12.2026 — hier einsteigen“. 1C (`extend-article-master`, PR #89) und 2C.1 (`extend-partner-master-data`, PR #91) sind live und VM-geprüft. Nächste Aufgabe: 2C.2 (Nachweise durch die Firma), dann 4C planen — Plan und Status in `Specification/AUFGABENPLAN_2026-12.md`. Tests mit `-Dquarkus.http.test-port=8091`.
 
@@ -39,8 +46,10 @@ der Handoff trennt davon menschliche Thesis-/UI-Abnahme und die SSH-Negativmatri
 
 ## Aktueller Orchesterstatus — 25.09.2026
 
-Aktive OpenSpec-Changes (Stand 10.12.2026; `extend-article-master` und `extend-partner-master-data` archiviert, `add-career-levels-and-commission-ledger` am 19.12.2026 archiviert (PR #110), `add-unique-bmd-article-number` darin aufgegangen): `add-public-landing-page` 27/29, `send-order-emails` 5/6 (wartet auf echte Empfänger),
-`complete-thesis-documentation` 4/6, `decouple-partner-number-from-login` 0/4.
+Aktive OpenSpec-Changes (Stand 26.12.2026): `add-customer-instruction-process` 36/41 (Rest wartet auf Firma und Tobias),
+`add-personal-partner-logins` vollständig, wird nach Merge von #122 archiviert, `unify-shop-publication` vollständig (Tobias
+archiviert), `add-partner-training-model` 16/18 (Firma), `send-order-emails` 5/6 (wartet auf echte Empfänger),
+`complete-thesis-documentation` 4/6, `decouple-partner-number-from-login` 0/4 (BMD-Daten).
 `harden-tax-identifier-rollout` ist vollständig und archiviert. Die vollständige offene Liste, Protokollauswertung und der Startprompt stehen in
 `Specification/CONTINUATION_PROMPT.md`. Chris hat Push auf `main` samt Deploy für
 den geprüften Stand erlaubt. VM-Demo-Status ist geklärt; kein echter
@@ -54,7 +63,7 @@ Web-based, extensible **B2B partner-ordering platform** for partner-driven sales
 
 ## Authoritative documents (read in this order for deep work)
 1. `Specification/CONTINUATION_PROMPT.md` — **self-contained current operational handoff**; read it fully in every fresh session, then verify volatile Git/OpenSpec claims.
-2. `Documentation/Besprechungsprotokolle/` — newer meeting notes override older documents when they conflict; newest is `Besprechungsprotokoll_16_11.md`.
+2. `Documentation/Besprechungsprotokolle/` — newer meeting notes override older documents when they conflict; newest is `Besprechungsprotokoll_22_12_2026.txt`.
 3. `Specification/functional_specification_document_partnerportal_final.md` — authoritative baseline for the implemented internal ordering stage (FR-01..FR-25) until synchronized with newer decisions.
 4. `Specification/phase2_backlog.md` — deferred features **B-01..B-08** + decisions log. Honor it; do not silently promote future directions.
 5. `Specification/ROADMAP_2026-08-25.md` — persisted future plan, updated through 31.08.2026; planning context, not implemented behavior.

@@ -1,11 +1,42 @@
 # PAPO – Next-Session-Context
 
-**Stand:** 22.12.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
+**Stand:** 26.12.2026. Operative Übergabe; volatile Angaben beim Start prüfen.
 Stabile Regeln stehen in `AGENTS.md` und `CLAUDE.md`. Der beschlossene/noch zu
 beschließende Ausbau ist in [PRODUCT_COMPLETION_PLAN.md](PRODUCT_COMPLETION_PLAN.md)
 geordnet. Dieses Dokument bleibt der einzige operative Session-Handoff.
 
-## Stand 22.12.2026 (4C.2 A bis D gemergt) — hier einsteigen
+## Stand 26.12.2026 — hier einsteigen
+
+**Lage:** Vom Diplomarbeitsumfang her ist die App fertig, siehe [PFLICHTENHEFT_ABGLEICH.md](PFLICHTENHEFT_ABGLEICH.md)
+(**zuerst lesen**: was erfüllt ist, was gegenüber der Firma fehlt, was noch zählt). Das
+[Protokoll vom 22.12.2026](../Documentation/Besprechungsprotokolle/Besprechungsprotokoll_22_12_2026.txt) bestätigt das und ist
+das neueste. Keine großen neuen Funktionen beginnen, zuerst Doku und Präsentation.
+
+**Git, geprüft am 26.12.2026:** `main` steht auf `56018dd` (#119, #120 und #121 gemergt und deployt). Offen ist nur **PR #122**
+(`feat/personal-partner-logins`, konfliktfrei). Tobias hat den Code abgenommen und sieht sich die Gestaltung noch an.
+**Erst mergen, wenn Chris es sagt**, danach Deploy prüfen und `add-personal-partner-logins` archivieren. Dieser Kontextstand
+ist lokal auf demselben Branch committet und noch nicht gepusht. `prompt-register.md`, `.agents/skills/*`, Screenshots und die
+beiden Stashes bleiben lokal unberührt.
+
+**Nächste Schritte in dieser Reihenfolge:**
+
+1. **Von Chris noch zu bestätigen:** technische Doku und Anforderungsmatrix auf den heutigen Stand bringen, Gutscheine und
+   Aktionen in Fragebogen und Abweichungsliste aufnehmen. Die Frage wurde gestellt, die Antwort steht aus.
+2. **Aus dem Protokoll vom 22.12.:** Abweichungsliste und Fragebogen an Prof. Hammer schicken (Chris). Schön gestaltete
+   Feature-Liste als eigenes Dokument. Demo-Unternehmen für die Präsentation. Folien umstellen: zuerst „Mit PAPO können Sie …“
+   mit 5 bis 7 Punkten, dann Team nur mit Chris und Tobias, dann Tech Stack; Wortwiederholung im Titel entfernen.
+3. #122 nach Freigabe mergen. Tobias prüft UI-Texte und Screenshots, danach gemeinsamer Abgleich der Doku.
+4. Später und nur auf Wunsch: Änderungsprotokoll, Rollen Admin/Mitarbeiter und Einladung per E-Mail als eigene Changes.
+
+**Arbeitsweise mit Chris:** Fachliche Fragen, Abweichungen und Unklarheiten sofort im Auswahlfenster stellen, nichts annehmen.
+In Claude-Sitzungen hauptsächlich Opus 5.6. Kurze Antworten, ein Befehl je Codeblock. Zeiten nach jedem Block in WorkAddict.
+
+**Sitzungswechsel:** Seit 21.12. startet `~/.local/share/ai-handoff/` in **neuen** Terminals automatisch, wenn `claude` oder
+`codex` ohne Optionen aufgerufen wird: Neustart ab 75 % Kontext, Anbieterwechsel ab 99 % Nutzungslimit, mit privatem
+Zwischenstand. Dieses Dokument aktualisiert es nicht; das vor einem geplanten Wechsel selbst tun. Am 26.12. waren mehrere
+Claude-Sitzungen gleichzeitig offen: vor dem Schreiben prüfen, dass keine andere im selben Projekt arbeitet.
+
+## Stand 22.12.2026 (4C.2 A bis D gemergt) — vorheriger Stand
 
 **Change A bis D von 4C.2 sind lokal abgenommen**, je ein Commit
 (A: `b2ffaa4`, B: `51d1407`, C: `7230a2e`, D: `57b1b72`), danach die Korrekturen aus dem Codex-Gesamtreview. **PR #119 ist seit 22.12.2026 auf `main` (`e251250`) und deployt.** Deploy grün; öffentliche Seiten 200, Firmenprofil- und
@@ -27,7 +58,7 @@ Stashes sind unverändert lokal.
   braucht Fachbereich und „Einschulung erforderlich“. DEV legt die Datenbank bei jedem Start neu an.
 - **Modelle:** In Claude-Sitzungen hauptsächlich Opus 5.6 (Chris, 22.12.2026).
 
-**Nächste Schritte, drei Stränge parallel (Chris, 22.12.2026):**
+**Drei Stränge parallel, Stand 22.12.2026 (Reihenfolge jetzt oben):**
 
 1. **2.5 Übergabe an die Provision:** Vorschlag im Design von `add-customer-instruction-process`, Aufgaben 10.1 bis 10.3.
    Tobias hat am 22.12.2026 zugestimmt und wünscht zusätzlich das Durchführungsdatum. 10.2 und 10.3 sind auf

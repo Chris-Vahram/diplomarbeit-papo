@@ -1,9 +1,13 @@
 # PAPO – Aufgabenplan nach Firmen-Rückmeldung
 
-**Stand:** 22.12.2026 (Plan vom 03.12.2026, Status und nächste Arbeitspakete ergänzt). Grundlage: Pflichtenheft der Firma V1.2
+**Stand:** 26.12.2026 (Plan vom 03.12.2026, Status und nächste Arbeitspakete ergänzt). Grundlage: Pflichtenheft der Firma V1.2
 (07.08.2026), Test- und Änderungsliste (03.11.2026, Punkte 1–17), [FIRMENFEEDBACK_2026-11-03.md](FIRMENFEEDBACK_2026-11-03.md),
 Besprechungsprotokolle 12.10. und 16.11., [Abweichungen_Pflichtenheft.md](../Documentation/Abweichungen_Pflichtenheft.md).
 Originale der Firma nur lokal in `private/` (Repo ist öffentlich).
+
+**Vorrang seit 26.12.2026:** Vom Diplomarbeitsumfang her ist die App fertig. Zuerst Doku, Präsentation und Feature-Liste, siehe
+[PFLICHTENHEFT_ABGLEICH.md](PFLICHTENHEFT_ABGLEICH.md). Gutscheine, Aktionen und Warenkorbgrenzen (§9) sind die größte Lücke
+gegenüber der Firma und bleiben bis zur Klärung unter „Später“.
 
 Erledigt: DOI mit Ermächtigung (Punkt 3), durchsichtiger Dialog (Punkt 2), 0C.1, 0C.2 (Folien; Stoppuhr-Probe offen),
 0T (Quick-Fixes, PR #90), 1C (`extend-article-master`, PR #89), 2C.1 (`extend-partner-master-data`, PR #91),
@@ -45,7 +49,7 @@ UID-Checkbox bei Selbstregistrierung (Punkt 11), Endkunde wird Partner (Punkt 17
 
 ## 4C.2 – Reihenfolge A bis D
 
-**A bis D sind seit 22.12.2026 lokal umgesetzt und technisch abgenommen. Als Nächstes der gemeinsame Test mit Tobias (2.5).**
+**A bis D sind seit 22.12.2026 gemergt (#119). Der gemeinsame Test 2.5 ist von Tobias abgenommen und gemergt (#121).**
 Den produktiven Betrieb separat freigeben. Empfohlen ist die Aktivierung
 erst mit verfügbarer Firmenverwaltung, damit kein Fall unbeachtet bleibt. Die Kennzeichnungen 4C B1 und B2 bezeichnen die bereits
 umgesetzten Artikelmerkmale und die Besitzpflege. Die folgenden Buchstaben gehören zu 4C.2.
