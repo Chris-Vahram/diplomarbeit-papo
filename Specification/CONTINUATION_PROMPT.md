@@ -12,10 +12,10 @@ geordnet. Dieses Dokument bleibt der einzige operative Session-Handoff.
 [Protokoll vom 22.12.2026](../Documentation/Besprechungsprotokolle/Besprechungsprotokoll_22_12_2026.txt) bestätigt das und ist
 das neueste. Keine großen neuen Funktionen beginnen, zuerst Doku und Präsentation.
 
-**Git, geprüft am 26.12.2026 abends:** `main` steht auf `56018dd`. Offen ist **PR #122** (`feat/personal-partner-logins`,
+**Git, geprüft am 26.12.2026 abends:** `main` stand vor diesem Stand auf `56018dd`. Offen ist **PR #122** (`feat/personal-partner-logins`,
 Code abgenommen). **Chris wartet auf Tobias' Blick auf die Gestaltung, nicht mergen**, danach Deploy prüfen und
-`add-personal-partner-logins` archivieren. Darauf aufbauend liegt lokal und ungepusht `docs/praesentation-und-doku`
-(Folien, Doku, Demo-Unternehmen). `prompt-register.md`, `.agents/skills/*`, Screenshots und Stashes bleiben unberührt.
+`add-personal-partner-logins` archivieren. Folien, Doku und Demo-Unternehmen vom 26.12.2026
+kommen über den eigenen Branch `docs/stand-2026-12-26` nach `main`, ohne den Code von #122. `prompt-register.md`, `.agents/skills/*`, Screenshots und Stashes bleiben unberührt.
 
 **Am 26.12.2026 erledigt:** Gutscheine und Aktionen in Fragebogen (43 bis 45) und Abweichungsliste (A-16). Folien nach dem
 Protokoll vom 22.12. umgestellt. Technische Doku und Anforderungsmatrix aktualisiert. Demo-Unternehmen „Alpenwerk Handels
@@ -26,7 +26,7 @@ PDF in Chris' Downloads. Backend: 658 Tests grün.
 
 1. **Chris:** PDFs durchsehen, Abweichungsliste und Fragebogen an Prof. Hammer, Feature-Liste und Bericht an Tobias.
 2. **Chris:** Folien und Doku durchsehen, Präsentation mit Stoppuhr proben, Demo lokal mit beiden Logins durchklicken.
-3. #122 nach Freigabe mergen, danach `docs/praesentation-und-doku` als PR.
+3. #122 nach Freigabe mergen, vorher `main` in den Branch holen (Konflikt in `docs/SETUP.md` möglich).
 4. Mit Tobias klären: Profilbild in „Basic“ erlauben (Punkt 14 der Firma). Tobias prüft UI-Texte und Screenshots, danach
    gemeinsamer Abgleich der Doku.
 5. Später und nur auf Wunsch: Änderungsprotokoll, Rollen Admin/Mitarbeiter und Einladung per E-Mail als eigene Changes.
