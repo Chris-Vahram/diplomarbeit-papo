@@ -36,8 +36,9 @@ In Claude-Sitzungen hauptsächlich Opus 5.6. Kurze Antworten, ein Befehl je Code
 
 **Sitzungswechsel:** Seit 21.12. startet `~/.local/share/ai-handoff/` in **neuen** Terminals automatisch, wenn `claude` oder
 `codex` ohne Optionen aufgerufen wird: Hinweis zum Aktualisieren der Übergabe ab 70 % Kontext oder 90 % Nutzungslimit,
-Neustart ab 75 %, Anbieterwechsel ab 95 %. Der Starter setzt `umask 077`: Backend-Tests in solchen Sitzungen mit
-`umask 022` starten, sonst startet der Keycloak-Testcontainer nicht („Permission denied“ bei `upconfig.json`). Am 26.12. waren mehrere
+Neustart ab 75 %, Anbieterwechsel ab 95 %. Vor dem 26.12.2026 abends gestartete Sitzungen
+laufen noch mit `umask 077`: dort Backend-Tests mit `umask 022` starten, sonst scheitert der Keycloak-Testcontainer
+(„Permission denied“ bei `upconfig.json`). Neue Sitzungen sind repariert. Am 26.12. waren mehrere
 Claude-Sitzungen gleichzeitig offen: vor dem Schreiben prüfen, dass keine andere im selben Projekt arbeitet.
 
 ## Stand 22.12.2026 (4C.2 A bis D gemergt) — vorheriger Stand
