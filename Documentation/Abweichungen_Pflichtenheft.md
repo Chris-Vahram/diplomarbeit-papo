@@ -673,4 +673,4 @@ brauchen vorher Entscheidungen der Firma, etwa zur Kombinierbarkeit. Laut Bespre
 die Diplomarbeit grundsätzlich fertig, Weiteres ist firmenspezifische Anpassung. Eine ausdrückliche Bestätigung, dass
 Gutscheine und Aktionen nicht zur Diplomarbeit gehören, liegt nicht vor.
 
-**Rückfragen an die Firma:** [Fragebogen](Firmentermin_Fragebogen.md), Fragen 43 bis 45.
+**Rückfragen an die Firma:** [Fragebogen](Fuer_Kunden/Quellen/Firmentermin_Fragebogen.md), Fragen 43 bis 45.

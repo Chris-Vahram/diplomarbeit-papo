@@ -518,5 +518,5 @@ Provision holt fertige Ergebnisse ab, damit ein Fehler dort keine Bestätigung v
 - **Zuständigkeit:** Tobias baut das eindeutige Speichern mit der Bonusbuchung in die Provision ein. Die Felder dafür gibt es
   dort heute noch nicht. Bis dahin prüft der Testverbraucher den Vertrag.
 - **Neue Zuteilung nach einer Korrektur:** heute nicht möglich. Entscheidet sich die Firma dafür (Frage 26 im
-  [Fragebogen](../../../Documentation/Firmentermin_Fragebogen.md)), braucht der Schlüssel zusätzlich eine laufende Nummer.
+  [Fragebogen](../../../Documentation/Fuer_Kunden/Quellen/Firmentermin_Fragebogen.md)), braucht der Schlüssel zusätzlich eine laufende Nummer.
 - **Nicht enthalten:** Betrag, Satz (BP8), Zahlungsprüfung (K7, P1), Rückabwicklung (P3), Bonuspool, echte Buchung.

@@ -70,8 +70,8 @@ Stashes sind unverändert lokal.
    `feat/instruction-result-handoff` umgesetzt (lokal, 647 Tests grün). Offen: Push, PR und Blick von Tobias.
 2. **Persönliche Partner-Logins:** neuer Change `add-personal-partner-logins`, Entscheidungen von Chris liegen vor, Tobias ist einverstanden. Umsetzungsbereit. Danach folgen
    als eigene Changes Änderungsprotokoll, Rollen Admin/Mitarbeiter und Einladung per E-Mail.
-3. **Firmentermin:** [Fragebogen](../Documentation/Firmentermin_Fragebogen.md) mit 8 Pflichtfragen und
-   [Zusatzblatt Teamprovision](../Documentation/Firmentermin_Zusatzblatt_Teamprovision.md). Termin offen.
+3. **Firmentermin:** [Fragebogen](../Documentation/Fuer_Kunden/Quellen/Firmentermin_Fragebogen.md) mit 8 Pflichtfragen und
+   [Zusatzblatt Teamprovision](../Documentation/Fuer_Kunden/Quellen/Firmentermin_Zusatzblatt_Teamprovision.md). Termin offen.
 
 Offen bleiben in 4C.2 außerdem 1.1, 1.2, 2.2, 5.2 und der Abschluss 3.2. Q8, P2, P4, P1 und P3 liegen für den Echtbetrieb bei
 Firma und Tobias. Die Gegenbestätigung durch den Endkunden ist ein späterer eigener Schritt. Fachliche Fragen stellt Claude
