@@ -1,0 +1,533 @@
+@startuml ERD_Datenmodell
+' ERD des aktuellen PAPO-Datenmodells (Stand 18.12.2026)
+' Quelle: JPA-Entitäten in backend/src/main/java/at/papo/partnerportal
+' Legende: * = Pflichtfeld (NOT NULL), <<PK>> Primärschlüssel, <<FK>> Fremdschlüssel,
+'          <<UK>> eindeutig, <<ref>> logische Referenz ohne DB-Fremdschlüssel.
+' Eingebettete Werte (Address, BusinessTaxIdentifier, TradeRegisterIdentifier)
+' sind als Spaltengruppen der jeweiligen Tabelle dargestellt.
+
+hide circle
+hide methods
+' Interne Layout-Engine: kein Graphviz (dot) nötig
+!pragma layout smetana
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam class {
+  BackgroundColor White
+  BorderColor #555555
+  ArrowColor #555555
+}
+skinparam package {
+  BorderColor #999999
+  FontStyle bold
+}
+
+' ===================================================================
+package "Firma & Stammdaten" {
+
+  entity "CompanyProfile" as company {
+    * id : bigint <<PK>>
+    --
+    * businessName : varchar(255)
+    * tax_country / tax_identifier_type / tax_identifier_value
+    register_country / register_type / register_value
+    orderNoticeEmail : varchar(254)
+    legalImpressum : text
+    legalAgb : text
+    legalDatenschutz : text
+    legalWiderruf : text
+  }
+
+  entity "company_login" as company_login {
+    * id : bigint <<PK>>
+    --
+    * oidcSubject : varchar <<UK>>
+    * company_id : bigint <<FK>>
+    * createdAt : timestamp
+    * createdBy : varchar
+    revokedAt : timestamp
+    revokedBy : varchar
+  }
+
+  entity "article_categories\n(Category)" as category {
+    * id : bigint <<PK>>
+    --
+    company_id : bigint <<FK>>
+    * name : varchar(255)
+    * normalized_name : varchar(510)
+    * active : boolean
+    ..
+    UK (company_id, normalized_name)
+  }
+
+  entity "specialist_areas\n(SpecialistArea, Fachbereich)" as area {
+    * id : bigint <<PK>>
+    --
+    * company_id : bigint <<FK>>
+    * code : varchar(10)
+    * name : varchar(255)
+    * normalized_name : varchar(255)
+    * active : boolean
+    ..
+    UK (company_id, code)
+    UK (company_id, normalized_name)
+  }
+
+  entity "Product (Artikel)" as product {
+    * id : bigint <<PK>>
+    --
+    company_id : bigint <<FK>>
+    * name : varchar
+    article_number : varchar(30)
+    article_number_normalized : varchar(30)
+    * price : numeric(10,2)  «brutto AT»
+    net_price_at : numeric(12,4)
+    net_price_de : numeric(12,4)
+    taxRatePercent : numeric(5,2)
+    tax_rate_de : numeric(5,2)
+    pp : numeric(10,2)
+    qp : numeric(10,2)
+    product_group : char(1)  «A–E»
+    description : varchar(2000)
+    * available : boolean
+    article_category_id : bigint <<FK>>
+    specialist_area_id : bigint <<FK>>
+    image_id : bigint <<FK>>
+    imageUrl : varchar
+    ..
+    UK (company_id, article_number_normalized)
+  }
+
+  entity "ProductImage" as product_image {
+    * id : bigint <<PK>>
+    --
+    company_id : bigint <<FK>>
+    * data : bytea
+    * contentType : varchar
+    * filename : varchar
+    * sizeBytes : bigint
+    * uploadedAt : timestamp
+  }
+}
+
+' ===================================================================
+package "Partner" {
+
+  entity "Partner" as partner {
+    * id : bigint <<PK>>
+    --
+    company_id : bigint <<FK>>
+    * partnerNumber : varchar
+    name : varchar  «Firmenname»
+    salutation : varchar(10)
+    title_prefix : varchar(50)
+    first_name : varchar
+    last_name : varchar
+    title_suffix : varchar(50)
+    street / postalCode / city / country
+    tax country / type / value
+    email : varchar
+    phone : varchar
+    internalNote : varchar(4000)
+    * commissionPercent : numeric(5,2)
+    * active : boolean
+    ..
+    UK (company_id, partnerNumber)
+  }
+
+  entity "partner_login" as partner_login {
+    * id : bigint <<PK>>
+    --
+    * oidcSubject : varchar <<UK>>
+    * partner_id : bigint <<FK>>
+    * createdAt : timestamp
+    * createdBy : varchar
+    revokedAt : timestamp
+    revokedBy : varchar
+  }
+
+  entity "partner_trade_proof" as trade_proof {
+    * id : bigint <<PK>>
+    --
+    * partner_id : bigint <<FK, UK>>
+    * register_country / register_type / register_value
+    * version : varchar(36)
+    * data : bytea
+    * contentType : varchar(32)
+    * filename : varchar(255)
+    * sizeBytes : bigint
+    * uploadedAt : timestamp
+    * status : varchar(16)
+    reviewedAt : timestamp
+    rejectionReason : varchar(1000)
+    companyUploadVersion : varchar(36)
+  }
+
+  entity "partner_training" as training {
+    * id : bigint <<PK>>
+    --
+    * company_id : bigint <<FK>>
+    * partner_id : bigint <<FK>>
+    * specialist_area_id : bigint <<FK>>
+    * kind : varchar(16)
+    * trainedOn : date
+    * createdAt : timestamp
+    * createdBy : varchar
+  }
+
+  entity "product_enablement" as enablement {
+    * id : bigint <<PK>>
+    --
+    * partner_id : bigint <<FK>>
+    * product_id : bigint <<FK>>
+    ..
+    UK (partner_id, product_id)
+  }
+}
+
+' ===================================================================
+package "Endkunden & Double Opt-in" {
+
+  entity "Kunde (Endkunde)" as kunde {
+    * id : bigint <<PK>>
+    --
+    * ownerPartner_id : bigint <<FK>>
+    customer_type : varchar(10)  «PRIVAT/FIRMA»
+    company_name : varchar
+    salutation : varchar(10)
+    firstName : varchar
+    * lastName : varchar
+    email : varchar
+    phone : varchar
+    language : varchar(2)
+    street / postalCode / city / country
+    delivery_street / _postal_code / _city / _country
+    origin : varchar(16)  «PORTAL/SHOP»
+    accountSubject : varchar(64) <<ref>>
+    doiStatus : varchar(16)
+    doiDeadline : timestamp
+    doiConfirmedAt : timestamp
+    doiExpiredAt : timestamp
+    doiReminderSentAt : timestamp
+    * doiLegacy : boolean
+    created_at : timestamp
+    last_changed_at : timestamp
+    last_changed_by_role : varchar(10)
+    last_changed_by_subject : varchar(64)
+  }
+
+  entity "customer_doi_token" as doi_token {
+    * id : bigint <<PK>>
+    --
+    * kunde_id : bigint <<FK>>
+    * tokenHash : varchar(64) <<UK>>
+    * kind : varchar(16)
+    * expiresAt : timestamp
+    usedAt : timestamp
+    * createdAt : timestamp
+  }
+
+  entity "customer_authorization" as cust_auth {
+    * id : bigint <<PK>>
+    --
+    * kundeId : bigint <<ref>>
+    * partnerId : bigint <<ref>>
+    companyId : bigint <<ref>>
+    * loginSubject : varchar(255)
+    * processId : uuid
+    * confirmedAt : timestamp
+    * authorizationTextVersion : varchar(32)
+    * privacyVersion : varchar(32)
+    * withdrawalVersion : varchar(32)
+    * termsVersion : varchar(32)
+  }
+
+  entity "customer_deletion_log" as deletion_log {
+    * id : bigint <<PK>>
+    --
+    * kundeId : bigint <<ref>>
+    * partnerId : bigint <<ref>>
+    companyId : bigint <<ref>>
+    * step : varchar(16)
+    previousStatus : varchar(16)
+    * deletedAt : timestamp
+  }
+}
+
+' ===================================================================
+package "Bestellungen & Provision" {
+
+  entity "orders (Order)" as orders {
+    * id : bigint <<PK>>
+    --
+    * orderDate : date
+    * partner_id : bigint <<FK>>
+    * kunde_id : bigint <<FK>>
+    * status : varchar  «SUBMITTED/REVIEWED/FULFILLED»
+    * orderValue : numeric(10,2)  «brutto»
+    netValue : numeric(10,2)
+    taxValue : numeric(10,2)
+    * seenByCompany : boolean
+    origin : varchar(16)  «INTERNAL/SHOP»
+    termsVersion : varchar(32)
+    withdrawalVersion : varchar(32)
+    price_zone : varchar(2)
+    customer_type / _company_name / _salutation
+    customer_first_name / customer_last_name
+    billing_street / _postal_code / _city / _country
+    shipping_street / _postal_code / _city / _country
+  }
+
+  entity "OrderItem" as order_item {
+    * id : bigint <<PK>>
+    --
+    * order_id : bigint <<FK>>
+    * product_id : bigint <<FK>>
+    * quantity : int
+    * unitPriceSnapshot : numeric(10,2)
+    unit_net_snapshot : numeric(12,4)
+    taxRatePercentSnapshot : numeric(5,2)
+    pp_snapshot : numeric(10,2)
+    qp_snapshot : numeric(10,2)
+    product_group_snapshot : char(1)
+  }
+
+  entity "CommissionRecord" as commission {
+    * id : bigint <<PK>>
+    --
+    * order_id : bigint <<FK, UK>>
+    * partner_id : bigint <<FK>>
+    * orderValue : numeric(10,2)
+    * commissionPercentUsed : numeric(5,2)
+    * commissionValue : numeric(10,2)
+  }
+
+  entity "order_confirmation" as order_conf {
+    * id : bigint <<PK>>
+    --
+    * orderId : bigint <<ref, UK>>
+    * partnerId : bigint <<ref>>
+    * kundeId : bigint <<ref>>
+    companyId : bigint <<ref>>
+    * actorRole : varchar(16)
+    * loginSubject : varchar(255)
+    loginName : varchar(255)
+    * confirmedAt : timestamp
+    * foreignAddressConfirmed : boolean
+    * withdrawalConfirmed : boolean
+    * termsConfirmed : boolean
+    * noticeTextVersion : varchar(32)
+    * termsVersion : varchar(32)
+    * withdrawalVersion : varchar(32)
+  }
+
+  entity "legal_text_version" as legal_text {
+    * kind : varchar(16) <<PK>>
+    * version : varchar(32) <<PK>>
+    --
+    * text : text
+    * first_seen_at : timestamp
+  }
+}
+
+' ===================================================================
+package "E-Mail-Outbox" {
+
+  entity "order_email" as order_email {
+    * id : bigint <<PK>>
+    --
+    * order_id : bigint <<FK>>
+    * type : varchar
+    * recipientRole : varchar
+    «OutboxEmail-Felder»
+    ..
+    UK (order_id, type, recipientRole)
+  }
+
+  entity "customer_email" as customer_email {
+    * id : bigint <<PK>>
+    --
+    kunde_id : bigint <<FK>>
+    * type : varchar(32)
+    * recipientRole : varchar(16)
+    linkToken : varchar(64)
+    linkExpiresAt : timestamp
+    «OutboxEmail-Felder»
+  }
+
+  note as outbox_note
+    <b>OutboxEmail</b> (gemeinsame Spalten, @MappedSuperclass)
+    recipientAddress, * deliveryMode, redirectTo,
+    * status, skipReason, * attempts, nextAttemptAt,
+    claimedAt, lastErrorCode, * createdAt, sentAt
+  end note
+}
+
+' ===================================================================
+package "Partner-Webshop" {
+
+  entity "partner_shop" as shop {
+    * id : bigint <<PK>>
+    --
+    * partner_id : bigint <<FK, UK>>
+    * kennung : varchar <<UK>>
+    releasedAt : timestamp
+    * offlineByCompany : boolean
+    offlineReason : varchar(500)
+    * createdAt : timestamp
+    setupAt : timestamp
+  }
+
+  entity "shop_theme" as shop_theme {
+    * id : bigint <<PK>>
+    --
+    * shop_id : bigint <<FK, UK>>
+    * draftTheme : varchar
+    * publishedTheme : varchar
+    previousPublishedTheme : varchar
+    * updatedAt : timestamp
+    * version : bigint
+  }
+
+  entity "shop_page" as shop_page {
+    * id : bigint <<PK>>
+    --
+    * shop_id : bigint <<FK>>
+    * kind : varchar(20)
+    slot : varchar(30)
+    * segment : varchar
+    * menuName : varchar
+    * position : int
+    * online : boolean
+    draftContent : text
+    publishedContent : text
+    previousPublishedContent : text
+    publishedAt : timestamp
+    seoTitle : varchar
+    seoDescription : varchar
+    * version : bigint
+    * updatedAt : timestamp
+    ..
+    UK (shop_id, segment)
+    UK (shop_id, slot)
+  }
+
+  entity "shop_asset" as shop_asset {
+    * id : bigint <<PK>>
+    --
+    * shop_id : bigint <<FK>>
+    * data : bytea
+    * contentType : varchar
+    * filename : varchar
+    * sizeBytes : bigint
+    * uploadedAt : timestamp
+    * rightsConfirmed : boolean
+  }
+
+  entity "shop_inquiry" as shop_inquiry {
+    * id : bigint <<PK>>
+    --
+    * shop_id : bigint <<FK>>
+    product_id : bigint <<FK>>
+    * name : varchar
+    email : varchar
+    phone : varchar
+    * message : varchar
+    * createdAt : timestamp
+    readAt : timestamp
+    doneAt : timestamp
+  }
+
+  entity "shop_order_request\n(ShopOrderKey)" as shop_order_key {
+    * id : bigint <<PK>>
+    --
+    * shop_id : bigint <<FK>>
+    * requestKey : varchar(36)
+    * order_id : bigint <<FK>>
+    * createdAt : timestamp
+    ..
+    UK (shop_id, requestKey)
+  }
+
+  entity "shop_stat_daily" as shop_stat {
+    * id : bigint <<PK>>
+    --
+    * shop_id : bigint <<FK>>
+    * stat_day : date
+    * metric : varchar(24)
+    * dimension : varchar(253)
+    * amount : bigint
+    ..
+    UK (shop_id, stat_day, metric, dimension)
+  }
+
+  entity "shop_customer_account" as shop_account {
+    * id : bigint <<PK>>
+    --
+    * subject : varchar(64) <<UK>>
+    firstName : varchar
+    lastName : varchar
+    street / postalCode / city / country
+    email : varchar(254)
+    phone : varchar(40)
+    * createdAt : timestamp
+    * updatedAt : timestamp
+  }
+}
+
+' ===================================================================
+' Beziehungen (Fremdschlüssel)
+
+company ||--o{ company_login
+company |o--o{ partner
+company |o--o{ product
+company |o--o{ category
+company ||--o{ area
+company |o--o{ product_image
+company ||--o{ training
+
+category |o--o{ product
+area |o--o{ product
+product_image |o--o{ product
+
+partner ||--o{ partner_login
+partner ||--o| trade_proof
+partner ||--o{ training
+area ||--o{ training
+partner ||--o{ enablement
+product ||--o{ enablement
+
+partner ||--o{ kunde : "ownerPartner"
+kunde ||--o{ doi_token
+kunde |o--o{ customer_email
+
+partner ||--o{ orders
+kunde ||--o{ orders
+orders ||--|{ order_item
+product ||--o{ order_item
+orders ||--o| commission
+partner ||--o{ commission
+orders ||--o{ order_email
+
+partner ||--o| shop
+shop ||--o| shop_theme
+shop ||--o{ shop_page
+shop ||--o{ shop_asset
+shop ||--o{ shop_inquiry
+product |o--o{ shop_inquiry
+shop ||--o{ shop_order_key
+orders ||--o{ shop_order_key
+shop ||--o{ shop_stat
+
+outbox_note .. order_email
+outbox_note .. customer_email
+
+' Logische Referenzen ohne DB-Fremdschlüssel (Nachweise bleiben nach Löschung erhalten)
+kunde .. cust_auth : "<<ref>> kundeId"
+kunde .. deletion_log : "<<ref>> kundeId"
+orders .. order_conf : "<<ref>> orderId"
+legal_text .. order_conf : "<<ref>> Versionen"
+legal_text .. cust_auth : "<<ref>> Versionen"
+shop_account .. kunde : "<<ref>> subject = accountSubject"
+
+@enduml
